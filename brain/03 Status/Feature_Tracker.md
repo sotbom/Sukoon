@@ -2,7 +2,7 @@
 title: Feature Tracker
 type: status
 baseline: v0.7.0
-updated: 2026-11-19
+updated: 2026-12-07
 ---
 
 # Feature Tracker (v0.7.0 baseline)
@@ -88,8 +88,8 @@ The rule "a wali cannot read the conversation" is a restriction, not a feature. 
 | Feature | Status | Scope | Ver | Notes |
 |---|---|---|---|---|
 | Explore stays locked until the person completes all lessons of the Niyyah light (`lightLit(LIGHTS[0])` in `store.js`) or turns on the prototype control "unlock all" | Tested | n/a | 0.1 | |
-| Appear in Explore (three ticks, recorded choice, can step out) | Tested | real people | 0.7 | |
-| See real people of the other gender with a plain-language comparison | Tested | real people | 0.7 | At most 60. No photos. |
+| Appear in Explore (three ticks, recorded choice, can step out) | Verified | real people | 0.7 | Owner report, 7 Dec: two people used Explore against the real server. |
+| See real people of the other gender with a plain-language comparison | Verified | real people | 0.7 | At most 60. No photos. Owner report, 7 Dec. |
 | Secret interest, withdraw, 5 new interests in 24 hours | Tested | real people | 0.7 | |
 | Mutual interest opens a path for both | Tested | real people | 0.7 | |
 | Seven lights: in order, sealed, revealed only when both have sealed | Tested | real people | 0.7 | |
@@ -144,8 +144,8 @@ The tables contain 69 rows. One row ("Wali reads chat") moved to [[Client_Requir
 
 | Label | Rows |
 |---|---|
-| Verified | 5 |
-| Tested | 34 |
+| Verified | 7 |
+| Tested | 32 |
 | Partially Implemented | 7 |
 | Planned | 22 |
 | Blocked | 1 |
