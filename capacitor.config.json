@@ -1,0 +1,15 @@
+{
+  "appId": "app.sukoon.prototype",
+  "appName": "Sukoon",
+  "webDir": "www",
+  "backgroundColor": "#F4F2FA",
+  "android": {
+    "backgroundColor": "#F4F2FA"
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "css",
+      "style": "LIGHT"
+    }
+  }
+}

@@ -1,0 +1,180 @@
+// The doors before the path (0.4): who is holding the phone, the wali's home, creating the sign-in ID and
+// password, and the lock screen. There is no server yet, so the ID signs in to nothing: it is created here
+// so the flow, the wording and the on-device encryption can be tried now.
+import { h, icon, haptic, toast, confirmSheet } from '../dom.js';
+import { S, save, adopt, resetAll } from '../store.js';
+import { BRAND } from '../content/brand.js';
+import { GUIDE } from '../content/together.js';
+import { lantern, rosette, spot } from '../art.js';
+import { guide, clouds } from '../guide.js';
+import { sfx } from '../sound.js';
+import { canVault, createVault, unlock, newId, vaultId, destroyVault } from '../vault.js';
+import { signUp, signIn, pullProfile, pushProfile, syncProfile, ServerError, signedIn, acceptInvite, myWards, waliRequests, answerRequest } from '../server.js';
+
+const shell = (cls, ...kids) => h('section', { class: 'screen gate ' + cls }, clouds(), h('div', { class: 'scroll gate-body' }, kids));
+
+// ── 1. Who is holding this phone? ──
+export function RoleChoice(onChosen, onSignIn) {
+  const pick = (role) => { S.role = role; save(); haptic(); sfx.select(); onChosen(role); };
+  const choice = (role, art, title, sub) => h('button', { class: 'role', onclick: () => pick(role) },
+    h('span', { class: 'role-art', html: art }), h('span', { class: 'role-main' }, h('b', {}, title), h('small', {}, sub)), h('span', { class: 'row-go', html: icon('next', 20) }));
+  return shell('gate-role',
+    h('div', { class: 'gate-hero' }, h('span', { class: 'gate-lan', html: lantern('honey', true) }),
+      h('em', {}, 'Assalamu alaikum'), h('h1', {}, `Welcome to ${BRAND.name}. Who is holding this phone?`)),
+    h('div', { class: 'roles' },
+      choice('seeker', rosette('Seeker'), 'I am looking for a match', 'Prepare yourself, then meet people through what matters to them.'),
+      choice('wali', lantern('sage', true), 'I am a wali', 'Someone has asked you to stand beside them. You approve, advise and are kept informed.')),
+    h('button', { class: 'btn-link', onclick: () => onSignIn?.() }, 'I already have a Sukoon ID'),
+    h('p', { class: 'hint', html: icon('lock', 14) + '<span>You can change this until you begin. A wali never needs to make a profile.</span>' }));
+}
+
+// ── 1b. Coming back on a new phone, or after erasing ──
+export function SignIn(onDone, onBack) {
+  const id = h('input', { type: 'text', placeholder: 'SK-XXXX-XXXX', maxlength: 14, autocapitalize: 'characters', autocomplete: 'username', 'aria-label': 'Sign-in ID' });
+  const pw = h('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Password', 'aria-label': 'Password' });
+  const msg = h('p', { class: 'lock-msg', 'aria-live': 'polite' });
+  const go = h('button', { class: 'btn btn-primary' }, 'Sign in');
+  go.onclick = async () => {
+    const who = id.value.trim().toUpperCase();
+    if (!/^SK-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(who) || !pw.value) { msg.textContent = 'Enter your ID as SK-XXXX-XXXX, and your password.'; return; }
+    go.disabled = true; go.textContent = 'Signing in…'; msg.textContent = '';
+    try {
+      await signIn(who, pw.value);
+      const mine = await pullProfile();
+      S.role = mine?.role || 'seeker';
+      if (mine?.handle) S.profile.handle = mine.handle;
+      if (mine?.gender) S.profile.gender = mine.gender;
+      S.onboarded = S.role === 'seeker' && !!mine?.handle && !!mine?.gender;
+      S.keyAsked = true; S.account = { id: who, pending: false };
+      await createVault(pw.value, who, JSON.stringify(S));
+      sfx.good(); onDone();
+    } catch (e) { go.disabled = false; go.textContent = 'Sign in'; msg.textContent = e instanceof ServerError ? e.message : 'Something went wrong. Please try again.'; }
+  };
+  return shell('gate-lock',
+    h('div', { class: 'gate-hero' }, h('span', { class: 'gate-lan', html: lantern('lilac', true) }), h('em', {}, BRAND.name), h('h1', {}, 'Sign in with your ID')),
+    h('p', { class: 'prose-s' }, 'Your name and your card come back from the server. Private things that lived only on your old phone, such as your journal, do not.'),
+    h('div', { class: 'wali-form' }, h('label', {}, h('span', {}, 'Your sign-in ID'), id), h('label', {}, h('span', {}, 'Your password'), pw), msg, go),
+    h('button', { class: 'btn-link', onclick: onBack }, 'Back'));
+}
+
+// ── 2. The wali's home ──
+export function WaliHome(onSwitch) {
+  const live = signedIn();
+  const code = h('input', { type: 'text', placeholder: 'Invitation code', maxlength: 24, autocapitalize: 'characters', 'aria-label': 'Invitation code' });
+  const list = h('div', { class: 'wali-live', 'aria-live': 'polite' });
+  const say = (cls, text) => { list.textContent = ''; list.append(h('p', { class: cls }, text)); };
+  const answer = async (id, response) => {
+    try { await answerRequest(id, response); haptic('success'); sfx.good(); toast(response === 'approved' ? 'Approved. They can talk now.' : 'Recorded. They will be told.'); load(); }
+    catch (e) { toast(e.message || 'Could not reach the server.'); }
+  };
+  const load = async () => {
+    if (!live) return;
+    say('muted', 'Loading…');
+    try {
+      const wards = await myWards(), reqs = await waliRequests();
+      list.textContent = '';
+      if (!wards.length) return say('muted', 'No one is linked to you yet. Enter the code they sent you.');
+      for (const w of wards) {
+        const mine = reqs.filter((r) => r.link_id === w.link_id), who = w.handle || 'The person you stand beside';
+        list.append(h('div', { class: 'mu-card' },
+          h('h2', {}, who), h('p', { class: 'muted small' }, `You are their wali${w.relation ? ' (' + w.relation.toLowerCase() + ')' : ''}. You cannot read their messages; they may send you a copy.`),
+          !mine.length && h('p', { class: 'muted small' }, 'No requests yet.'),
+          mine.map((r) => h('div', { class: 'wreq' },
+            h('p', { class: 'prose-s' }, `${who} asks your approval to talk with ${r.about}.`),
+            r.status === 'pending'
+              ? [h('button', { class: 'btn btn-primary', onclick: () => answer(r.id, 'approved') }, 'I approve this conversation'), h('button', { class: 'btn btn-quiet', onclick: () => answer(r.id, 'declined') }, 'I do not approve')]
+              : [h('p', { class: 'muted small' }, r.status === 'approved' ? 'You approved this conversation.' : 'You did not approve this conversation.'),
+                h('button', { class: 'btn-link', onclick: () => answer(r.id, r.status === 'approved' ? 'declined' : 'approved') }, r.status === 'approved' ? 'Withdraw my approval' : 'Approve after all')]))));
+      }
+    } catch (e) { say('lock-msg', e.message || 'Could not reach the server.'); }
+  };
+  const open = async () => {
+    if (!code.value.trim()) return toast('Enter the code from the invitation.');
+    if (!live) return toast('Create your key first (restart the app and choose a password), then enter the code.');
+    try { await acceptInvite(code.value.trim()); code.value = ''; haptic('success'); sfx.good(); toast('Invitation accepted'); load(); }
+    catch (e) { toast(e.message || 'Could not reach the server.'); }
+  };
+  const sample = h('div', { class: 'mu-card', hidden: true },
+    h('h2', {}, 'A sample request'),
+    h('p', { class: 'prose-s' }, 'Quiet Jasmine, your daughter, has walked seven lights with Steady Cedar: seven written answers each, opened together. Both wish to talk further.'),
+    h('ul', { class: 'bullets' }, ['You approve a conversation, not a marriage.', 'You cannot read their messages. She may send you a copy whenever she chooses.', 'You are told if both of them wish to move toward marriage, and you can withdraw approval at any time.'].map((t) => h('li', {}, t))));
+  load();
+  return shell('gate-wali',
+    h('div', { class: 'gate-hero' }, h('span', { class: 'gate-lan', html: lantern('sage', true) }),
+      h('em', {}, `${BRAND.name} for families`), h('h1', {}, 'You have been asked to stand beside someone.')),
+    guide(GUIDE.forWali),
+    h('div', { class: 'wali-form' }, h('label', {}, h('span', {}, 'Invitation code'), code),
+      h('button', { class: 'btn btn-primary', onclick: open }, 'Open the invitation')),
+    live && h('button', { class: 'btn btn-quiet', onclick: load }, 'Check for new requests'),
+    list,
+    !live && h('button', { class: 'btn btn-quiet', onclick: () => { sample.hidden = false; sample.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 'Prototype: see a sample request'),
+    sample,
+    !live && h('button', { class: 'btn-link', onclick: () => { S.role = 'seeker'; save(); onSwitch(); } }, 'I am here to look for a match instead'));
+}
+
+// ── 3. Your sign-in ID and password ──
+export function CreateKey(onDone, role = 'seeker') {
+  const id = newId();
+  const p1 = h('input', { type: 'password', autocomplete: 'new-password', placeholder: 'At least 8 characters', 'aria-label': 'Password' });
+  const p2 = h('input', { type: 'password', autocomplete: 'new-password', placeholder: 'Once more', 'aria-label': 'Repeat password' });
+  const sure = h('input', { type: 'checkbox' });
+  const go = h('button', { class: 'btn btn-primary' }, 'Lock my app');
+  go.onclick = async () => {
+    if (p1.value.length < 8) return toast('Use at least 8 characters.');
+    if (p1.value !== p2.value) return toast('The two passwords are not the same.');
+    if (!sure.checked) return toast('Please confirm that you understand what a forgotten password means.');
+    go.disabled = true; go.textContent = 'Locking…';
+    try {
+      // 1. the account on the server (needs a connection; if there is none it is created at the next unlock)
+      let made = false;
+      try { await signUp(id, p1.value); await pushProfile(role); made = true; }
+      catch (e) { if (!(e instanceof ServerError) || e.kind !== 'offline') { go.disabled = false; go.textContent = 'Lock my app'; return toast(e.message || 'The account could not be created.'); } }
+      // 2. the lock on this phone
+      S.keyAsked = true; S.account = { id, pending: !made };
+      await createVault(p1.value, id, JSON.stringify(S));
+      haptic('success'); sfx.good(); toast(made ? 'Account created, and locked with your password.' : 'Locked on this phone. Your account will be created when you are next online.');
+      onDone();
+    } catch { go.disabled = false; go.textContent = 'Lock my app'; toast('This device could not lock the app. You can try again from Me.'); }
+  };
+  return shell('gate-key',
+    h('div', { class: 'gate-hero' }, h('span', { class: 'gate-art', html: spot('arches', 'lilac') }),
+      h('em', {}, 'One last thing'), h('h1', {}, 'Your key to this app')),
+    h('p', { class: 'prose-s' }, 'We do not ask for your email or phone number. You sign in with an ID that says nothing about you, and a password only you know.'),
+    h('div', { class: 'key-id' }, h('small', {}, 'Your sign-in ID'), h('b', {}, id), h('span', {}, 'Write it down. It is also shown in Me.')),
+    h('div', { class: 'wali-form' },
+      h('label', {}, h('span', {}, 'Choose a password'), p1),
+      h('label', {}, h('span', {}, 'Repeat it'), p2),
+      h('label', { class: 'pledge' }, sure, h('span', {}, 'I understand: this password also locks everything the app keeps on this phone. If I forget it, that data cannot be recovered by anyone.')),
+      go),
+    h('button', { class: 'btn-link', onclick: () => { S.keyAsked = true; save(); onDone(); } }, 'Not now'),
+    h('p', { class: 'hint', html: icon('info', 14) + '<span>This creates your account on the server (needs a connection) and locks this phone. Only your chosen name and the card you share are sent.</span>' }));
+}
+
+// ── 4. Locked ──
+export function Lock(onOpen) {
+  const pw = h('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Password', 'aria-label': 'Password' });
+  const msg = h('p', { class: 'lock-msg', 'aria-live': 'polite' });
+  const go = h('button', { class: 'btn btn-primary' }, 'Unlock');
+  const open = async () => {
+    if (!pw.value) return;
+    go.disabled = true; go.textContent = 'Unlocking…'; msg.textContent = '';
+    try {
+      adopt(await unlock(pw.value)); sfx.good(); onOpen();
+      const finish = async () => { if (S.account?.pending && S.account.id) { try { await signUp(S.account.id, pw.value); } catch { return; } } await syncProfile(); };
+      finish();
+    }
+    catch { go.disabled = false; go.textContent = 'Unlock'; msg.textContent = 'That password does not open this app.'; pw.select(); }
+  };
+  go.onclick = open;
+  pw.addEventListener('keydown', (e) => { if (e.key === 'Enter') open(); });
+  return shell('gate-lock',
+    h('div', { class: 'gate-hero' }, h('span', { class: 'gate-lan', html: lantern('lilac', true) }),
+      h('em', {}, BRAND.name), h('h1', {}, 'Welcome back')),
+    h('div', { class: 'key-id' }, h('small', {}, 'Signed in as'), h('b', {}, vaultId() || '')),
+    h('div', { class: 'wali-form' }, h('label', {}, h('span', {}, 'Your password'), pw), msg, go),
+    h('button', { class: 'btn-link', onclick: async () => {
+      if (!(await confirmSheet({ title: 'Erase this app’s data?', body: 'Without the password, nothing saved on this phone can be read, by you or by us. Erasing lets you start again from the beginning. This cannot be undone.', yes: 'Erase and start again', no: 'Keep trying', danger: true }))) return;
+      destroyVault(); resetAll(); location.hash = ''; location.reload();
+    } }, 'I forgot my password'));
+}
+export { canVault };

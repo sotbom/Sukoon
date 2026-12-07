@@ -1,0 +1,478 @@
+// The lesson player: short interactive steps, one idea at a time.
+// Wrong answers cost nothing: no hearts, no lives, no streak to lose (blueprint, Pillar A).
+
+import { h, icon, haptic, toast, back, go, ordinal } from '../dom.js';
+import { S, completeLesson, lightLit, lessonUnlocked, setAnswer, upsertReflection, reflectionByKey, exploreOpen } from '../store.js';
+import { lessonById, cardById, scaleBand, scaleSay } from '../content/journey.js';
+import { PAL, spot, lantern, starPath, sceneWeekend, weekendKnob } from '../art.js';
+import { sfx, ambience } from '../sound.js';
+import { sparks } from '../guide.js';
+
+const palVars = (pal) => ({ '--c': pal.c, '--soft': pal.soft, '--deep': pal.deep });
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const grow = (ta) => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 2, 320) + 'px'; };
+
+export const privateBadge = (text = 'Private. Kept only on this device.') =>
+  h('p', { class: 'private', html: icon('lock', 15) + `<span>${text}</span>` });
+
+export function flashcard(card, light, onFlip) {
+  const el = h('button', {
+    class: 'fc', style: palVars(PAL[light.color]), 'aria-label': `${card.front}. Tap to turn the card over.`,
+    'data-quiet': '',
+    onclick: () => { el.classList.toggle('flipped'); haptic(); sfx.flip(); onFlip && onFlip(el.classList.contains('flipped')); },
+  },
+    h('span', { class: 'fc-in' },
+      h('span', { class: 'fc-face fc-front' },
+        h('span', { class: 'fc-tag' }, light.name),
+        h('strong', { class: 'fc-term' }, card.front),
+        h('span', { class: 'fc-turn', html: icon('refresh', 15) + '<span>Tap to turn</span>' })),
+      h('span', { class: 'fc-face fc-back' },
+        h('span', { class: 'fc-tag' }, card.front),
+        h('span', { class: 'fc-def' }, card.back))));
+  return el;
+}
+
+// ───────────── step renderers ─────────────
+const STEP = {
+  read(s, api) {
+    return [
+      h('div', { class: 'art', html: spot(s.art, api.light.color) }),
+      h('h2', { class: 'st-h' }, s.title),
+      h('div', { class: 'prose', html: s.body }),
+    ];
+  },
+
+  breathe(s, api) {
+    const word = h('span', { class: 'br-word' }, 'Breathe in');
+    const orb = h('div', { class: 'br-orb' },
+      h('span', { class: 'br-ring' }), h('span', { class: 'br-ring r2' }),
+      h('span', { class: 'br-core', html: `<svg viewBox="0 0 100 100"><path d="${starPath(50, 50, 44, 32)}" fill="#fff"/></svg>` }),
+      word);
+    let n = 0;
+    const tick = () => {
+      n++;
+      orb.classList.toggle('in', n % 2 === 0);
+      if (n < 4) sfx.breath(n % 2 === 0);
+      word.textContent = n >= 4 ? 'Ready' : n % 2 ? 'Breathe out' : 'Breathe in';
+      if (n < 4) api.later(tick, 4000);
+    };
+    api.later(() => { orb.classList.add('in'); sfx.breath(true); }, 60);
+    api.later(tick, 4000);
+    api.cta('Begin');
+    return [orb, h('p', { class: 'br-line' }, s.line)];
+  },
+
+  flip(s, api) {
+    const cards = s.ids.map(cardById);
+    const seen = new Set();
+    let i = 0;
+    const stage = h('div', { class: 'fl-stage' });
+    const dots = h('div', { class: 'dots' }, cards.map(() => h('i')));
+    const update = () => {
+      [...dots.children].forEach((d, k) => { d.className = k === i ? 'now' : seen.has(k) ? 'done' : ''; });
+      api.cta(i === cards.length - 1 ? 'Continue' : 'Next card', seen.has(i));
+    };
+    const draw = () => { stage.replaceChildren(flashcard(cards[i], api.light, () => { seen.add(i); update(); })); update(); };
+    api.onCta(() => { if (i < cards.length - 1) { i++; draw(); } else api.advance(); });
+    draw();
+    return [
+      h('p', { class: 'st-kicker' }, cards.length > 1 ? `${cards.length} cards to keep` : 'A card to keep'),
+      stage, cards.length > 1 && dots,
+      h('p', { class: 'hint' }, 'These join your Review deck when you finish this step.'),
+    ];
+  },
+
+  choice(s, api) {
+    let done = false;
+    const opts = s.opts.map((text, i) => h('button', { class: 'opt', onclick: () => {
+      if (done) return;
+      done = true;
+      const ok = i === s.a;
+      opts[i].classList.add(ok ? 'right' : 'wrong');
+      opts[s.a].classList.add('right');
+      opts.forEach((o) => { o.disabled = true; });
+      api.feedback(ok, s.why);
+    } }, h('span', { class: 'opt-dot' }), h('span', {}, text)));
+    api.cta('Continue', false);
+    return [h('h2', { class: 'st-q' }, s.q), h('div', { class: 'opts' }, opts)];
+  },
+
+  multi(s, api) {
+    const sel = new Set();
+    let done = false;
+    const opts = s.opts.map((text, i) => h('button', { class: 'opt', onclick: () => {
+      if (done) return;
+      sel.has(i) ? sel.delete(i) : sel.add(i);
+      opts[i].classList.toggle('picked');
+      api.cta('Check', sel.size > 0);
+    } }, h('span', { class: 'opt-box' }), h('span', {}, text)));
+    api.cta('Check', false);
+    api.onCta(() => {
+      done = true;
+      let ok = true;
+      opts.forEach((o, i) => {
+        const should = s.a.includes(i);
+        if (should !== sel.has(i)) ok = false;
+        o.classList.remove('picked');
+        if (should) o.classList.add('right'); else if (sel.has(i)) o.classList.add('wrong');
+        o.disabled = true;
+      });
+      api.feedback(ok, s.why);
+    });
+    return [h('h2', { class: 'st-q' }, s.q), h('div', { class: 'opts' }, opts)];
+  },
+
+  sort(s, api) {
+    let i = 0, right = 0, busy = false;
+    const card = h('div', { class: 'so-card' });
+    const note = h('p', { class: 'so-note' });
+    const dots = h('div', { class: 'dots' }, s.items.map(() => h('i')));
+    const btns = s.buckets.map((b, k) => h('button', { class: 'so-bucket', onclick: () => pick(k) }, b));
+    const paintDots = () => [...dots.children].forEach((d, k) => { d.className = k < i ? 'done' : k === i ? 'now' : ''; });
+    const draw = () => {
+      card.className = 'so-card';
+      void card.offsetWidth; // restart the entrance animation
+      card.classList.add('in');
+      card.textContent = s.items[i][0];
+      note.textContent = '';
+      btns.forEach((b) => { b.className = 'so-bucket'; });
+      paintDots();
+    };
+    function pick(k) {
+      if (busy || i >= s.items.length) return;
+      busy = true;
+      const ans = s.items[i][1], ok = k === ans;
+      if (ok) right++;
+      card.classList.add(ok ? 'right' : 'wrong');
+      btns[ans].classList.add('right');
+      if (!ok) { btns[k].classList.add('wrong'); note.textContent = `This one sits with “${s.buckets[ans]}”.`; }
+      haptic(ok ? 'light' : 'medium');
+      (ok ? sfx.select : sfx.gentle)();
+      api.later(() => {
+        i++; busy = false;
+        if (i < s.items.length) return draw();
+        paintDots();
+        btns.forEach((b) => { b.disabled = true; b.className = 'so-bucket'; });
+        card.className = 'so-card in end';
+        card.textContent = right === s.items.length ? 'All sorted.' : `${right} of ${s.items.length} sorted the way we would.`;
+        note.textContent = '';
+        api.feedback(right === s.items.length, s.why);
+      }, ok ? 800 : 1900);
+    }
+    api.cta('Continue', false);
+    draw();
+    return [h('h2', { class: 'st-q' }, s.q), dots, card, note, h('div', { class: 'so-buckets' }, btns)];
+  },
+
+  order(s, api) {
+    const items = s.items.map((text, i) => ({ text, i }));
+    do { shuffle(items); } while (items.every((it, k) => it.i === k));
+    const picked = [];
+    let done = false;
+    const rows = items.map((it) => h('button', { class: 'or-row', onclick: () => {
+      if (done) return;
+      const at = picked.indexOf(it);
+      at >= 0 ? picked.splice(at, 1) : picked.push(it);
+      paint();
+    } }, h('span', { class: 'or-n' }), h('span', {}, it.text)));
+    const listEl = h('div', { class: 'or-list' }, rows);
+    function paint() {
+      rows.forEach((r, k) => {
+        const at = picked.indexOf(items[k]);
+        r.classList.toggle('picked', at >= 0);
+        r.firstChild.textContent = at >= 0 ? at + 1 : '';
+      });
+      api.cta('Check', picked.length === rows.length);
+    }
+    api.cta('Check', false);
+    api.onCta(() => {
+      done = true;
+      const ok = picked.every((it, n) => it.i === n);
+      const sorted = items.map((it, k) => ({ it, row: rows[k] })).sort((a, b) => a.it.i - b.it.i);
+      sorted.forEach(({ it, row }) => {
+        row.disabled = true;
+        row.classList.remove('picked');
+        row.classList.add(picked.indexOf(it) === it.i ? 'right' : 'moved');
+        row.firstChild.textContent = it.i + 1;
+      });
+      listEl.replaceChildren(...sorted.map((x) => x.row));
+      api.feedback(ok, s.why);
+    });
+    return [h('h2', { class: 'st-q' }, s.q), h('p', { class: 'hint' }, 'Tap them in the order you would do them.'), listEl];
+  },
+
+  build(s, api) {
+    const blanks = [], slots = [];
+    let done = false;
+    const chips = s.bank.map((w, k) => h('button', { class: 'bu-chip', onclick: () => {
+      if (done || chips[k].classList.contains('used')) return;
+      const n = blanks.indexOf(null);
+      if (n < 0) return;
+      blanks[n] = k;
+      chips[k].classList.add('used');
+      paint();
+    } }, w));
+    const sentence = h('p', { class: 'bu-sent' }, s.parts.map((part) => {
+      if (part !== null) return part;
+      const slot = h('button', { class: 'bu-slot', 'aria-label': 'Blank', onclick: () => {
+        const n = slots.indexOf(slot);
+        if (done || blanks[n] == null) return;
+        chips[blanks[n]].classList.remove('used');
+        blanks[n] = null;
+        paint();
+      } });
+      slots.push(slot);
+      blanks.push(null);
+      return slot;
+    }));
+    function paint() {
+      slots.forEach((sl, n) => {
+        sl.textContent = blanks[n] != null ? s.bank[blanks[n]] : '';
+        sl.classList.toggle('filled', blanks[n] != null);
+      });
+      api.cta('Check', !blanks.includes(null));
+    }
+    api.cta('Check', false);
+    api.onCta(() => {
+      done = true;
+      let ok = true;
+      slots.forEach((sl, n) => {
+        const good = s.bank[blanks[n]] === s.answers[n];
+        sl.classList.add(good ? 'right' : 'moved');
+        if (!good) { ok = false; sl.textContent = s.answers[n]; }
+      });
+      api.feedback(ok, s.why);
+    });
+    return [h('h2', { class: 'st-q' }, s.q), sentence, h('div', { class: 'bu-bank' }, chips)];
+  },
+
+  poll(s, api) {
+    const many = s.many || 0;
+    const prev = s.save ? S.answers[s.save] : null;
+    const sel = new Set(prev == null ? [] : many ? prev : [prev]);
+    const note = h('div', { class: 'po-note', hidden: true }, h('strong', {}, 'No right answer here. '), s.note);
+    const opts = s.opts.map(([v, label]) => h('button', { class: 'opt', onclick: () => {
+      if (many) {
+        if (sel.has(v)) sel.delete(v);
+        else if (sel.size < many) sel.add(v);
+        else return toast(`Choose up to ${many}`);
+      } else { sel.clear(); sel.add(v); }
+      haptic();
+      paint();
+    } }, h('span', { class: many ? 'opt-box' : 'opt-dot' }), h('span', {}, label)));
+    function paint() {
+      opts.forEach((o, i) => o.classList.toggle('picked', sel.has(s.opts[i][0])));
+      note.hidden = sel.size === 0;
+      api.cta('Continue', sel.size > 0);
+    }
+    api.onCta(() => {
+      if (s.save) setAnswer(s.save, many ? [...sel] : [...sel][0], { sensitive: s.sensitive });
+      api.advance();
+    });
+    api.skip(s.sensitive ? 'Keep this to myself' : 'Skip');
+    paint();
+    return [
+      h('h2', { class: 'st-q' }, s.q),
+      s.sensitive && privateBadge('Stays off your card unless you switch it on.'),
+      h('div', { class: 'opts' + (s.opts.length > 5 ? ' opts-wrap' : '') }, opts),
+      note,
+    ];
+  },
+
+  scale(s, api) {
+    const prev = s.save ? S.answers[s.save] : null;
+    let touched = prev != null, band = -1;
+    const input = h('input', { type: 'range', min: 0, max: 100, step: 1, class: 'sc-range', 'aria-label': `${s.q} From ${s.left} to ${s.right}.` });
+    input.value = prev ?? 50;
+    const say = h('p', { class: 'sc-say', 'aria-live': 'polite' });
+    const note = h('div', { class: 'po-note', hidden: true }, h('strong', {}, 'No right answer here. '), s.note);
+    // A scene that can be seen and heard, blended by the slider (see sceneWeekend and ambience).
+    const scenic = s.scene === 'weekend';
+    const wrap = h('div', { class: 'sc' + (scenic ? ' sc-scenic' : ''), 'data-quiet': scenic ? '' : null },
+      scenic && h('div', { class: 'wk', 'aria-hidden': 'true', html: sceneWeekend() }),
+      say,
+      h('div', { class: 'sc-slide' }, input, scenic && h('span', { class: 'sc-knob', 'aria-hidden': 'true', html: weekendKnob() })),
+      h('div', { class: 'sc-ticks', 'aria-hidden': 'true' }, Array.from({ length: 7 }, () => h('i'))),
+      h('div', { class: 'sc-poles' }, h('span', {}, s.left), h('span', {}, s.right)));
+    const paint = () => {
+      const v = +input.value, b = scaleBand(v);
+      input.style.setProperty('--v', v + '%');
+      wrap.style.setProperty('--t', (v / 100).toFixed(3));
+      if (b !== band) {
+        if (band >= 0) haptic();
+        band = b;
+        say.textContent = scaleSay(s, v);
+        input.setAttribute('aria-valuetext', say.textContent);
+        say.classList.remove('in'); void say.offsetWidth; say.classList.add('in');
+        wrap.querySelectorAll('.sc-ticks i').forEach((dot, i) => dot.classList.toggle('on', i === b));
+      }
+      note.hidden = !touched;
+      api.cta('Continue', touched);
+      if (scenic) ambience.set(v / 100);
+    };
+    input.addEventListener('input', () => { touched = true; paint(); });
+    api.onCta(() => { if (s.save) setAnswer(s.save, +input.value); api.advance(); });
+    api.skip('Skip');
+    if (scenic) { ambience.start(+input.value / 100); api.onLeave(() => ambience.stop()); }
+    paint();
+    return [
+      h('h2', { class: 'st-q' }, s.q),
+      wrap,
+      !touched && h('p', { class: 'hint' }, scenic ? 'Slide, look and listen. Stop where your weekends usually are.' : 'Slide to where you usually are.'),
+      note,
+    ];
+  },
+
+  reflect(s, api) {
+    const prev = reflectionByKey(s.key);
+    const fields = s.chain
+      ? s.chain.map(([k, label, ph]) => ({ k, label, ta: h('textarea', { rows: 2, placeholder: ph }) }))
+      : [{ k: 'text', ta: h('textarea', { rows: 6, placeholder: 'A few honest lines are enough.' }) }];
+    const filled = () => fields.some((f) => f.ta.value.trim());
+    const paint = () => api.cta(prev ? 'Save changes' : 'Save and continue', filled());
+    fields.forEach((f) => {
+      f.ta.value = (prev && (s.chain ? prev.parts?.[f.k] : prev.text)) || '';
+      f.ta.addEventListener('input', () => { grow(f.ta); paint(); });
+      f.ta.addEventListener('focus', () => setTimeout(() => f.ta.scrollIntoView({ block: 'center', behavior: 'smooth' }), 280));
+    });
+    api.onLeave(() => {
+      if (!filled()) return;
+      const entry = { key: s.key, lessonId: api.lesson.id, light: api.light.id, title: s.title, prompt: s.prompt };
+      if (s.chain) {
+        entry.parts = Object.fromEntries(fields.map((f) => [f.k, f.ta.value.trim()]));
+        entry.labels = Object.fromEntries(s.chain.map(([k, label]) => [k, label]));
+      } else entry.text = fields[0].ta.value.trim();
+      upsertReflection(entry);
+      api.stats.reflections++;
+    });
+    api.skip('Skip for now');
+    paint();
+    setTimeout(() => fields.forEach((f) => grow(f.ta)), 0);
+    return [
+      h('h2', { class: 'st-h' }, s.title),
+      h('p', { class: 'rf-prompt' }, s.prompt),
+      privateBadge(),
+      h('div', { class: 'rf-fields' }, fields.map((f) => h('label', { class: 'rf-field' }, f.label && h('span', {}, f.label), f.ta))),
+      h('p', { class: 'hint' }, s.chain
+        ? 'Answer any that fit. Please leave out other people’s names. If nothing comes to mind, skip.'
+        : 'Short is fine. Please leave out other people’s names.'),
+    ];
+  },
+};
+
+// ───────────── the player ─────────────
+export function Lesson({ id }) {
+  const lesson = lessonById(id);
+  if (!lesson || !lessonUnlocked(lesson)) { go('#journey', true); return h('section', { class: 'screen' }); }
+  const light = lesson.light, pal = PAL[light.color];
+  const wasLit = lightLit(light), exploreWas = exploreOpen();
+  const stats = { reflections: 0 };
+  let idx = 0, timers = [], onCta = null, onLeave = null, finished = false;
+
+  const beads = h('div', { class: 'l-beads', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': lesson.steps.length }, lesson.steps.map(() => h('i')));
+  const body = h('div', { class: 'l-body' });
+  const fb = h('div', { class: 'l-fb', 'aria-live': 'polite' });
+  const cta = h('button', { class: 'btn btn-primary l-cta' }, 'Continue');
+  const skip = h('button', { class: 'btn-link', hidden: true });
+  const foot = h('footer', { class: 'l-foot' }, fb, h('div', { class: 'l-actions' }, cta, skip));
+  const wisp = h('div', { class: 'wisp', 'aria-hidden': 'true' });
+
+  const el = h('section', { class: 'screen lesson', style: palVars(pal) },
+    h('header', { class: 'l-top' },
+      h('button', { class: 'icon-btn', 'aria-label': 'Close this step', onclick: () => back('#journey'), html: icon('x') }),
+      beads),
+    wisp, body, foot);
+
+  const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
+  const runLeave = () => { if (onLeave) { const f = onLeave; onLeave = null; f(); } };
+
+  const api = {
+    light, lesson, stats,
+    cta(label, enabled = true) { cta.textContent = label; cta.disabled = !enabled; },
+    onCta(fn) { onCta = fn; },
+    onLeave(fn) { onLeave = fn; },
+    skip(label, fn) { skip.textContent = label; skip.hidden = !label; skip.onclick = fn || (() => { haptic(); advance(); }); },
+    later(fn, ms) { timers.push(setTimeout(fn, ms)); },
+    advance,
+    feedback(ok, text) {
+      fb.className = 'l-fb show ' + (ok ? 'ok' : 'soft');
+      fb.replaceChildren(
+        h('strong', { html: icon(ok ? 'check' : 'star', 17) + `<span>${ok ? ['That’s it', 'Yes', 'Exactly so'][idx % 3] : 'Not quite, and that is fine'}</span>` }),
+        h('p', {}, text));
+      haptic(ok ? 'success' : 'light');
+      (ok ? sfx.good : sfx.gentle)();
+      onCta = null;
+      skip.hidden = true;
+      api.cta('Continue', true);
+      setTimeout(() => { body.scrollTo({ top: body.scrollHeight, behavior: 'smooth' }); }, 120);
+    },
+  };
+
+  cta.onclick = () => { if (cta.disabled) return; haptic(); (onCta || advance)(); };
+
+  function show() {
+    onCta = null;
+    api.skip('');
+    fb.className = 'l-fb';
+    fb.replaceChildren();
+    api.cta('Continue', true);
+    [...beads.children].forEach((b, i) => { b.className = i < idx ? 'done' : i === idx ? 'now' : ''; });
+    beads.setAttribute('aria-valuenow', idx);
+    const step = lesson.steps[idx];
+    body.replaceChildren(h('div', { class: 'l-step st-' + step.t }, STEP[step.t](step, api)));
+    body.scrollTop = 0;
+    if (idx > 0) { wisp.classList.remove('go'); void wisp.offsetWidth; wisp.classList.add('go'); }
+  }
+
+  function advance() {
+    runLeave();
+    clearTimers();
+    idx++;
+    if (idx >= lesson.steps.length) return finish();
+    show();
+  }
+
+  function finish() {
+    finished = true;
+    const { added } = completeLesson(lesson);
+    const justLit = !wasLit && lightLit(light);
+    const openedExplore = !exploreWas && exploreOpen();
+    const stepNo = light.lessons.indexOf(lesson) + 1;
+    [...beads.children].forEach((b) => { b.className = 'done'; });
+    fb.className = 'l-fb';
+    fb.replaceChildren();
+    el.classList.add('is-done');
+
+    const rays = `<svg class="done-rays" viewBox="0 0 200 200" aria-hidden="true"><path d="${starPath(100, 100, 96, 70, 16)}" fill="${pal.soft}"/><path d="${starPath(100, 100, 74, 56, 8)}" fill="#fff" opacity=".85"/></svg>`;
+    const items = [
+      added > 0 && [icon('cards', 18), `${added} card${added > 1 ? 's' : ''} added to Review`],
+      stats.reflections > 0 && [icon('lock', 18), `${stats.reflections} reflection${stats.reflections > 1 ? 's' : ''} saved, only on this device`],
+      openedExplore && [icon('compass', 18), 'Explore is now open'],
+    ].filter(Boolean);
+
+    body.replaceChildren(h('div', { class: 'l-step done' + (justLit ? ' lit' : '') },
+      justLit && h('div', { class: 'done-sparks' }, sparks(18)),
+      h('div', { class: 'done-art', html: rays + (justLit
+        ? `<span class="done-halo"></span>${lantern(light.color, true, 'done-lantern')}`
+        : `<svg class="done-star" viewBox="0 0 100 100"><path d="${starPath(50, 50, 30, 22)}" fill="${pal.c}"/><path d="${starPath(50, 50, 14, 10, 8, 0)}" fill="#fff"/></svg>`) }),
+      h('em', { class: 'done-kicker' }, justLit ? `${ordinal[light.n - 1]} light` : `Step ${stepNo} of ${light.lessons.length} in ${light.name}`),
+      h('h2', { class: 'done-h' }, justLit ? `${light.name} is lit` : lesson.title),
+      h('p', { class: 'done-line' }, justLit ? light.line : 'Done. Take what was useful and leave the rest.'),
+      items.length > 0 && h('ul', { class: 'done-list' }, items.map(([i, t]) => h('li', { html: i + `<span>${t}</span>` }))),
+    ));
+    body.scrollTop = 0;
+    haptic('success');
+    (justLit ? sfx.light : sfx.good)();
+    // After the very first step, the guide asks to get to know the person (taaruf).
+    const invite = !S.taaruf.done && !justLit && lesson === light.lessons[0] && light.n === 1;
+    api.cta(invite ? 'Continue' : justLit ? 'Carry it up the path' : 'Back to the path', true);
+    onCta = () => (invite ? go('#taaruf', true) : back('#journey'));
+    if (openedExplore) api.skip('See today’s introductions', () => go('#explore', true));
+    else if (invite) api.skip('Later', () => back('#journey'));
+    else api.skip('');
+  }
+
+  el.onHide = () => { if (!finished) runLeave(); clearTimers(); };
+  show();
+  return el;
+}

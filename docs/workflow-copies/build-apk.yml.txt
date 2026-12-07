@@ -1,0 +1,133 @@
+# Builds an installable Android APK of the prototype on every push to main,
+# and on demand from the Actions tab ("Run workflow").
+#
+# Where to find the APK afterwards:
+#   1. Releases page  -> "Latest demo build"  -> sukoon-demo-latest.apk   (easiest, shareable link)
+#   2. Actions tab    -> the finished run     -> Artifacts                (kept 30 days)
+#
+# The web app in www/ needs no build step. This workflow wraps it in a native
+# Android shell with Capacitor, then compiles a debug APK with Gradle.
+
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write # needed only to publish the APK on the Releases page
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: Build debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install Capacitor
+        run: npm ci --no-audit --no-fund
+
+      - name: Test privacy, consent and the shared-path rules
+        run: npm test
+
+      - name: Copy the Capacitor web runtime into the app
+        # Lets the no-build-step web app talk to Android (back button, haptics).
+        # The app has a fallback if this file is ever missing, so a failure here is only a warning.
+        run: |
+          mkdir -p www/js/vendor
+          cp node_modules/@capacitor/core/dist/index.js www/js/vendor/capacitor-core.js \
+            || echo "::warning::Capacitor runtime not copied; the app will use its fallback bridge."
+
+      - name: Create the Android project
+        # Skipped once you commit your own android/ folder.
+        run: |
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
+
+      - name: Set Android app version
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: node tools/configure-android.mjs
+
+      - name: Apply the app icon, splash screen and signing key
+        # A fixed debug key means each new build installs over the previous one
+        # without having to uninstall first. It is NOT a release key.
+        run: |
+          cp -R android-overlay/res/. android/app/src/main/res/
+          mkdir -p "$HOME/.android"
+          cp android-overlay/debug.keystore "$HOME/.android/debug.keystore"
+
+      - name: Sync the web app into the Android project
+        run: npx cap sync android
+
+      - name: Build the APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Name the APK
+        id: apk
+        run: |
+          OUT="sukoon-demo-build-${{ github.run_number }}.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$OUT"
+          cp "$OUT" sukoon-demo-latest.apk
+          echo "file=$OUT" >> "$GITHUB_OUTPUT"
+          ls -la ./*.apk
+
+      - name: Attach the APK to this run
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.apk.outputs.file }}
+          archive: false
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Publish on the Releases page as "Latest demo build"
+        # If this step fails (for example, restricted token permissions), the APK is
+        # still available from the run's Artifacts above.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete demo-latest --yes --cleanup-tag || true
+          gh release create demo-latest sukoon-demo-latest.apk "${{ steps.apk.outputs.file }}" \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --title "Latest demo build (#${{ github.run_number }})" \
+            --notes "Prototype build for testing. Debug-signed; not for the Play Store. On an Android phone, download sukoon-demo-latest.apk and open it; allow installs from your browser if asked."
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Sukoon demo APK"
+            echo ""
+            echo "- **Easiest:** https://github.com/${{ github.repository }}/releases/tag/demo-latest"
+            echo "- Or scroll down on this page to **Artifacts**."
+            echo ""
+            echo "Install: open the .apk on an Android phone and allow installation from your browser or file manager when prompted."
+          } >> "$GITHUB_STEP_SUMMARY"

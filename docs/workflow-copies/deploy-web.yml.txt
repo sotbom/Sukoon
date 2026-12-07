@@ -1,0 +1,50 @@
+# Publishes the web version of the prototype (the www/ folder) to GitHub Pages,
+# giving you a link that opens on any phone: Android or iPhone, nothing to install.
+#
+# One-time setup:  repository Settings -> Pages -> Build and deployment -> Source: "GitHub Actions".
+# Then run this from the Actions tab ("Run workflow").
+#
+# Note: on GitHub's free plan, Pages only works for PUBLIC repositories. If you want the code
+# private, use Cloudflare Pages or Netlify instead (both free, both can serve the www/ folder).
+
+name: Deploy web demo
+
+on:
+  workflow_dispatch:
+  # After Pages is switched on, remove the "#" from the next four lines to deploy on every push:
+  # push:
+  #   branches: [main]
+  #   paths:
+  #     - "www/**"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Publish www/ to GitHub Pages
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v6
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v6
+
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: www
+
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v5

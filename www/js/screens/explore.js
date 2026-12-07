@@ -1,0 +1,273 @@
+// Explore: meeting people through what they have said matters to them.
+// No photos, no names, no scores, and only a few introductions a day (blueprint 5C, 7).
+
+import { h, icon, toast, sheet, go, back, refresh, haptic } from '../dom.js';
+import { S, save, exploreOpen, lessonDone, today } from '../store.js';
+import { LIGHTS } from '../content/journey.js';
+import { PEOPLE, personById, todaysPeople, compare, optionLabel } from '../content/people.js';
+import { stageLabel } from '../shared-path.js';
+import * as Live from '../live.js';
+import * as Srv from '../server.js';
+import { discoveryData } from '../profile-data.js';
+import { taarufCount } from './taaruf.js';
+import { guide } from '../guide.js';
+import { sfx } from '../sound.js';
+import { rosette, sceneGate, letter } from '../art.js';
+
+const meta = (p) => [p.age, p.region].filter(Boolean).join(', ');
+// A comparison line: the icon is ours, the words may be another person's, so they go in as text.
+const cmpLine = (ic, size, item, cls = 'pc-line') => h('span', { class: cls, html: icon(ic, size) }, h('span', {}, h('b', {}, item.topic + '.'), ' ' + item.text));
+
+// Sample people who "like back" respond the next time Explore is opened.
+function settleReplies() {
+  let n = 0;
+  for (const p of PEOPLE) if (S.people[p.id] === 'sent' && p.likesBack) { S.people[p.id] = 'mutual'; n++; }
+  if (n) save();
+  return n;
+}
+
+function personCard(p) {
+  const c = compare(S.answers, p);
+  const about = p.about || p.stage || p.said?.[0]?.text || '';
+  return h('button', { class: 'pc', onclick: () => go('#person-' + p.id) },
+    h('span', { class: 'pc-arch', html: rosette(p.handle) }),
+    h('span', { class: 'pc-main' },
+      h('b', { class: 'pc-name' }, p.handle),
+      h('small', {}, meta(p)),
+      about && h('span', { class: 'pc-about' }, about),
+      c.align[0] && cmpLine('check', 15, c.align[0]),
+      c.discuss[0] && cmpLine('chat', 15, c.discuss[0], 'pc-line talk'),
+      !c.align.length && !c.discuss.length && h('span', { class: 'pc-line muted', html: icon('info', 15) + '<span>Comparisons appear as you answer more along the path.</span>' })));
+}
+
+const personRow = (p, note, to) => h('button', { class: 'row', onclick: () => go(to + p.id) },
+  h('span', { class: 'row-av', html: rosette(p.handle) }),
+  h('span', { class: 'row-main' }, h('b', {}, p.handle), h('small', {}, note)),
+  h('span', { class: 'row-go', html: icon('next', 18) }));
+
+// ───────────── appearing in Explore (a choice, and a reversible one) ─────────────
+const li = (b, t) => h('li', {}, h('b', {}, b), ' ', t);
+export function visibleSheet(done) {
+  const d = discoveryData();
+  const thin = !d.narratives.length && d.answers.length < 3;
+  const ticks = [
+    'I am 18 or older, and free and able to marry.',
+    'I understand that the people here are real, and I will be honest and kind with them.',
+    'I understand my card is kept on the server while I am visible, and that I can step out of Explore at any time.',
+  ].map((text) => ({ box: h('input', { type: 'checkbox' }), text }));
+  const go2 = h('button', { class: 'btn btn-primary', disabled: true }, 'Appear in Explore');
+  ticks.forEach((t) => t.box.addEventListener('change', () => { go2.disabled = !ticks.every((x) => x.box.checked); }));
+  sheet((close) => {
+    go2.onclick = async () => {
+      go2.disabled = true; go2.textContent = 'One moment…';
+      try { await Live.setVisible(true); close(); haptic('success'); sfx.good(); toast('You are in Explore'); done?.(); }
+      catch (e) { go2.disabled = false; go2.textContent = 'Appear in Explore'; toast(e.message || 'That did not work. Try again.', 4500); }
+    };
+    return h('div', { class: 'sheet-body' },
+      guide('Being seen is a choice. Make it slowly, and know you can undo it.'),
+      h('p', { class: 'prose-s' }, 'People of the other gender who are also visible can read your card: your chosen name, your age band and region, and only the answers you have switched on. Never a photo, never a real name, never your private journal.'),
+      h('ul', { class: 'plain' },
+        li('Interest stays private.', 'They learn you are interested only if they are interested in you too.'),
+        li('Nothing is rated.', 'There are no scores, and nobody sees who passed.')),
+      thin && h('p', { class: 'note-card', html: icon('info', 17) + '<span>Your card is nearly empty. “Tell me about you” (in Me) makes it truer, and the comparisons more honest.</span>' }),
+      h('div', { class: 'wali-form' }, ticks.map((t) => h('label', { class: 'pledge' }, t.box, h('span', {}, t.text)))),
+      go2,
+      h('button', { class: 'btn btn-quiet', onclick: close }, 'Not now'));
+  }, { title: 'Appear in Explore' });
+}
+
+// "It is mutual" (shown when real or sample interest meets mine)
+function mutualSheet(p) {
+  haptic('success'); sfx.light();
+  sheet((close) => h('div', { class: 'sheet-body center' },
+    h('div', { class: 'mu-pair', html: rosette(S.profile.handle) + '<i></i>' + rosette(p.handle) }),
+    h('h3', {}, 'It is mutual'),
+    h('p', { class: 'muted' }, `${p.handle} is interested too. Next you walk the seven lights together: one question each, answered by both and opened together.`),
+    guide('Hearts move quickly here. Let your questions move slowly.'),
+    h('button', { class: 'btn btn-primary', onclick: () => { close(); go('#mutual-' + p.id); } }, 'Open your shared path'),
+    h('button', { class: 'btn btn-quiet', onclick: () => { close(); refresh(); } }, 'Later')));
+}
+
+// ───────────── Explore ─────────────
+let polling = 0;
+export function Explore() {
+  if (!exploreOpen()) {
+    const first = LIGHTS[0];
+    const done = first.lessons.filter((l) => lessonDone(l.id)).length;
+    return h('section', { class: 'screen explore' },
+      h('header', { class: 'top' }, h('h1', {}, 'Explore')),
+      h('div', { class: 'scroll' }, h('div', { class: 'empty' },
+        h('div', { class: 'empty-art', html: sceneGate('aqua', true) }),
+        h('h2', {}, 'Explore opens after your first light'),
+        h('p', {}, `Understanding yourself comes before searching. Light ${first.name} and introductions begin.`),
+        h('p', { class: 'muted small' }, `${done} of ${first.lessons.length} steps done`),
+        h('button', { class: 'btn btn-primary', onclick: () => go('#journey', true) }, 'Go to the path'))));
+  }
+
+  const live = Live.active();
+  const samples = !live || !!S.demo.samples;            // fictional people: always without an account; opt-in with one
+  const fresh = samples ? settleReplies() : 0;
+  const peers = S.live.peers;
+  const realMutual = live ? Object.values(peers).filter((p) => S.people[p.id] === 'mutual') : [];
+  const realToday = live && S.live.visible ? S.live.listed.map((id) => peers[id]).filter((p) => p && !S.people[p.id]) : [];
+  const realSent = live ? S.live.sent.map((id) => peers[id]).filter((p) => p && S.people[p.id] === 'sent') : [];
+  const mutual = [...realMutual, ...(samples ? PEOPLE.filter((p) => S.people[p.id] === 'mutual') : [])];
+  const sent = samples ? PEOPLE.filter((p) => S.people[p.id] === 'sent') : [];
+  const todays = samples ? todaysPeople(S.profile.gender, today(), S.people) : [];
+  if (fresh) setTimeout(() => toast(fresh > 1 ? 'Two people are interested too' : `${mutual[mutual.length - 1].handle} is interested too`), 500);
+
+  const stateLine = h('p', { class: 'muted small live-state', role: 'status' });
+  async function check({ force = false, quiet = true } = {}) {
+    if (!live) return;
+    try {
+      const r = await Live.refresh({ force });
+      stateLine.textContent = '';
+      if (r.newlyMutual.length) { sfx.receive(); const p = S.live.peers[r.newlyMutual[0]]; if (p) mutualSheet(p); }
+      if (r.changed) refresh();
+      else if (!quiet) toast('Up to date');
+    } catch (e) { stateLine.textContent = e.message || 'Could not reach the server.'; if (!quiet) toast(e.message || 'Could not reach the server.'); }
+  }
+
+  const el = h('section', { class: 'screen explore' },
+    h('header', { class: 'top' },
+      h('h1', {}, 'Explore'),
+      h('p', { class: 'top-sub' }, 'A few introductions a day. Values first; no photos yet.')),
+    h('div', { class: 'scroll' },
+      stateLine,
+      !S.taaruf.done && h('button', { class: 'invite', onclick: () => go('#taaruf') },
+        h('span', { class: 'invite-av', html: rosette(S.profile.handle) }),
+        h('span', { class: 'invite-main' }, h('b', {}, taarufCount() ? 'Finish telling me about you' : 'Let them meet you, too'), h('small', {}, 'A few gentle questions write your card, and make these comparisons truer.')),
+        h('span', { class: 'row-go', html: icon('next', 18) })),
+      live && !S.live.visible && h('div', { class: 'quiet-card live-off' },
+        h('h2', {}, 'Meet real people'),
+        h('p', {}, 'You are not in Explore yet, so you cannot see anyone, and nobody can see you. Appearing is your choice, and you can step out again whenever you like.'),
+        h('button', { class: 'btn btn-primary', onclick: () => visibleSheet(() => refresh()) }, 'Appear in Explore')),
+      mutual.length === 0 && (todays.length > 0 || realToday.length > 0) && guide('Read slowly. Each of these is a person, not a profile. You are looking for someone you could talk to for forty years.'),
+      mutual.length > 0 && h('div', { class: 'block' },
+        h('h2', { class: 'block-h' }, 'Mutual interest'),
+        h('div', { class: 'rows' }, mutual.map((p) => personRow(p, stageLabel(p.id), '#mutual-')))),
+      live && S.live.visible && h('div', { class: 'block' },
+        h('h2', { class: 'block-h' }, 'People here'),
+        realToday.length
+          ? h('div', { class: 'pcs' }, realToday.map(personCard))
+          : h('div', { class: 'quiet-card' },
+            h('p', {}, S.live.at ? 'There is no one new to meet right now.' : 'Looking for people…'),
+            h('p', { class: 'muted small' }, 'Only people who chose to appear are here. New people arrive as they join; there is no endless feed, on purpose.'),
+            h('button', { class: 'btn-link', onclick: () => check({ force: true, quiet: false }) }, 'Look again'))),
+      realSent.length > 0 && h('div', { class: 'block' },
+        h('h2', { class: 'block-h' }, 'Interest you have sent'),
+        h('p', { class: 'muted small' }, 'Each person sees it only if they are interested too.'),
+        h('div', { class: 'rows' }, realSent.map((p) => personRow(p, meta(p) || 'Waiting', '#person-')))),
+      samples && h('div', { class: 'block' },
+        h('h2', { class: 'block-h' }, live ? 'Fictional samples' : 'Today'),
+        live && h('p', { class: 'muted small' }, 'These are made up, for trying the app alone. They are not real people.'),
+        todays.length
+          ? h('div', { class: 'pcs' }, todays.map(personCard))
+          : h('div', { class: 'quiet-card' },
+            h('p', {}, 'That is everyone for today. New introductions arrive tomorrow.'),
+            h('p', { class: 'muted small' }, 'There is no endless feed here, on purpose.'),
+            h('button', { class: 'btn-link', onclick: () => { S.demo.dayOffset = (S.demo.dayOffset || 0) + 1; save(); refresh(); } }, 'Prototype only: jump to tomorrow'))),
+      samples && sent.length > 0 && h('div', { class: 'block' },
+        h('h2', { class: 'block-h' }, 'Sample interest you have sent'),
+        h('p', { class: 'muted small' }, 'Each person sees it only if they are interested too.'),
+        h('div', { class: 'rows' }, sent.map((p) => personRow(p, meta(p), '#person-')))),
+      live && S.live.visible && h('div', { class: 'block' },
+        h('button', { class: 'btn btn-quiet', onclick: async () => {
+          if (!(await confirmSheet({ title: 'Step out of Explore?', body: 'Nobody will be able to see your card, and you will not see anyone. Introductions already begun carry on.', yes: 'Step out', no: 'Stay' }))) return;
+          try { await Live.setVisible(false); toast('You are out of Explore'); refresh(); } catch (e) { toast(e.message); }
+        } }, 'Step out of Explore')),
+      h('p', { class: 'fineprint' }, live ? (samples ? 'People under “Fictional samples” are made up. Everyone else here is a real person who chose to appear.' : 'Everyone here is a real person who chose to appear.') : 'Everyone shown here is a fictional sample profile for this prototype.')));
+
+  // Bring the real list up to date now, and again every half minute while this screen stays open.
+  if (live) {
+    let dead = false;
+    const token = ++polling;
+    const later = () => setTimeout(async () => { if (dead || token !== polling) return; await check({ quiet: true }); if (!dead && token === polling) timer = later(); }, 30000);
+    let timer = later();
+    setTimeout(() => { if (!dead) check({ quiet: true }); }, 50);
+    el.onHide = () => { dead = true; clearTimeout(timer); };
+  }
+  return el;
+}
+
+// ───────────── one person ─────────────
+export function Person({ id }) {
+  const p = personById(id);
+  if (!p) { go('#explore', true); return h('section', { class: 'screen' }); }
+  const c = compare(S.answers, p);
+  const status = S.people[p.id];
+  const real = !!p.live;
+  const set = (v, msg) => { if (v) S.people[p.id] = v; else delete S.people[p.id]; save(); if (msg) toast(msg); };
+
+  const items = (list, cls, ic) => h('ul', { class: 'cmp ' + cls }, list.map((x) => h('li', { html: icon(ic, 17) }, h('span', {}, h('b', {}, x.topic + '.'), ' ' + x.text))));
+
+  let bar;
+  if (status === 'mutual') bar = [h('button', { class: 'btn btn-primary', onclick: () => go('#mutual-' + p.id) }, 'Open your shared path')];
+  else if (status === 'sent') bar = [
+    h('p', { class: 'bar-note' }, 'Interest sent. They see it only if they are interested too.'),
+    h('button', { class: 'btn btn-quiet', onclick: async () => {
+      if (real) { try { await Live.withdraw(p); toast('Interest withdrawn'); refresh(); } catch (e) { toast(e.message); } return; }
+      set(null, 'Interest withdrawn'); refresh();
+    } }, 'Withdraw')];
+  else if (status === 'passed' || status === 'ended') bar = [
+    h('p', { class: 'bar-note' }, status === 'ended' ? 'You stepped back from this introduction.' : 'You passed on this introduction.'),
+    status === 'passed' && h('button', { class: 'btn btn-quiet', onclick: () => { set(null); refresh(); } }, 'Undo')];
+  else bar = [
+    h('button', { class: 'btn btn-quiet', onclick: () => { set('passed', 'Passed. Nobody is told.'); back('#explore'); } }, 'Not for me'),
+    h('button', { class: 'btn btn-primary', onclick: async (e) => {
+      if (real) {
+        if (!S.live.visible) return visibleSheet(() => refresh());
+        const btn = e.currentTarget; btn.disabled = true; btn.textContent = 'Sending…';
+        try {
+          const r = await Live.interest(p);
+          haptic('success'); sfx.good();
+          if (r.mutual) { refresh(); mutualSheet(p); } else { toast('Interest sent privately'); refresh(); }
+        } catch (err) { btn.disabled = false; btn.textContent = 'Express interest'; toast(err.message || 'That did not work. Try again.', 4500); }
+        return;
+      }
+      haptic('success'); sfx.good();
+      set('sent', 'Interest sent privately');
+      refresh();
+      const becomeMutual = () => { if (S.people[p.id] !== 'sent') return; set('mutual'); mutualSheet(p); };
+      if (p.likesBack && S.demo.auto) setTimeout(becomeMutual, 2600);
+      else if (p.likesBack) sheet((close) => h('div', { class: 'sheet-body center' },
+        h('h3', {}, 'Interest sent privately'),
+        h('p', { class: 'muted' }, 'Automatic sample responses are off, so nothing will happen by itself.'),
+        h('button', { class: 'btn btn-primary', onclick: () => { close(); becomeMutual(); } }, 'Prototype: simulate their interest'),
+        h('button', { class: 'btn btn-quiet', onclick: close }, 'Leave it waiting')), { title: 'Sent' });
+    } }, 'Express interest')];
+
+  const prose = (title, text) => text && h('div', { class: 'block' }, h('h2', { class: 'block-h' }, title), h('p', { class: 'prose-s' }, text));
+  return h('section', { class: 'screen person' },
+    h('header', { class: 'top top-bar' },
+      h('button', { class: 'icon-btn', 'aria-label': 'Back', onclick: () => back('#explore'), html: icon('back') }),
+      h('span', { class: 'top-title' }, 'Introduction')),
+    h('div', { class: 'scroll' },
+      h('div', { class: 'p-hero' },
+        h('span', { class: 'p-arch', html: rosette(p.handle) }),
+        h('h1', {}, p.handle),
+        h('p', { class: 'p-meta' }, meta(p)),
+        p.stage && h('p', { class: 'p-stage' }, p.stage),
+        h('div', { class: 'tags' }, (p.langs || []).map((l) => h('span', { class: 'tag' }, l)), p.family && h('span', { class: 'tag' }, optionLabel('family_now', p.family)))),
+      p.about && h('div', { class: 'block' }, h('h2', { class: 'block-h' }, 'In their words'), h('p', { class: 'quote' }, p.about)),
+      prose('The life they hope for', p.hopes),
+      real && prose('What matters most to them', p.essentials),
+      real && prose('Where they are flexible', p.flexible),
+      real && p.said.length > 0 && h('div', { class: 'block' },
+        h('h2', { class: 'block-h' }, 'What they chose to share'),
+        h('dl', { class: 'cd-lines' }, p.said.map((a) => [h('dt', {}, a.label), h('dd', {}, a.text)]))),
+      real && !p.about && !p.hopes && !p.said.length && h('p', { class: 'note-card', html: icon('info', 17) + '<span>They have not shared much on their card yet.</span>' }),
+      c.align.length > 0 && h('div', { class: 'block' }, h('h2', { class: 'block-h' }, 'Where your answers meet'), items(c.align, 'ok', 'check')),
+      c.discuss.length > 0 && h('div', { class: 'block' },
+        h('h2', { class: 'block-h' }, 'Worth talking about early'),
+        items(c.discuss, 'talk', 'chat'),
+        h('p', { class: 'muted small' }, 'A difference is a conversation, not a verdict.')),
+      c.unanswered > 0 && h('p', { class: 'note-card', html: icon('info', 17) + `<span>${c.unanswered} topic${c.unanswered > 1 ? 's have' : ' has'} nothing to compare yet. They fill in as you answer along the path.</span>` }),
+      h('div', { class: 'block' },
+        h('h2', { class: 'block-h' }, 'Kept back for now'),
+        h('ul', { class: 'held' },
+          h('li', { html: `<span class="held-ic">${letter('rose', true)}</span><span><b>Seven written answers.</b> One under each light, opened together with yours after mutual interest.</span>` }),
+          h('li', { html: `<span class="held-ic round">${icon('photo', 22)}</span><span><b>Their photo.</b> ${real ? 'Photos are not part of this pilot yet.' : 'Hidden until you are both interested and both agree.'}</span>` }),
+          h('li', { html: `<span class="held-ic round">${icon('shield', 22)}</span><span><b>A conversation.</b> Opens only after the seven lights, and once both walis approve.</span>` })))),
+    h('footer', { class: 'p-bar' }, bar));
+}

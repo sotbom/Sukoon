@@ -1,0 +1,153 @@
+// Small DOM toolkit: element builder, icons, toasts, bottom sheets, haptics.
+// No framework and no build step: these few helpers are the whole "UI library".
+
+export function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'html') el.innerHTML = v; // trusted app content only, never user text
+    else if (k === 'style' && typeof v === 'object') {
+      for (const [p, val] of Object.entries(v)) el.style.setProperty(p, val);
+    } else if (k.startsWith('on') && typeof v === 'function') {
+      el.addEventListener(k.slice(2).toLowerCase(), v);
+    } else if (k === 'data') Object.assign(el.dataset, v);
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat(Infinity)) {
+    if (kid == null || kid === false) continue;
+    el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  return el;
+}
+
+export const $ = (sel, root = document) => root.querySelector(sel);
+export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+// ---------- icons (24px grid, stroke) ----------
+const P = {
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  back: '<path d="M15 5l-7 7 7 7"/>',
+  next: '<path d="M9 5l7 7-7 7"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  ticks: '<path d="M2 12.800l4.200 4.200L15 8"/><path d="M11 17l9.500-9"/>',
+  send: '<path d="M20.500 3.500L3.500 10.200l6.300 3 3 6.300z"/><path d="M20.500 3.500L9.800 13.200"/>',
+  lock: '<rect x="6" y="11" width="12" height="9" rx="2.5"/><path d="M9 11V8a3 3 0 016 0v3"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  star: '<path d="M12 3l2.1 4.9L19 6l-1.9 4.9L21 12l-3.9 1.1L19 18l-4.9-1.9L12 21l-2.1-4.9L5 18l1.9-4.9L3 12l3.9-1.1L5 6l4.9 1.9z"/>',
+  lantern: '<path d="M12 2.5v2M8.5 7.5c0-1.7 1.6-3 3.5-3s3.5 1.3 3.5 3M7.5 7.5h9l.8 10.2a1.5 1.5 0 01-1.5 1.6H8.2a1.5 1.5 0 01-1.5-1.6zM9.5 19.3l.6 2.2h3.8l.6-2.2M12 11c1.2 1.4 1.4 2.6 0 3.8-1.4-1.2-1.2-2.4 0-3.8z"/>',
+  cards: '<rect x="4" y="7" width="13" height="13" rx="3"/><path d="M8 4h9a3 3 0 013 3v9"/>',
+  compass: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+  journal: '<path d="M6 3.5h10.5a2 2 0 012 2V20.5H7.5a2 2 0 01-2-2V4M5.5 17a2 2 0 012-2h11M9.5 8h5M9.5 11.5h3"/>',
+  me: '<circle cx="12" cy="9" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.4 7-5.4s6.2 1.8 7 5.4"/>',
+  eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
+  eyeoff: '<path d="M4 4l16 16M9.9 6A8.6 8.6 0 0112 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 01-2.8 3.6M6.3 7.7A16.500 16.500 0 002.5 12S6 18.500 12 18.500c1.300 0 2.500-.300 3.600-.800"/>',
+  trash: '<path d="M5 7h14M10 7V4.500h4V7M7 7l.800 12.500h8.400L17 7"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.600v.200"/>',
+  heart: '<path d="M12 20s-7.500-4.600-7.500-10.200A4.300 4.300 0 0112 7.200a4.300 4.300 0 017.500 2.600C19.500 15.400 12 20 12 20z"/>',
+  pen: '<path d="M4 20l1-4.500L16.500 4a2.100 2.100 0 013 3L8 18.500zM14.500 6l3 3"/>',
+  shield: '<path d="M12 3l7.500 2.800v5.700c0 4.600-3.200 7.900-7.500 9.500-4.300-1.600-7.500-4.900-7.500-9.500V5.800z"/>',
+  refresh: '<path d="M19.500 12a7.500 7.500 0 11-2.300-5.400M19.500 4v4.500H15"/>',
+  seal: '<circle cx="12" cy="12" r="6.500"/><path d="M12 8.500l1 2.300 2.500.200-1.900 1.600.600 2.400L12 13.700 9.800 15l.600-2.400-1.900-1.600 2.500-.200z"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5.500l3.500 2"/>',
+  chat: '<path d="M4.500 6.500a2 2 0 012-2h11a2 2 0 012 2v8a2 2 0 01-2 2H11l-4.500 3.500v-3.500a2 2 0 01-2-2z"/>',
+  photo: '<rect x="3.500" y="5" width="17" height="14" rx="3"/><circle cx="9" cy="10.500" r="1.800"/><path d="M4 17l5-4.500 3.500 3 3-2.500 5 4"/>',
+  door: '<path d="M6.500 20.500V5.500a2 2 0 012-2h7a2 2 0 012 2v15M4 20.500h16M14 12.500v.200"/>',
+};
+
+export function icon(name, size = 22, cls = '') {
+  return `<svg class="ic ${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] || ''}</svg>`;
+}
+export const ic = (name, size, cls) => h('span', { class: 'ic-wrap', html: icon(name, size, cls) });
+
+// ---------- haptics ----------
+let nativeHaptics = null;
+export function setNativeHaptics(fn) { nativeHaptics = fn; }
+export function haptic(kind = 'light') {
+  try {
+    if (nativeHaptics) return nativeHaptics(kind);
+    if (navigator.vibrate) navigator.vibrate(kind === 'success' ? [12, 40, 18] : kind === 'medium' ? 16 : 8);
+  } catch { /* haptics are a nicety */ }
+}
+
+// ---------- toast ----------
+let toastTimer;
+export function toast(msg, ms = 2600) {
+  let t = $('#toast');
+  if (!t) { t = h('div', { id: 'toast', role: 'status' }); document.getElementById('app').append(t); }
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), ms);
+}
+
+// ---------- bottom sheet ----------
+const open = [];
+export function sheet(content, { title, onDismiss } = {}) {
+  const close = () => {
+    const i = open.indexOf(close);
+    if (i < 0) return;
+    open.splice(i, 1);
+    onDismiss?.();
+    wrap.classList.remove('show');
+    setTimeout(() => wrap.remove(), 260);
+  };
+  const wrap = h('div', { class: 'sheet-wrap', onclick: (e) => { if (e.target === wrap) close(); } },
+    h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true' },
+      h('div', { class: 'sheet-grip' }),
+      title && h('h3', { class: 'sheet-title' }, title),
+      typeof content === 'function' ? content(close) : content,
+    ),
+  );
+  document.getElementById('app').append(wrap);
+  requestAnimationFrame(() => wrap.classList.add('show'));
+  open.push(close);
+  return close;
+}
+export function closeTopSheet() {
+  if (!open.length) return false;
+  open[open.length - 1]();
+  return true;
+}
+export function closeAllSheets() { while (open.length) open[open.length - 1](); }
+
+export function confirmSheet({ title, body, yes, no = 'Cancel', danger }) {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (close, value) => { settled = true; resolve(value); close(); };
+    sheet((close) => h('div', { class: 'sheet-body' },
+      h('p', { class: 'muted' }, body),
+      h('div', { class: 'stack' },
+        h('button', { class: 'btn ' + (danger ? 'btn-danger' : 'btn-primary'), onclick: () => { finish(close, true); } }, yes),
+        h('button', { class: 'btn btn-quiet', onclick: () => { finish(close, false); } }, no),
+      ),
+    ), { title, onDismiss: () => { if (!settled) resolve(false); } });
+  });
+}
+
+// ---------- misc ----------
+export function fmtDate(ts) {
+  try { return new Date(ts).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }); }
+  catch { return ''; }
+}
+// Navigation. The app is a single page; screens are addressed by the URL hash.
+// A small stack mirrors in-app history so "back" never drops the user out of the app by accident.
+const stack = [];
+let replacing = false;
+export function go(hash, replace = false) {
+  if (location.hash === hash) return;
+  if (replace) { replacing = true; location.replace(location.pathname + location.search + hash); }
+  else location.hash = hash;
+}
+export function noteRoute(hash) {
+  if (replacing || !stack.length) { stack[Math.max(0, stack.length - 1)] = hash; replacing = false; }
+  else if (stack.length > 1 && stack[stack.length - 2] === hash) stack.pop();
+  else if (stack[stack.length - 1] !== hash) stack.push(hash);
+}
+export const canGoBack = () => stack.length > 1;
+// Redraw the current screen in place (after a change of state), keeping the scroll position.
+export const refresh = () => window.dispatchEvent(new Event('app:refresh'));
+export function back(fallback = '#journey') {
+  if (canGoBack()) history.back(); else go(fallback, true);
+}
+export const ordinal = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh'];

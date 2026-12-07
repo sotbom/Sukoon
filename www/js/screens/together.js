@@ -1,0 +1,705 @@
+// After mutual interest: the seven lights walked together, the wali's approval,
+// the conversation, and the final question. See shared-path.js for the rules.
+// A SAMPLE person's replies, and their wali's, are simulated and labelled as such. A REAL person (id 'u-…', 0.7) is the
+// server's: the seven lights and "take it further" are real, and the wali's part runs between real accounts. Everything
+// after both walis approve (the conversation, the final question) is simulated for samples and not built yet for real people.
+
+import * as Srv from '../server.js';
+import { h, icon, toast, sheet, confirmSheet, go, back, refresh, haptic, fmtDate } from '../dom.js';
+import { S, save, reflectionByKey, entryText } from '../store.js';
+import { lightById } from '../content/journey.js';
+import { personById, optionLabel } from '../content/people.js';
+import { SECTIONS, sectionById, GUIDE, WALI_RELATIONS } from '../content/together.js';
+import * as P from '../shared-path.js';
+import * as Live from '../live.js';
+import { PAL, rosette, lantern, letter, starTile } from '../art.js';
+import { guide, spoken, sparks, clouds } from '../guide.js';
+import { sfx } from '../sound.js';
+import { privateBadge } from './lesson.js';
+import { photoRevealCard } from './photos.js';
+
+const palVars = (color) => { const p = PAL[color]; return { '--c': p.c, '--soft': p.soft, '--deep': p.deep }; };
+let justLit = null; // section id revealed a moment ago, for the one-time animation
+let lastSeen = ''; // "<person>:<stage>" of the last shared-path render, to bring a new step into view
+
+// Who stands behind this conversation: two walis, one, or (both having declared) none.
+const alone = (st) => st.waliStatus === 'none';
+const basis = (p, st) => (alone(st) && st.peerWali === 'none' ? 'Neither of you has a wali here.'
+  : alone(st) ? `${p.handle}’s wali approved. You are proceeding without one.`
+  : st.peerWali === 'none' ? `${S.wali.name} approved. ${p.handle} has no wali here.`
+  : 'Both walis approved.');
+// What stepping back means, in words that fit the person: a real one is told kindly, a sample is not.
+const stepNote = (p) => (p.live ? 'They will be told, simply and kindly, that this has come to rest. No reason is passed on, and nobody is rated.'
+  : 'This is a fictional introduction; no one will be notified. In the real service they would be told simply and kindly, with no reason given.');
+// "Check now": ask the server where this path stands.
+async function checkNow(p) {
+  try { const changed = await Live.syncPath(p.id, { force: true }); refresh(); if (!changed) toast('Nothing new yet'); }
+  catch (e) { toast(e.message || 'Could not reach the server.'); }
+}
+const demo = (summary, ...buttons) => h('details', { class: 'demo-reply' },
+  h('summary', {}, summary),
+  h('p', { class: 'small muted' }, 'No other person is connected. Choose a sample response to see the other outcome.'),
+  h('div', { class: 'stack' }, buttons));
+
+// ───────────── side-by-side preference under each revealed light ─────────────
+function sideBySide(section, person) {
+  const mine = S.answers[section.pref], theirs = person.prefs[section.pref] ?? person[section.pref];
+  if (person.live && (section.pref === 'topics' ? !(person.topics || []).length : theirs == null)) return null; // they did not share it
+  const scale = typeof theirs === 'number';
+  let body;
+  if (section.pref === 'topics') {
+    const both = (mine || []).filter((t) => person.topics.includes(t));
+    body = h('div', { class: 'sbs-chips' }, person.topics.map((t) => h('span', { class: 'tag' + (both.includes(t) ? ' both' : '') }, optionLabel('topics', t))));
+  } else if (scale) {
+    body = h('div', { class: 'sbs-scale' },
+      h('span', { class: 'sbs-track' },
+        mine != null && h('i', { class: 'me', style: { left: mine + '%' } }, 'You'),
+        h('i', { class: 'them', style: { left: theirs + '%' } }, 'Them')),
+      h('span', { class: 'sbs-poles' }, h('small', {}, 'quiet time first'), h('small', {}, 'talk right away')));
+  } else {
+    const hidden = section.pref === 'practice' && S.share.practice !== true;
+    body = h('div', { class: 'sbs-pair' },
+      h('span', {}, h('small', {}, 'You'), h('b', {}, mine == null ? 'Not answered yet' : hidden ? 'Kept private' : optionLabel(section.pref, mine))),
+      h('span', {}, h('small', {}, 'Them'), h('b', {}, optionLabel(section.pref, theirs))));
+  }
+  return h('div', { class: 'sbs' },
+    h('em', {}, section.prefTitle + (section.pref === 'topics' ? ': shared ones are marked' : ', side by side')),
+    body);
+}
+
+// ───────────── writing an answer ─────────────
+function writeAnswer(p, section, light) {
+  const seed = reflectionByKey(section.seed);
+  const earlier = P.path(p.id).legacy?.[section.id]?.text;
+  const ta = h('textarea', { rows: 6, placeholder: 'Write for one reader. A few honest lines are enough.' });
+  if (earlier) ta.value = earlier;
+  const commit = h('button', { class: 'btn btn-primary', disabled: !ta.value.trim() }, 'Seal my answer');
+  const fill = (text, msg) => { ta.value = text; commit.disabled = !ta.value.trim(); toast(msg); };
+  ta.addEventListener('input', () => { commit.disabled = !ta.value.trim(); });
+  sheet((close) => {
+    commit.onclick = async () => {
+      if (p.live) {
+        commit.disabled = true; commit.textContent = 'Sealing…';
+        try { await Live.seal(p, section.id, ta.value); }
+        catch (e) { commit.disabled = !ta.value.trim(); commit.textContent = 'Seal my answer'; return toast(e.message || 'That did not work. Try again.', 4500); }
+        close();
+        if (P.path(p.id).peerAnswers?.[section.id]) justLit = section.id;
+        haptic('success'); sfx.light(); refresh();
+        return;
+      }
+      if (!P.commitAnswer(p.id, section.id, ta.value)) return;
+      close();
+      justLit = section.id;
+      haptic('success');
+      sfx.light();
+      refresh();
+    };
+    return h('div', { class: 'sheet-body', style: palVars(light.color) },
+      h('p', { class: 'rf-prompt' }, section.q),
+      h('div', { class: 'sheet-links' },
+        seed && h('button', { class: 'btn-link', onclick: () => fill(entryText(seed), 'Copied from your journal. Edit before you seal it.') }, 'Start from my private reflection'),
+        h('button', { class: 'btn-link', onclick: () => fill(section.sample, 'Sample text added. Make it yours.') }, 'Prototype: use a sample answer')),
+      ta,
+      h('p', { class: 'hint' }, `Once sealed, it cannot be changed, and neither of you sees the other’s until both are in. ${!p.live || P.path(p.id).peerSealed?.[section.id] ? `${p.handle} has already sealed theirs.` : `${p.handle} has not written theirs yet. It opens beside yours when they do.`} Leave out names.`),
+      commit);
+  }, { title: `${light.name}: your answer` });
+}
+
+// ───────────── the seven lights, together ─────────────
+function lightsList(p) {
+  const st = P.path(p.id), next = P.nextSection(p.id), real = !!p.live;
+  return h('div', { class: 'tg-list' }, SECTIONS.map((section, n) => {
+    const light = lightById(section.id);
+    const mine = st.answers[section.id];
+    const theirs = real ? st.peerAnswers?.[section.id]?.text : p.answers[section.id];
+    const theirsSealed = real ? !!st.peerSealed?.[section.id] : true;
+    const state = mine && theirs ? 'lit' : mine ? 'sealed' : next?.id === section.id ? 'now' : 'far';
+    const head = [
+      h('span', { class: 'tg-lan', html: lantern(light.color, !!mine) }),
+      h('span', { class: 'tg-name' }, h('em', {}, light.gloss), h('b', {}, light.name)),
+    ];
+    if (state === 'far') return h('div', { class: 'tg-row far', style: palVars(light.color) }, h('div', { class: 'tg-head' }, head, h('span', { class: 'tg-lock', html: icon('lock', 15) })));
+    if (state === 'now') return h('div', { class: 'tg-row now', style: palVars(light.color) },
+      h('div', { class: 'tg-head' }, head),
+      h('p', { class: 'tg-q' }, section.q),
+      h('div', { class: 'tg-sealed' },
+        h('span', { class: theirsSealed ? '' : 'dim', html: letter(light.color, theirsSealed) }, h('small', {}, theirsSealed ? `${p.handle} has written and sealed theirs` : `${p.handle} has not written theirs yet`)),
+        h('span', { class: 'dim', html: letter('peri', false) }, h('small', {}, 'Yours is not written yet'))),
+      h('button', { class: 'btn btn-primary', onclick: () => writeAnswer(p, section, light) }, 'Write my answer'));
+    if (state === 'sealed') return h('div', { class: 'tg-row sealed', style: palVars(light.color) },
+      h('div', { class: 'tg-head' }, head),
+      h('p', { class: 'tg-q' }, section.q),
+      h('div', { class: 'tg-sealed' },
+        h('span', { html: letter(light.color, true) }, h('small', {}, 'Yours is sealed')),
+        h('span', { class: 'dim', html: letter('peri', false) }, h('small', {}, `Waiting for ${p.handle} to seal theirs`))),
+      h('details', { class: 'quiet-details' }, h('summary', {}, 'What I wrote'), h('p', { class: 'prose-s' }, mine.text)),
+      h('p', { class: 'muted small' }, 'Theirs opens beside yours the moment they seal it. They cannot read yours before then, either.'));
+    const fresh = justLit === section.id;
+    const openNow = fresh || (!next && n === SECTIONS.length - 1 && P.stageOf(p.id) === 'further');
+    return h('details', { class: 'tg-row lit' + (fresh ? ' just' : ''), style: palVars(light.color), open: fresh || openNow },
+      h('summary', { class: 'tg-head' }, head, h('span', { class: 'tg-chev', html: icon('next', 17) })),
+      fresh && sparks(12),
+      h('p', { class: 'tg-q' }, section.q),
+      h('div', { class: 'rv-pair' },
+        h('div', { class: 'rv-ans mine' }, h('span', { class: 'rv-who', html: rosette(S.profile.handle) }, h('b', {}, 'You')), h('p', {}, mine.text)),
+        h('div', { class: 'rv-ans theirs' }, h('span', { class: 'rv-who', html: rosette(p.handle) }, h('b', {}, p.handle)), h('p', {}, theirs))),
+      sideBySide(section, p),
+      guide(section.tip),
+      h('p', { class: 'muted small' }, `Both sealed before either was shown. ${fmtDate(mine.at)}.`));
+  }));
+}
+
+// ───────────── what happens next, by stage ─────────────
+function waliInputs() {
+  const w = S.wali || {};
+  const rel = h('select', { 'aria-label': 'Relationship' }, WALI_RELATIONS[S.profile.gender === 'man' ? 'man' : 'woman'].map((r) => h('option', { value: r }, r)));
+  if (w.relation) rel.value = w.relation;
+  const name = h('input', { type: 'text', placeholder: 'What you call them', maxlength: 60, 'aria-label': 'Wali’s name' });
+  name.value = w.name || '';
+  const contact = h('input', { type: 'tel', placeholder: 'Mobile number', maxlength: 40, inputmode: 'tel', 'aria-label': 'Wali’s mobile number' });
+  contact.value = w.contact || '';
+  return {
+    read: () => ({ name: name.value, relation: rel.value, contact: contact.value }),
+    nodes: [
+      h('label', {}, h('span', {}, 'Who is your wali here?'), rel),
+      h('label', {}, h('span', {}, 'Their name'), name),
+      h('label', {}, h('span', {}, 'Their mobile number'), contact),
+      h('p', { class: 'hint', html: icon('lock', 14) + '<span>Prototype: use a made-up number. Nothing is sent to anyone, and it is kept unencrypted on this device.</span>' }),
+    ],
+  };
+}
+const WALI_INVALID = 'Add their name and a phone number with at least seven digits.';
+
+function waliForm(p) {
+  const f = waliInputs();
+  const send = h('button', { class: 'btn btn-primary' }, Srv.signedIn() ? 'Create the invitation' : 'Ask my wali to approve');
+  send.onclick = () => {
+    const v = f.read(); if (Srv.signedIn()) v.contact = P.BY_CODE;
+    if (!P.setWali(v)) return toast(Srv.signedIn() ? 'Add the name you call them.' : WALI_INVALID);
+    P.inviteWali(p.id);
+    haptic('success'); sfx.good();
+    refresh();
+  };
+  return h('div', { class: 'wali-form' },
+    Srv.signedIn() ? [f.nodes[0], f.nodes[1], h('p', { class: 'hint', html: icon('lock', 14) + '<span>No phone number is needed. You will get a code to pass to them yourself.</span>' })] : f.nodes,
+    send,
+    h('button', { class: 'btn-link', onclick: () => noWaliSheet(p.id) }, 'I cannot involve a wali'));
+}
+
+// The one exception to "a wali is required": a reason, three pledges, and the other side is told.
+export function noWaliSheet(id) {
+  const prev = S.noWali || {};
+  const cat = h('select', { 'aria-label': 'Your situation' }, Object.entries(P.NO_WALI_REASONS).map(([k, v]) => h('option', { value: k }, v)));
+  if (prev.category) cat.value = prev.category;
+  const why = h('textarea', { rows: 3, maxlength: 500, placeholder: 'In a few honest sentences', 'aria-label': 'Your reason' });
+  why.value = prev.reason || '';
+  const ticks = P.NO_WALI_PLEDGES.map((text) => { const box = h('input', { type: 'checkbox' }); return { box, row: h('label', { class: 'pledge' }, box, h('span', {}, text)) }; });
+  sheet((close) => h('div', { class: 'sheet-body' },
+    guide('This door is narrow on purpose. Someone will open their heart to you on the strength of what you promise here.'),
+    h('p', { class: 'muted' }, 'A wali is part of this path for everyone. If that is truly impossible for you, or would be used to wreck any match, you may go on alone, but only by carrying the responsibility yourself.'),
+    h('div', { class: 'wali-form' },
+      h('label', {}, h('span', {}, 'Your situation'), cat),
+      h('label', {}, h('span', {}, 'Your reason'), why),
+      h('p', { class: 'hint', html: icon('lock', 14) + '<span>Read only by you and the service’s admin. The other person and their wali are told that you have no wali here, never why.</span>' }),
+      h('p', { class: 'pledge-h' }, 'I give my word that:'),
+      ticks.map((t) => t.row),
+      h('button', { class: 'btn btn-primary', onclick: async () => {
+        if (!P.declareNoWali({ category: cat.value, reason: why.value, pledges: ticks.map((t) => t.box.checked) })) return toast('Write your reason in a sentence or two, and give all three pledges.');
+        if (id) {
+          const who = personById(id);
+          if (who?.live) { try { await Live.proceedWithoutWali(who); } catch (e) { return toast(e.message || 'That did not work. Try again.', 4500); } }
+          else P.proceedWithoutWali(id);
+        }
+        close(); haptic('success'); sfx.gentle(); toast('Recorded. Carry it well.'); refresh();
+      } }, 'I take this responsibility'),
+      S.noWali && h('button', { class: 'btn btn-quiet', onclick: async () => {
+        if (!(await confirmSheet({ title: 'Take this declaration back?', body: 'Your reason is deleted from this device. Any conversation that rested on it closes until a wali approves.', yes: 'Take it back', no: 'Keep it', danger: true }))) return;
+        P.withdrawNoWali(); Live.takeBackNoWali().catch(() => {}); close(); toast('Declaration withdrawn'); refresh();
+      } }, 'Take this declaration back'))), { title: 'Proceeding without a wali' });
+}
+
+// Me -> My wali: see, change or remove the saved contact.
+export function waliSheet() {
+  const f = waliInputs();
+  sheet((close) => h('div', { class: 'sheet-body' },
+    h('p', { class: 'muted' }, 'The elder you have asked to approve your conversations. Changing or removing them closes any open conversation until the new wali approves.'),
+    h('div', { class: 'wali-form' },
+      f.nodes,
+      h('button', { class: 'btn btn-primary', onclick: () => {
+        if (!P.setWali(f.read())) return toast(WALI_INVALID);
+        close(); toast('Saved'); refresh();
+      } }, 'Save'),
+      S.wali && h('button', { class: 'btn btn-quiet', onclick: async () => {
+        if (!(await confirmSheet({ title: 'Remove this contact?', body: 'Their name and number are deleted from this device. Conversations they approved close until you name a wali again.', yes: 'Remove', no: 'Keep', danger: true }))) return;
+        P.forgetWali(); S.waliLink = null; save(); if (Srv.signedIn()) Srv.removeInvite().catch(() => {}); // the old code stops working
+        close(); toast('Wali removed'); refresh();
+      } }, 'Remove this contact'))), { title: 'My wali' });
+}
+
+// The real route to a wali (0.6): make sure the invitation exists; once the wali has accepted it, send this
+// conversation's request; then bring their answer (or a later withdrawal) into the shared path.
+async function syncWali(p) {
+  if (!Srv.signedIn()) return;
+  const link = await Srv.createInvite(S.wali?.relation);
+  S.waliLink = { id: link.id, code: link.code, status: link.status, wali_id: link.wali_id };
+  if (link.status === 'accepted') {
+    const req = await Srv.askApproval(link, p.pathId || p.id, p.handle), now = P.path(p.id).waliStatus;
+    if (req.status !== 'pending' && req.status !== now) P.waliRespond(p.id, req.status);
+  }
+  save();
+}
+
+function stageCard(p, later) {
+  const id = p.id, st = P.path(id), stage = P.stageOf(id);
+  const card = (cls, ...kids) => h('div', { class: 'mu-card stage sg-' + cls, id: 'stage' }, kids);
+  const man = S.profile.gender === 'man';
+  const end = async (title, body) => {
+    if (!(await confirmSheet({ title, body, yes: 'Step back respectfully', no: 'Stay' }))) return;
+    if (p.live) { try { await Live.stepBack(p); } catch (e) { return toast(e.message || 'That did not work. Try again.', 4500); } }
+    P.endIntroduction(id);
+    sfx.gentle();
+    toast('You have stepped back');
+    back('#explore');
+  };
+
+  if (stage === 'lights') return null;
+
+  if (stage === 'further') return card('ask',
+    h('h2', {}, 'Seven lights, walked together'),
+    guide(GUIDE.further),
+    h('p', { class: 'stage-q' }, `Would you like to take this further with ${p.handle}?`),
+    h('button', { class: 'btn btn-primary btn-big', onclick: async (e) => {
+      if (p.live) {
+        const b = e.currentTarget; b.disabled = true;
+        try { await Live.sayFurther(p); } catch (err) { b.disabled = false; return toast(err.message || 'That did not work. Try again.', 4500); }
+        haptic('success'); sfx.good(); refresh(); return;
+      }
+      P.chooseFurther(id); haptic('success'); sfx.good(); refresh();
+    } }, 'Yes, I would like to'),
+    h('p', { class: 'stage-private', html: icon('lock', 14) + '<span>Your answer is private. They learn it only if theirs is also yes.</span>' }),
+    h('button', { class: 'btn btn-quiet', onclick: () => toast('Take all the time you need. Nothing changes until you choose.') }, 'I need more time'),
+    h('button', { class: 'btn-link', onclick: () => end('Step back from this introduction?', stepNote(p)) }, 'No, and I thank them'));
+
+  if (stage === 'wait-lights') return card('wait',
+    h('h2', {}, 'All seven are written'),
+    h('div', { class: 'waiting' }, h('i'), h('i'), h('i')),
+    h('p', { class: 'muted' }, `Waiting for ${p.handle} to write the rest. Each light opens beside yours the moment they seal theirs.`),
+    guide('Waiting is part of it. Someone writing honestly takes longer than someone writing quickly.'),
+    h('button', { class: 'btn btn-quiet', onclick: () => checkNow(p) }, 'Check now'));
+
+  if (stage === 'wait-further') {
+    if (S.demo.auto && !p.live) later(() => { if (P.simulatePeerFurther(id, true)) { sfx.receive(); toast(`${p.handle} would like to continue too`); refresh(); } }, 2800);
+    return card('wait',
+      h('h2', {}, 'You said yes'),
+      h('div', { class: 'waiting' }, h('i'), h('i'), h('i')),
+      h('p', { class: 'muted' }, p.live ? `Waiting to hear from ${p.handle}. They are not told your answer unless theirs is also yes.` : `Waiting to hear from ${p.handle}.` + (S.demo.auto ? ' A sample answer arrives in a moment.' : ' Nothing happens by itself: use the control below.')),
+      guide(GUIDE.waitFurther),
+      p.live ? h('button', { class: 'btn btn-quiet', onclick: () => checkNow(p) }, 'Check now')
+        : demo('Prototype: simulate their answer', h('button', { class: 'btn btn-quiet', onclick: () => { P.simulatePeerFurther(id, true); sfx.receive(); refresh(); } }, 'Simulate “yes”'), h('button', { class: 'btn btn-quiet', onclick: () => { P.simulatePeerFurther(id, false); refresh(); } }, 'Simulate “not for me”')));
+  }
+
+  if (stage === 'wali') return card('wali',
+    h('h2', {}, 'Bring your wali in'),
+    guide(GUIDE.wali),
+    h('p', { class: 'prose-s' }, `You both said yes. From here your families walk with you: the conversation with ${p.handle} opens only once both walis approve.`),
+    man && h('p', { class: 'muted small' }, 'For a man this is the elder who will speak for your family: often a father, mother or elder brother.'),
+    S.noWali && h('button', { class: 'btn btn-quiet', onclick: async () => {
+      if (p.live) { try { await Live.proceedWithoutWali(p); } catch (e) { return toast(e.message || 'That did not work. Try again.', 4500); } refresh(); return; }
+      P.proceedWithoutWali(id); refresh();
+    } }, 'Proceed without a wali, as I declared'),
+    waliForm(p));
+
+  if (stage === 'wali-pending') {
+    const link = S.waliLink, live = Srv.signedIn();
+    const check = async (quiet) => {
+      try { await syncWali(p); if (p.live) await Live.syncPath(id, { force: true }); if (!quiet) toast(P.path(id).waliStatus === 'approved' ? `${S.wali.name} approved` : S.waliLink?.status === 'accepted' ? 'No answer yet' : 'Not accepted yet'); refresh(); }
+      catch (e) { if (!quiet) toast(e.message || 'Could not reach the server.'); }
+    };
+    if (live && !link) later(() => check(true), 60);
+    const words = link && `Assalamu alaikum. I would like you to be my wali on Sukoon. Install the app, choose “I am a wali”, and enter this code: ${link.code}`;
+    return card('wait',
+      h('h2', {}, link?.status === 'accepted' ? `${S.wali.name} has joined` : `Invite ${S.wali.name}`),
+      !live && h('p', { class: 'muted' }, 'You have no account on the server yet (Me, then “Lock this app with a password”), so this step can only be played on this phone.'),
+      live && !link && h('p', { class: 'muted' }, 'Creating your invitation…'),
+      live && link?.status === 'invited' && [
+        h('p', { class: 'prose-s' }, `Ask ${S.wali.name} to install Sukoon, choose “I am a wali”, and enter this code. It works once.`),
+        h('div', { class: 'key-id' }, h('small', {}, 'Invitation code'), h('b', { class: 'invite-code' }, link.code)),
+        h('a', { class: 'btn btn-primary', href: 'https://wa.me/?text=' + encodeURIComponent(words), target: '_blank', rel: 'noopener' }, 'Send on WhatsApp'),
+        h('button', { class: 'btn btn-quiet', onclick: async () => { try { await navigator.clipboard.writeText(link.code); toast('Code copied'); } catch { toast('Copy it by hand: ' + link.code); } } }, 'Copy the code')],
+      live && link?.status === 'accepted' && h('p', { class: 'prose-s' }, `Your request to talk with ${p.handle} is on ${S.wali.name}’s phone, waiting for their answer.`),
+      h('div', { class: 'waiting' }, h('i'), h('i'), h('i')),
+      live && h('button', { class: 'btn btn-quiet', onclick: () => check(false) }, 'Check now'),
+      guide(GUIDE.waliWaiting),
+      !p.live && demo('Prototype: play the wali on this phone', h('button', { class: 'btn btn-quiet', onclick: () => go('#wali-' + id) }, 'Prototype: open the wali’s screen')));
+  }
+
+  if (stage === 'wali-declined') return card('wait',
+    h('h2', {}, st.chat.length ? `${S.wali.name} has closed the conversation` : `${S.wali.name} has not approved`),
+    guide('This is a conversation to have at home, not a verdict. Ask what worries them, and listen before you answer.'),
+    h('button', { class: 'btn btn-primary', onclick: async () => {
+      if (p.live) { try { await Live.askAgain(p); } catch (e) { return toast(e.message || 'That did not work. Try again.', 4500); } refresh(); return; }
+      P.inviteWali(id); refresh();
+    } }, 'Ask again'),
+    h('button', { class: 'btn-link', onclick: () => end('Step back from this introduction?', stepNote(p)) }, 'Step back instead'));
+
+  if (stage === 'peer-wali') {
+    if (S.demo.auto && !p.live) later(() => { if (P.simulatePeerWali(id, 'approved')) { sfx.light(); haptic('success'); toast(`${p.handle}’s wali has approved`); refresh(); } }, 3200);
+    return card('wait',
+      h('h2', {}, alone(st) ? 'You are going on without a wali' : `${S.wali.name} approved`),
+      alone(st) && h('p', { class: 'prose-s' }, `${p.handle} and their wali have been told that you have no wali here. They have not been told why.`),
+      h('div', { class: 'waiting' }, h('i'), h('i'), h('i')),
+      h('p', { class: 'muted' }, p.live ? `Waiting for ${p.handle}’s wali to answer.` : `Waiting for ${p.handle}’s wali.` + (S.demo.auto ? ' A sample approval arrives in a moment.' : ' Nothing happens by itself: use the control below.')),
+      guide(GUIDE.waliWaiting),
+      p.live ? h('button', { class: 'btn btn-quiet', onclick: () => checkNow(p) }, 'Check now') : demo('Prototype: simulate their wali', h('button', { class: 'btn btn-quiet', onclick: () => { P.simulatePeerWali(id, 'approved'); sfx.light(); refresh(); } }, 'Simulate their wali approving'), h('button', { class: 'btn btn-quiet', onclick: () => { P.simulatePeerWali(id, 'declined'); refresh(); } }, 'Simulate their wali declining'),
+        h('button', { class: 'btn btn-quiet', onclick: () => { P.simulatePeerWali(id, 'none'); refresh(); } }, 'Simulate: they have no wali')));
+  }
+
+  // The other person declared they cannot involve a wali. I am told before anything opens, and it is my choice.
+  if (stage === 'peer-nowali') return card('ask',
+    h('h2', {}, 'Before you talk'),
+    guide('You are owed this before a single message. Take it to your own wali, and to prayer, before you answer.'),
+    h('p', { class: 'stage-q' }, `${p.handle} is proceeding without a wali.`),
+    h('p', { class: 'prose-s' }, 'They have given their reason to the service, and their word that they are free and able to marry if this goes well, and will face their own family if it objects. The reason itself is private.'),
+    h('button', { class: 'btn btn-primary btn-big', onclick: () => { P.acknowledgePeerNoWali(id); haptic('success'); sfx.good(); refresh(); } }, 'I understand. Continue'),
+    h('button', { class: 'btn-link', onclick: () => end('Step back from this introduction?', stepNote(p)) }, 'This is not for me'));
+
+  // The real conversation is the next thing to be built. Samples go on; a real path rests here, safely.
+  if (stage === 'chat-soon') return card('open',
+    h('h2', {}, 'You are both ready'),
+    h('p', { class: 'muted' }, `${basis(p, st)} The conversation itself opens in the next version of the app.`),
+    guide('Nothing here is lost while you wait. Your answers, and theirs, stay exactly as they are.'),
+    h('button', { class: 'btn btn-quiet', onclick: () => checkNow(p) }, 'Check now'));
+
+  if (stage === 'chat') return card('open',
+    h('h2', {}, 'The conversation is open'),
+    h('p', { class: 'muted' }, `${basis(p, st)} ${P.talkedCount(id)} of 7 lights talked through so far.`),
+    h('div', { class: 'tg-dots' }, SECTIONS.map((s) => h('i', { class: st.talked[s.id] ? 'on' : '', style: { '--c': PAL[lightById(s.id).color].c } }))),
+    h('button', { class: 'btn btn-primary', onclick: () => go('#chat-' + id) }, 'Open the conversation'),
+    h('button', { class: 'btn-link', onclick: () => go('#wali-' + id) }, 'Prototype: open the wali’s screen'));
+
+  if (stage === 'decision') return card('ask',
+    h('h2', {}, 'All seven lights, talked through'),
+    guide(GUIDE.decision),
+    h('button', { class: 'btn btn-primary btn-big', onclick: () => go('#decide-' + id) }, 'I am ready for the question'),
+    h('button', { class: 'btn btn-quiet', onclick: () => go('#chat-' + id) }, 'Keep talking'));
+
+  if (stage === 'wait-decision') {
+    if (S.demo.auto) later(() => { if (P.simulatePeerDecision(id, true)) { sfx.light(); haptic('success'); refresh(); } }, 3400);
+    return card('wait',
+      h('h2', {}, 'You said yes'),
+      h('div', { class: 'waiting' }, h('i'), h('i'), h('i')),
+      h('p', { class: 'muted' }, `Waiting to hear from ${p.handle}. They are not told your answer unless theirs is also yes.`),
+      guide(GUIDE.waitDecision),
+      demo('Prototype: simulate their answer', h('button', { class: 'btn btn-quiet', onclick: () => { P.simulatePeerDecision(id, true); sfx.light(); refresh(); } }, 'Simulate “yes”'), h('button', { class: 'btn btn-quiet', onclick: () => { P.simulatePeerDecision(id, false); refresh(); } }, 'Simulate “not for me”')));
+  }
+
+  if (stage === 'families') return card('families',
+    h('div', { class: 'fam-art' }, h('span', { html: lantern('rose', true) }), h('span', { html: lantern('lilac', true) }), sparks(16)),
+    h('em', {}, 'Alhamdulillah'),
+    h('h2', {}, 'Both of you said yes'),
+    h('p', { class: 'prose-s' }, alone(st) && st.peerWali === 'none' ? 'Neither of you has a wali here, so the next step is yours to take together, with people you trust beside you.' : alone(st) ? `${p.handle}’s wali has been told. From here you meet their family, and answer their questions yourself.` : st.peerWali === 'none' ? `${S.wali.name} has been told. ${p.handle} has no wali here, so your family will speak with them directly.` : 'Your walis have been told. From here the families meet, ask their own questions, and decide the rest together.'),
+    h('div', { class: 'fam-walis' },
+      h('div', {}, h('small', {}, 'Your wali'), h('b', {}, alone(st) ? 'None' : S.wali.name), h('span', {}, alone(st) ? 'You declared this' : `${S.wali.relation}, ${S.wali.contact}`)),
+      h('div', {}, h('small', {}, `${p.handle}’s wali`), h('b', {}, st.peerWali === 'none' ? 'None' : 'Contact shared'), h('span', {}, st.peerWali === 'none' ? 'They declared this' : alone(st) ? 'with you' : `with ${S.wali.name} only`))),
+    guide(GUIDE.families),
+    h('ul', { class: 'plain fam-next' },
+      h('li', {}, h('b', {}, 'Let the elders speak first.'), ' Your part now is honesty when asked, and patience.'),
+      h('li', {}, h('b', {}, 'Keep asking.'), ' Mahr, where you will live and what each family expects are still open questions.'),
+      h('li', {}, h('b', {}, 'Seek counsel.'), ' A scholar or counsellor you both trust can help before the nikah.')),
+    h('p', { class: 'fineprint' }, 'Fictional introduction. No one has been contacted.'));
+
+  // closed by the other side, or by their wali
+  return card('closed',
+    h('h2', {}, 'This introduction has come to rest'),
+    guide(GUIDE.ended),
+    h('p', { class: 'muted' }, st.peerWali === 'declined' ? 'Their wali did not approve. No reason is passed on, and nobody is rated.' : `${p.handle} has stepped back. No reason is passed on, and nobody is rated.`),
+    h('button', { class: 'btn btn-primary', onclick: () => { P.endIntroduction(id); back('#explore'); } }, 'Return to Explore'));
+}
+
+export function Mutual({ id }) {
+  const p = personById(id);
+  if (!p || !P.isMutual(id)) { go('#explore', true); return h('section', { class: 'screen' }); }
+  const timers = [];
+  const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+  const stage = P.stageOf(id), lit = P.litIds(id).length, fresh = !!justLit;
+  const card = stageCard(p, later);
+  const lightsBlock = h('div', { class: 'block' },
+    h('h2', { class: 'block-h' }, 'Seven lights, together'),
+    h('p', { class: 'muted small' }, lit < 7 ? 'One question under each light. You each write, and the two answers open together.' : 'All seven are lit. Open any of them to read again.'),
+    lightsList(p));
+
+  const el = h('section', { class: 'screen mutual' },
+    h('header', { class: 'top top-bar' },
+      h('button', { class: 'icon-btn', 'aria-label': 'Back', onclick: () => back('#explore'), html: icon('back') }),
+      h('span', { class: 'top-title' }, 'Shared path')),
+    h('div', { class: 'scroll' },
+      h('div', { class: 'mu-hero' },
+        h('div', { class: 'mu-pair' + (stage === 'families' ? ' joined' : ''), html: rosette(S.profile.handle) + '<i></i>' + rosette(p.handle) }),
+        h('h1', {}, `You and ${p.handle}`),
+        h('p', { class: 'muted' }, P.stageLabel(id)),
+        h('div', { class: 'tg-dots big' }, SECTIONS.map((s) => h('i', { class: P.litIds(id).includes(s.id) ? 'on' : '', style: { '--c': PAL[lightById(s.id).color].c } })))),
+      stage === 'lights' && P.mySealedCount(id) === 0 && guide(GUIDE.start),
+      stage === 'lights' || fresh ? [lightsBlock, card] : [card, lightsBlock],
+      !p.live && photoRevealCard(p),
+      stage !== 'families' && stage !== 'closed' && h('div', { class: 'mu-exit' },
+        h('p', { class: 'muted small' }, 'Deciding this is not right, kindly and early, is a good outcome.'),
+        h('button', { class: 'btn btn-quiet', onclick: async () => {
+          const ok = await confirmSheet({ title: 'Step back from this introduction?', body: p.live ? `${stepNote(p)} What they were shown stays with them; your own copy is removed from this phone.` : 'This is a fictional introduction; no one will be notified. Your answers, messages and reveal permissions for this prospect will be deleted from this device.', yes: 'Step back respectfully', no: 'Stay' });
+          if (!ok) return;
+          if (p.live) { try { await Live.stepBack(p); } catch (e) { return toast(e.message || 'That did not work. Try again.', 4500); } }
+          P.endIntroduction(id);
+          toast('You have stepped back');
+          back('#explore');
+        } }, 'Step back respectfully'))));
+
+  el.onShown = () => {
+    const target = fresh ? el.querySelector('.tg-row.just') : stage === 'lights' && lit > 0 ? el.querySelector('.tg-row.now') : null;
+    if (target) target.scrollIntoView({ block: 'start' });
+  };
+  el.onHide = () => timers.forEach(clearTimeout);
+  if (p.live) {
+    // A real person answers in their own time. Ask the server soon after opening, then every twenty seconds while this
+    // screen stays open; anything new is shown at once. (A new screen is drawn each time something changes.)
+    let dead = false, timer = null;
+    const tick = async () => {
+      if (dead) return;
+      let changed = false;
+      try {
+        if (stage === 'wali-pending') await syncWali(p).catch(() => {});
+        changed = await Live.syncPath(id, { force: true });
+      } catch { /* offline: try again next time */ }
+      if (dead) return;
+      if (changed) { sfx.receive(); refresh(); } else timer = setTimeout(tick, 20000);
+    };
+    timer = setTimeout(tick, 400);
+    const hide = el.onHide;
+    el.onHide = () => { dead = true; clearTimeout(timer); hide(); };
+  }
+  const seen = id + ':' + stage, moved = lastSeen.startsWith(id + ':') && lastSeen !== seen;
+  lastSeen = seen;
+  if (justLit) setTimeout(() => { el.querySelector('.tg-row.just')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); justLit = null; }, 60);
+  else if (moved) setTimeout(() => el.querySelector('.scroll')?.scrollTo({ top: 0, behavior: 'smooth' }), 60);
+  return el;
+}
+
+// ───────────── the wali's own screen ─────────────
+export function Wali({ id }) {
+  const p = personById(id);
+  const st = p && P.path(id);
+  if (!p || p.live || !P.isMutual(id) || !S.wali || !st.waliStatus || st.waliStatus === 'none') { go('#mutual-' + id, true); return h('section', { class: 'screen' }); }
+  const ward = S.profile.handle, child = S.profile.gender === 'man' ? 'son' : 'daughter';
+  const answer = (response, msg, sound) => { P.waliRespond(id, response); haptic('success'); sound(); toast(msg); back('#mutual-' + id); };
+  if (st.waliStatus === 'approved') return h('section', { class: 'screen wali' },
+    clouds(),
+    h('header', { class: 'top top-bar' },
+      h('button', { class: 'icon-btn', 'aria-label': 'Back', onclick: () => back('#mutual-' + id), html: icon('back') }),
+      h('span', { class: 'top-title' }, 'Sukoon for families')),
+    h('div', { class: 'scroll' },
+      h('p', { class: 'note-card', html: icon('info', 17) + `<span>Prototype. This is what <b>${S.wali.name}</b> would see on their own phone. Here you play their part.</span>` }),
+      h('div', { class: 'wa-hero' },
+        h('span', { class: 'wa-seal', html: lantern('honey', true) }),
+        h('em', {}, `Assalamu alaikum, ${S.wali.name}`),
+        h('h1', {}, `You approved ${ward}’s conversation with ${p.handle}.`)),
+      h('p', { class: 'prose-s' }, P.familiesInformed(id)
+        ? `Both of them have said they wish to move toward marriage. This is the moment for the families to meet.`
+        : `They are talking through seven subjects. You will be told if both of them wish to move toward marriage.`),
+      (() => {
+        const t = P.sharedTranscript(id);
+        return t
+          ? h('details', { class: 'mu-card wa-transcript' },
+            h('summary', {}, `${ward} sent you their conversation`),
+            h('p', { class: 'small muted' }, `${t.messages.length} messages, as it stood on ${new Date(t.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}. Anything written later is not here unless ${ward} sends it again.`),
+            t.messages.map((m) => h('p', { class: 'wa-line' }, h('b', {}, (m.from === 'me' ? ward : p.handle) + ': '), m.text)))
+          : h('p', { class: 'prose-s' }, `You cannot read their messages. ${ward} may send you the conversation whenever they choose.`);
+      })(),
+      guide('Approval is not a signature at the door. Stay near, ask how it is going, and listen for what is not being said.'),
+      h('div', { class: 'stack wa-actions' },
+        h('button', { class: 'btn btn-primary', onclick: () => back('#mutual-' + id) }, 'Leave it open'),
+        h('button', { class: 'btn-link', onclick: async () => {
+          if (!(await confirmSheet({ title: 'Withdraw your approval?', body: `The conversation closes for both of them straight away. ${ward} is told that you withdrew, and can ask you again.`, yes: 'Withdraw approval', no: 'Keep it open', danger: true }))) return;
+          answer('declined', `${S.wali.name} withdrew approval`, sfx.gentle);
+        } }, 'Withdraw my approval'))));
+  return h('section', { class: 'screen wali' },
+    clouds(),
+    h('header', { class: 'top top-bar' },
+      h('button', { class: 'icon-btn', 'aria-label': 'Back', onclick: () => back('#mutual-' + id), html: icon('back') }),
+      h('span', { class: 'top-title' }, 'Sukoon for families')),
+    h('div', { class: 'scroll' },
+      h('p', { class: 'note-card', html: icon('info', 17) + `<span>Prototype. This is what <b>${S.wali.name}</b> would see on their own phone. Here you play their part.</span>` }),
+      h('div', { class: 'wa-hero' },
+        h('span', { class: 'wa-seal', html: lantern('honey', true) }),
+        h('em', {}, `Assalamu alaikum, ${S.wali.name}`),
+        spoken(`${ward} is asking for your blessing to talk further.`, 'h1')),
+      h('p', { class: 'prose-s' }, `Your ${child} has answered seven questions alongside one person, and both of them would like to continue. Nothing more happens unless you approve.`),
+      h('div', { class: 'block' },
+        h('h2', { class: 'block-h' }, 'The person they have met'),
+        h('div', { class: 'pc wa-card' },
+          h('span', { class: 'pc-arch', html: rosette(p.handle) }),
+          h('span', { class: 'pc-main' },
+            h('b', { class: 'pc-name' }, p.handle),
+            h('small', {}, `${p.age}, ${p.region}`),
+            h('span', { class: 'pc-about' }, p.stage),
+            h('span', { class: 'pc-line', html: icon('check', 15) + '<span>Seven shared questions answered by both</span>' }),
+            h('span', { class: 'pc-line', html: icon('check', 15) + '<span>Their own wali is being asked as well</span>' })))),
+      h('div', { class: 'block' },
+        h('h2', { class: 'block-h' }, 'What you are approving'),
+        h('ul', { class: 'plain' },
+          h('li', {}, h('b', {}, 'They may write to each other'), ' inside Sukoon, about the same seven subjects.'),
+          h('li', {}, h('b', {}, 'You will be told'), ' if they both wish to move toward marriage, so the families can meet.'),
+          h('li', {}, h('b', {}, 'You can withdraw'), ' at any time, and the conversation closes.'),
+          h('li', {}, h('b', {}, 'You will not see their messages'), ` unless your ${child} chooses to show you.`))),
+      guide(GUIDE.forWali),
+      h('div', { class: 'stack wa-actions' },
+        h('button', { class: 'btn btn-primary', onclick: () => answer('approved', `${S.wali.name} approved`, sfx.good) }, 'I approve this conversation'),
+        h('button', { class: 'btn btn-quiet', onclick: () => { toast('Nothing changes until a decision is made.'); back('#mutual-' + id); } }, `I will speak with my ${child} first`),
+        h('button', { class: 'btn-link', onclick: () => answer('declined', `${S.wali.name} did not approve`, sfx.gentle) }, 'I do not approve')),
+      h('p', { class: 'fineprint' }, 'In the real service the wali confirms their own identity and sees their ward’s real name. Neither exists in this prototype.')));
+}
+
+// ───────────── the conversation ─────────────
+function topicSheet(p, section, light, onPick, onChange) {
+  const id = p.id, st = P.path(id);
+  const notes = ((S.notes[id] ||= {})[section.id] ||= { text: '' });
+  const note = h('textarea', { rows: 2, placeholder: 'A private note to yourself' });
+  note.value = notes.text || '';
+  note.addEventListener('input', () => { notes.text = note.value; save(); });
+  const tick = h('input', { type: 'checkbox', class: 'switch', 'aria-label': 'We have talked this through' });
+  tick.checked = !!st.talked[section.id];
+  sheet((close) => {
+    tick.addEventListener('change', () => {
+      P.markTalked(id, section.id, tick.checked);
+      tick.checked ? sfx.good() : sfx.soft();
+      onChange();
+      if (tick.checked) setTimeout(close, 450);
+    });
+    return h('div', { class: 'sheet-body topic', style: palVars(light.color) },
+      h('div', { class: 'ls-head' },
+        h('span', { class: 'ls-lantern', html: lantern(light.color, true) }),
+        h('div', {}, h('em', {}, light.gloss), h('h3', {}, light.name, ' ', h('span', { class: 'ur', lang: 'ur' }, light.ur)))),
+      guide(section.calm),
+      h('h4', {}, 'You might ask'),
+      h('div', { class: 'ask-list' }, section.more.map(([q]) => h('button', { class: 'ask', onclick: () => { close(); onPick(q); } }, h('span', {}, q), h('span', { class: 'ask-go', html: icon('next', 16) })))),
+      h('details', { class: 'quiet-details' },
+        h('summary', {}, 'What you both wrote under this light'),
+        h('p', { class: 'small muted' }, section.q),
+        h('div', { class: 'rv-pair' },
+          h('div', { class: 'rv-ans mine' }, h('span', { class: 'rv-who', html: '<b>You</b>' }), h('p', {}, st.answers[section.id]?.text || '')),
+          h('div', { class: 'rv-ans theirs' }, h('span', { class: 'rv-who' }, h('b', {}, p.handle)), h('p', {}, p.answers[section.id])))),
+      note,
+      h('label', { class: 'row talk-row' }, h('span', { class: 'row-main' }, h('b', {}, 'We have talked this through'), h('small', {}, 'Prototype: counts for both of you')), tick));
+  });
+}
+
+export function Chat({ id }) {
+  const p = personById(id);
+  if (!p || !P.chatOpen(id)) { go(p ? '#mutual-' + id : '#explore', true); return h('section', { class: 'screen' }); }
+  P.openChat(id);
+  let timer = null, shown = 0;
+
+  const list = h('div', { class: 'ch-list', role: 'log', 'aria-live': 'polite', style: { '--tile': starTile('#ffffff', 0.85) } });
+  const typing = h('div', { class: 'ch-typing', hidden: true }, h('i'), h('i'), h('i'));
+  const input = h('textarea', { rows: 1, placeholder: 'Write a message', 'aria-label': 'Message' });
+  const sendBtn = h('button', { class: 'ch-send', 'aria-label': 'Send', 'data-quiet': '', disabled: true, html: icon('send', 21) });
+  const pins = h('div', { class: 'ch-pins' });
+  const count = h('small', {});
+  const done = h('div', { class: 'ch-done', hidden: true });
+
+  const bubble = (m) => {
+    if (m.from === 'sys') return h('div', { class: 'ch-sys' }, m.text);
+    if (m.from === 'guide') return guide(m.text, 'ch-guide');
+    return h('div', { class: 'ch-msg ' + m.from }, h('p', {}, m.text),
+      h('time', {}, new Date(m.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), m.from === 'me' && h('span', { class: 'ch-tick', html: icon('ticks', 15) })));
+  };
+  const markRead = () => list.querySelectorAll('.ch-msg.me .ch-tick:not(.read)').forEach((t) => t.classList.add('read'));
+  const paintPins = () => {
+    const st = P.path(id);
+    pins.replaceChildren(...SECTIONS.map((s) => {
+      const light = lightById(s.id);
+      return h('button', { class: 'pin' + (st.talked[s.id] ? ' on' : ''), style: palVars(light.color), 'aria-label': `${light.name}, ${light.gloss}${st.talked[s.id] ? ', talked through' : ''}`,
+        onclick: () => topicSheet(p, s, light, (q) => { input.value = q; grow(); input.focus(); }, () => { paintPins(); }) },
+        h('span', { class: 'pin-dot', html: st.talked[s.id] ? icon('check', 12) : '' }), h('b', {}, light.name));
+    }));
+    count.textContent = `${P.talkedCount(id)} of 7 talked through`;
+    const all = P.allTalked(id);
+    done.hidden = !all;
+    if (all && !done.childNodes.length) done.append(
+      h('p', {}, 'You have talked through all seven lights.'),
+      h('button', { class: 'btn btn-primary', onclick: () => go('#decide-' + id) }, 'Continue'));
+  };
+  const grow = () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 120) + 'px'; sendBtn.disabled = !input.value.trim(); };
+  const toBottom = (smooth) => list.scrollTo({ top: list.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
+
+  function paint(first) {
+    clearTimeout(timer);
+    const msgs = P.path(id).chat, now = Date.now();
+    const ready = msgs.filter((m) => m.at <= now);
+    for (const m of ready.slice(shown)) {
+      const node = bubble(m);
+      if (!first) node.classList.add('new');
+      list.insertBefore(node, typing);
+      if (m.from === 'them') markRead();
+      if (!first && m.from === 'them') sfx.receive();
+    }
+    shown = ready.length;
+    const waiting = msgs.find((m) => m.at > now);
+    typing.hidden = !waiting;
+    if (waiting) timer = setTimeout(() => paint(false), Math.max(60, waiting.at - Date.now()));
+    toBottom(!first);
+  }
+  function send() {
+    const text = input.value.trim();
+    if (!text || !P.sendMessage(id, text)) return;
+    sfx.send(); haptic();
+    input.value = ''; grow();
+    paint(false);
+  }
+  input.addEventListener('input', grow);
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(pointer: fine)').matches) { e.preventDefault(); send(); } });
+  sendBtn.onclick = send;
+  list.append(typing);
+
+  const el = h('section', { class: 'screen chat' },
+    h('header', { class: 'ch-top' },
+      h('button', { class: 'icon-btn', 'aria-label': 'Back', onclick: () => back('#mutual-' + id), html: icon('back') }),
+      h('span', { class: 'ch-av', html: rosette(p.handle) }),
+      h('span', { class: 'ch-who' }, h('b', {}, p.handle), h('small', {}, basis(p, P.path(id)) + ' Sample replies.')),
+      P.path(id).waliStatus === 'approved' && h('button', { class: 'icon-btn ch-share', 'aria-label': 'Send this conversation to my wali', onclick: async () => {
+        if (!(await confirmSheet({ title: `Send this conversation to ${S.wali.name}?`, body: `${S.wali.name} cannot read your messages. This sends them a copy of everything written so far. ${p.handle} knows that either of you may do this.`, yes: 'Send a copy', no: 'Not now' }))) return;
+        const n = P.shareTranscript(id);
+        toast(n ? `Sent to ${S.wali.name}: ${n} message${n === 1 ? '' : 's'}` : 'Nothing to send yet'); if (n) { sfx.send(); paint(); }
+      }, html: icon('shield', 20) })),
+    h('div', { class: 'ch-pinbar' },
+      h('div', { class: 'ch-pinhead' }, h('em', {}, 'Seven lights to talk through'), count),
+      pins),
+    list, done,
+    !S.demo.auto && h('button', { class: 'btn-link ch-sim', onclick: () => { if (P.simulateReply(id)) paint(); } }, 'Prototype: simulate a reply'),
+    h('footer', { class: 'ch-compose' }, input, sendBtn));
+
+  paintPins();
+  el.onShown = () => { paint(true); };
+  el.onHide = () => clearTimeout(timer);
+  return el;
+}
+
+// ───────────── the question ─────────────
+export function Decide({ id }) {
+  const p = personById(id);
+  if (!p || !P.chatOpen(id) || !P.allTalked(id)) { go(p ? '#mutual-' + id : '#explore', true); return h('section', { class: 'screen' }); }
+  return h('section', { class: 'screen decide' },
+    clouds(),
+    h('header', { class: 'top top-bar' },
+      h('button', { class: 'icon-btn', 'aria-label': 'Back', onclick: () => back('#mutual-' + id), html: icon('back') }),
+      h('span', { class: 'top-title' }, 'The question')),
+    h('div', { class: 'scroll' },
+      h('div', { class: 'de-art' }, h('span', { html: lantern('rose', true) }), h('span', { html: lantern('lilac', true) })),
+      guide(GUIDE.decision),
+      spoken(`Do you see ${p.handle} as your future spouse, and do you wish to move toward marriage with them?`, 'h1', 'de-q'),
+      h('p', { class: 'muted small center' }, 'Your answer is private. They learn it only if theirs is also yes. If both of you say yes, the walis are told.'),
+      h('div', { class: 'stack' },
+        h('button', { class: 'btn btn-primary', onclick: () => { if (P.decide(id, 'yes')) { haptic('success'); sfx.bowl(); go('#mutual-' + id, true); } } }, 'Yes, I do'),
+        h('button', { class: 'btn btn-quiet', onclick: () => { toast('There is no clock here. Come back when you are sure.'); back('#mutual-' + id); } }, 'I need more time'),
+        h('button', { class: 'btn-link', onclick: async () => {
+          if (!(await confirmSheet({ title: 'Part with respect?', body: 'This is a fictional introduction; no one will be notified. In the real service they would be told kindly, with no reason given, and nobody is rated.', yes: 'Part with respect', no: 'Stay' }))) return;
+          P.endIntroduction(id); sfx.gentle(); toast('You have stepped back'); go('#explore', true);
+        } }, 'No. I would like to part with respect'))));
+}

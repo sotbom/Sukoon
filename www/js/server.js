@@ -1,0 +1,178 @@
+// The app's connection to its server (0.5): account, sign-in, and the person's own profile.
+// Plain fetch calls to Supabase's sign-in and data endpoints; no library to bundle.
+// The session is kept inside the saved state, so it is encrypted on the phone along with everything else.
+import { SERVER } from './config.js';
+import { S, save } from './store.js';
+import { discoveryData } from './profile-data.js';
+
+const emailOf = (id) => String(id).trim().toLowerCase() + '@' + SERVER.idDomain;
+export class ServerError extends Error { constructor(kind, message) { super(message); this.kind = kind; } }
+
+async function call(path, { method = 'GET', token, body, prefer } = {}) {
+  const headers = { apikey: SERVER.key, 'Content-Type': 'application/json' };
+  if (token) headers.Authorization = 'Bearer ' + token;
+  if (prefer) headers.Prefer = prefer;
+  let res;
+  try { res = await fetch(SERVER.url + path, { method, headers, body: body ? JSON.stringify(body) : undefined }); }
+  catch { throw new ServerError('offline', 'No connection to the server. Check your internet and try again.'); }
+  let json = null; try { json = await res.json(); } catch { /* empty reply */ }
+  return { ok: res.ok, status: res.status, json };
+}
+function fail(r, fallback) {
+  const code = r.json?.error_code || r.json?.code || r.json?.error || '';
+  if (code === 'invalid_credentials' || code === 'invalid_grant') return new ServerError('credentials', 'That ID and password do not match.');
+  if (code === 'user_already_exists') return new ServerError('taken', 'That ID is already in use.');
+  if (code === 'weak_password') return new ServerError('weak', 'Please choose a longer password.');
+  if (r.status === 429) return new ServerError('busy', 'Too many attempts. Please wait a few minutes.');
+  return new ServerError('server', fallback + ` (${r.status}${code ? ' ' + code : ''})`);
+}
+function keep(json) {
+  S.session = { access: json.access_token, refresh: json.refresh_token, until: Date.now() + (json.expires_in || 3600) * 1000 - 60000, uid: json.user?.id || S.session?.uid };
+  save();
+}
+
+export const signedIn = () => !!S.session?.access;
+export async function signUp(id, password) {
+  const r = await call('/auth/v1/signup', { method: 'POST', body: { email: emailOf(id), password } });
+  if (!r.ok) throw fail(r, 'The account could not be created.');
+  if (!r.json?.access_token) throw new ServerError('server', 'The account was created but not signed in. Check that “Confirm email” is off in Supabase.');
+  keep(r.json);
+}
+export async function signIn(id, password) {
+  const r = await call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: emailOf(id), password } });
+  if (!r.ok) throw fail(r, 'Sign-in failed.');
+  keep(r.json);
+}
+export function signOut() { S.session = null; save(); }
+async function token() {
+  if (!signedIn()) throw new ServerError('signedout', 'Not signed in.');
+  if (Date.now() < S.session.until) return S.session.access;
+  const r = await call('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: S.session.refresh } });
+  if (!r.ok) { if (r.status === 400 || r.status === 401) signOut(); throw fail(r, 'Your session has ended. Sign in again.'); }
+  keep(r.json);
+  return S.session.access;
+}
+
+// The person's own row. Created once with their role; afterwards only name, gender and card can change.
+export async function pushProfile(role) {
+  const t = await token(), uid = S.session.uid;
+  const mine = { handle: S.profile.handle || null, gender: S.profile.gender || null, card: role === 'wali' ? {} : discoveryData(), updated_at: new Date().toISOString() };
+  const made = await call('/rest/v1/profiles', { method: 'POST', token: t, prefer: 'return=minimal', body: { id: uid, role, ...mine } });
+  if (made.ok) return 'created';
+  if (made.status !== 409) throw fail(made, 'Your profile could not be saved.');
+  const changed = await call('/rest/v1/profiles?id=eq.' + uid, { method: 'PATCH', token: t, prefer: 'return=minimal', body: mine });
+  if (!changed.ok) throw fail(changed, 'Your profile could not be saved.');
+  return 'updated';
+}
+export async function pullProfile() {
+  const t = await token();
+  const r = await call('/rest/v1/profiles?select=role,handle,gender,card,visible&id=eq.' + S.session.uid, { token: t });
+  if (!r.ok) throw fail(r, 'Your profile could not be read.');
+  return r.json?.[0] || null;
+}
+// Quietly bring the server up to date. Never interrupts the person; the next attempt will catch up.
+let syncing = false;
+export async function syncProfile() {
+  if (syncing || !signedIn() || !S.role) return false;
+  syncing = true;
+  try { await pushProfile(S.role); S.account = { ...(S.account || {}), pending: false, synced: Date.now() }; save(); return true; }
+  catch { return false; }
+  finally { syncing = false; }
+}
+
+// ───────────── a person and their wali (0.6) ─────────────
+// The person creates an invitation code and passes it on themselves; the wali accepts it on their own phone.
+// Then, for each conversation, the person asks and the wali answers. supabase/01 and 02 hold the rules.
+const rest = async (path, opts = {}) => call('/rest/v1/' + path, { ...opts, token: await token() });
+const said = (r, fallback) => new ServerError('server', r.json?.message || fallback); // wording raised by the database's own rules
+const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b % 31]).join('');
+
+export async function myInvite() {
+  const r = await rest('wali_links?select=id,code,status,relation,wali_id,accepted_at&seeker_id=eq.' + S.session.uid);
+  if (!r.ok) throw fail(r, 'Your invitation could not be read.');
+  return r.json?.[0] || null;
+}
+export async function createInvite(relation) {
+  const existing = await myInvite();
+  if (existing) return existing;
+  const r = await rest('wali_links', { method: 'POST', prefer: 'return=representation', body: { seeker_id: S.session.uid, code: newCode(), relation: relation || null } });
+  if (!r.ok || !r.json?.[0]) throw fail(r, 'The invitation could not be created.');
+  return r.json[0];
+}
+export async function removeInvite() {
+  const r = await rest('wali_links?seeker_id=eq.' + S.session.uid, { method: 'DELETE' });
+  if (!r.ok) throw fail(r, 'The invitation could not be removed.');
+}
+export async function myRequest(ref) {
+  const r = await rest(`wali_requests?select=id,status,answered_at&seeker_id=eq.${S.session.uid}&ref=eq.${encodeURIComponent(ref)}`);
+  if (!r.ok) throw fail(r, 'Your request could not be read.');
+  return r.json?.[0] || null;
+}
+export async function askApproval(link, ref, about) {
+  const found = await myRequest(ref);
+  if (found) return found;
+  const r = await rest('wali_requests', { method: 'POST', prefer: 'return=representation', body: { link_id: link.id, seeker_id: S.session.uid, wali_id: link.wali_id, about, ref } });
+  if (!r.ok || !r.json?.[0]) throw fail(r, 'The request could not be sent.');
+  return r.json[0];
+}
+// "Ask again" after a no: the old request is withdrawn so the wali is asked afresh, not shown the old answer.
+export async function withdrawRequest(ref) {
+  const r = await rest(`wali_requests?seeker_id=eq.${S.session.uid}&ref=eq.${encodeURIComponent(ref)}`, { method: 'DELETE' });
+  if (!r.ok) throw fail(r, 'The request could not be withdrawn.');
+}
+// the wali's side
+export async function acceptInvite(code) {
+  const r = await rest('rpc/accept_wali_invite', { method: 'POST', body: { p_code: code } });
+  if (!r.ok) throw said(r, 'That code could not be accepted.');
+  return r.json;
+}
+export async function myWards() {
+  const r = await rest('rpc/my_wards', { method: 'POST', body: {} });
+  if (!r.ok) throw said(r, 'The list could not be read. Has step 4 been run in Supabase?');
+  return r.json || [];
+}
+export async function waliRequests() {
+  const r = await rest('wali_requests?select=id,link_id,about,status,created_at&wali_id=eq.' + S.session.uid + '&order=created_at.desc');
+  if (!r.ok) throw fail(r, 'Requests could not be read. Has step 4 been run in Supabase?');
+  return r.json || [];
+}
+export async function answerRequest(id, response) {
+  const r = await rest('rpc/answer_wali_request', { method: 'POST', body: { p_id: id, p_response: response } });
+  if (!r.ok) throw said(r, 'Your answer could not be saved.');
+  return r.json;
+}
+
+// ───────────── real people (0.7) ─────────────
+// Everything between two people goes through database functions (supabase/03_paths.sql), which hold the rules:
+// who may be seen, that interest stays secret until it is mutual, that a light is sealed once and shown to the
+// other person only after both are sealed. The app only asks; the database answers or refuses in plain words.
+const rpc = async (name, body = {}) => {
+  const r = await rest('rpc/' + name, { method: 'POST', body });
+  if (!r.ok) {
+    if (r.status === 404) throw new ServerError('server', 'The server does not know this yet. Has step 5 (03_paths.sql) been run in Supabase?');
+    throw said(r, 'That did not work (' + r.status + ').');
+  }
+  return r.json;
+};
+// Appear in Explore, or step out of it. The card is brought up to date first so that nobody is shown a stale one.
+export async function setVisible(on) {
+  if (on) await pushProfile(S.role);
+  const r = await rest('profiles?id=eq.' + S.session.uid, { method: 'PATCH', prefer: 'return=minimal', body: { visible: !!on } });
+  if (!r.ok) {
+    if (r.status === 400 && /visible/.test(r.json?.message || '')) throw new ServerError('server', 'The server does not know this yet. Has step 5 (03_paths.sql) been run in Supabase?');
+    throw fail(r, 'That could not be saved.');
+  }
+}
+export const discover = () => rpc('discover').then((x) => x || []);
+export const expressInterest = (uid) => rpc('express_interest', { p_to: uid });
+export const withdrawInterest = (uid) => rpc('withdraw_interest', { p_to: uid });
+export const myPaths = () => rpc('my_paths').then((x) => x || []);
+export const pathLights = (pathId) => rpc('path_lights', { p_path: pathId }).then((x) => x || []);
+export const pathState = (pathId) => rpc('path_state', { p_path: pathId });
+export const sealLight = (pathId, light, body) => rpc('seal_light', { p_path: pathId, p_light: light, p_body: body });
+export const chooseFurther = (pathId, yes) => rpc('choose_further', { p_path: pathId, p_yes: !!yes });
+export const endPath = (pathId) => rpc('end_path', { p_path: pathId });
+// without a wali: the reason stays with the service's admin and its author; the other side learns only that
+export const declareNoWali = (category, reason) => rpc('declare_no_wali', { p_category: category, p_reason: reason });
+export const withdrawNoWali = () => rpc('withdraw_no_wali');
+export const proceedWithoutWali = (pathId) => rpc('proceed_without_wali', { p_path: pathId });

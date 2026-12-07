@@ -1,0 +1,9 @@
+node_modules/
+# The Android project is generated fresh by the GitHub workflow on every build.
+# Once you need native changes, delete the next line and commit the android/ folder.
+android/
+ios/
+www/js/vendor/
+.assets-tmp/
+*.apk
+.DS_Store

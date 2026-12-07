@@ -1,0 +1,327 @@
+// Two real people, end to end (0.7): the real app in two browsers, talking to a stand-in for Supabase that runs the
+// app's real calls against a local PostgreSQL holding supabase/01, 02 and 03 (see supabase-shim.mjs), so the real
+// row-level security and database rules decide. Needs a running local PostgreSQL:
+//
+//   PGHOST=/tmp PGPORT=55432 PGUSER=postgres supabase/tests/harness.sh sukoon_e2e
+//   PGHOST=/tmp PGPORT=55432 PGUSER=postgres PLAYWRIGHT_MODULE=… BROWSER_EXECUTABLE=… node tests/browser-two-phones.mjs
+//
+// Walks: both people appear in Explore (a choice) -> they see each other -> interest stays secret until mutual ->
+// the seven lights are written, sealed and opened together -> "take it further" -> one wali approves, the other
+// person goes on without one -> both ready -> one steps back and the other is told it has come to rest.
+// Also: another person's words are never run as markup; the app never shows fictional people to an account.
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFile, mkdir } from 'node:fs/promises';
+import { resolve, dirname, extname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createShim } from './supabase-shim.mjs';
+
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../www');
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.ttf': 'font/ttf', '.webmanifest': 'application/manifest+json' };
+const web = createServer(async (req, res) => {
+  try {
+    let file = resolve(root, '.' + decodeURIComponent(new URL(req.url, 'http://local').pathname));
+    if (!file.startsWith(root + '/') && file !== root) throw Error();
+    if (file === root) file = resolve(root, 'index.html');
+    res.setHeader('Content-Type', types[extname(file)] || 'application/octet-stream');
+    res.end(await readFile(file));
+  } catch { res.statusCode = 404; res.end(); }
+});
+await new Promise((r) => web.listen(0, '127.0.0.1', r));
+const origin = `http://127.0.0.1:${web.address().port}`;
+const HOST = 'https://ksbsevfwrlyptysvoved.supabase.co';
+const shim = createShim({ db: process.env.E2E_DB || 'sukoon_e2e' });
+const sql = async (q) => { const r = await shim.psql(q); assert.equal(r.code, 0, r.err); return r.out; };
+
+const browser = await chromium.launch({ headless: true, executablePath: process.env.BROWSER_EXECUTABLE || undefined, args: ['--no-sandbox'] });
+const errors = [], done = [], phones = [];
+const PASSWORD = 'correct horse 42';
+const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+
+async function phone(name) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await ctx.route(HOST + '/**', async (route) => {
+    const req = route.request();
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    let body = null; try { body = req.postDataJSON(); } catch { /* none */ }
+    const r = await shim.handle({ method: req.method(), url: req.url(), headers: req.headers(), body });
+    return route.fulfill({ status: r.status, headers: cors, contentType: 'application/json', body: r.body === undefined ? '' : JSON.stringify(r.body) });
+  });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push(name + ': ' + e.message));
+  const ph = { name, ctx, page, wait: (ms) => page.waitForTimeout(ms) };
+  phones.push(ph);
+  return ph;
+}
+// all the text on the screen, including folded-away parts, so "must not contain" checks are strict
+const shot = async (ph, name) => { if (!process.env.SCREENSHOTS_DIR) return; await mkdir(process.env.SCREENSHOTS_DIR, { recursive: true }); await ph.page.screenshot({ path: resolve(process.env.SCREENSHOTS_DIR, name + '.png') }); };
+const text = async (ph, sel = 'body') => (await ph.page.locator(sel).first().textContent()).replace(/\s+/g, ' ');
+const clickIf = async (ph, name) => { const b = ph.page.getByRole('button', { name, exact: true }); if (await b.count()) { await b.first().click(); await ph.wait(1200); } };
+const waitFor = (ph, str, timeout = 9000) => ph.page.getByText(str).first().waitFor({ timeout });
+const click = async (ph, name, scope) => { await (scope || ph.page).getByRole('button', { name, exact: true }).click(); };
+// go to a screen; if already there, leave and come back so that it is drawn (and asks the server) afresh
+const nav = async (ph, hash, ms = 1100) => {
+  if (await ph.page.evaluate(() => location.hash) === hash) { await ph.page.evaluate(() => { location.hash = '#me'; }); await ph.wait(250); }
+  await ph.page.evaluate((h) => { location.hash = h; }, hash); await ph.wait(ms);
+};
+const mine = (ph, fn, arg) => ph.page.evaluate(async ([src, a]) => { const m = await import('/js/store.js'); return new Function('S', 'save', 'arg', 'return (' + src + ')(S, save, arg)')(m.S, m.save, a); }, [fn.toString(), arg]);
+
+// create a real account the way a person would: welcome, then ID and password
+async function seeker(ph, gender) {
+  await ph.page.goto(origin); await ph.wait(800);
+  await ph.page.getByRole('button', { name: /I am looking for a match/ }).click(); await ph.wait(800);
+  for (let i = 0; i < 8 && !(await ph.page.locator('.gate-key').count()); i++) {
+    if (await ph.page.locator('.w-setup').count()) await ph.page.locator(`.w-setup .opt[data-g="${gender}"]`).click();
+    await ph.page.locator('.w-foot .btn-primary').click(); await ph.wait(900);
+  }
+  await ph.page.getByLabel('Password', { exact: true }).fill(PASSWORD); await ph.page.getByLabel('Repeat password').fill(PASSWORD);
+  await ph.page.locator('.gate-key .pledge input').check();
+  await click(ph, 'Lock my app');
+  await ph.page.waitForFunction(() => location.hash === '#journey', null, { timeout: 15000 });
+}
+async function walisPhone(ph) {
+  await ph.page.goto(origin); await ph.wait(800);
+  await ph.page.getByRole('button', { name: /I am a wali/ }).click(); await ph.wait(800);
+  await ph.page.getByLabel('Password', { exact: true }).fill(PASSWORD); await ph.page.getByLabel('Repeat password').fill(PASSWORD);
+  await ph.page.locator('.gate-key .pledge input').check();
+  await click(ph, 'Lock my app');
+  await ph.page.locator('.gate-wali').waitFor({ timeout: 15000 });
+}
+// what each person has chosen to put on their card
+const seedCard = (extra) => (S, save, x) => {
+  Object.assign(S.profile, { age: '25–29', region: 'Lahore', stage: x.stage, about: x.about, hopes: x.hopes });
+  for (const k of ['stage', 'about', 'hopes']) S.share['profile:' + k] = true;
+  Object.assign(S.answers, x.answers);
+  for (const k of Object.keys(x.answers)) S.share[k] = true;
+  S.demo.unlockAll = true;
+  save();
+};
+async function giveCard(ph, x) {
+  await mine(ph, seedCard(), x);
+  await ph.page.evaluate(async () => { const { pushProfile } = await import('/js/server.js'); await pushProfile('seeker'); });
+}
+
+try {
+  await sql("select 1");
+  const A = await phone('A'), B = await phone('B'), WA = await phone('A’s wali');
+  await Promise.all([seeker(A, 'woman'), seeker(B, 'man')]);
+  const hA = await mine(A, (S) => S.profile.handle), hB = await mine(B, (S) => S.profile.handle);
+  assert.notEqual(hA, hB);
+  // A's card carries markup on purpose: another person's words must only ever be shown as words
+  const EVIL = '<img src=x onerror="window.__pwned=1"> and <b>bold</b>';
+  await giveCard(A, { stage: 'A teacher', about: 'I enjoy quiet mornings. ' + EVIL, hopes: 'A calm home.', answers: { living: 'near', children: 'later', pace: 30, family_role: 'lead' } });
+  await giveCard(B, { stage: 'An engineer', about: 'I like long walks and plain talk.', hopes: 'A kind, honest home.', answers: { living: 'near', children: 'soon', pace: 80, family_role: 'lead' } });
+  assert.equal(await sql("select count(*) from public.profiles where role = 'seeker'"), '2', 'both accounts exist on the server');
+  assert.equal(await sql("select count(*) from public.profiles where visible"), '0', 'nobody is visible until they choose');
+
+  // ── 1. Explore with an account: no fictional people, and nobody is visible until they choose ──
+  await nav(A, '#explore');
+  assert.ok((await text(A, '.explore')).includes('Meet real people'), 'an account is first asked whether to appear');
+  assert.equal(await A.page.locator('.pc').count(), 0);
+  assert.ok(!(await text(A, '.explore')).includes('Fictional samples'), 'no made-up people are shown to an account');
+  await shot(A, '20-explore-meet-real-people');
+  done.push('an account sees no fictional people, and starts out invisible');
+
+  // ── 2. Appearing is a deliberate choice: three statements, then a button ──
+  await click(A, 'Appear in Explore'); await A.wait(500);
+  const appear = A.page.locator('.sheet').getByRole('button', { name: 'Appear in Explore', exact: true });
+  assert.equal(await appear.isDisabled(), true, 'the button stays off until all three statements are agreed to');
+  const boxes = A.page.locator('.sheet .pledge input');
+  assert.equal(await boxes.count(), 3);
+  await shot(A, '21-appear-sheet');
+  await boxes.nth(0).check(); await boxes.nth(1).check();
+  assert.equal(await appear.isDisabled(), true, 'two of three is not enough');
+  await boxes.nth(2).check();
+  await appear.click(); await A.wait(1500);
+  assert.equal(await sql(`select visible from public.profiles where handle = '${hA}'`), 't', 'now A is visible on the server');
+  assert.ok((await sql(`select card::text from public.profiles where handle = '${hA}'`)).includes('quiet mornings'), 'and the card was sent first');
+  assert.ok((await text(A, '.explore')).includes('There is no one new to meet right now'), 'nobody else is visible yet');
+  done.push('appearing is a deliberate, recorded choice');
+
+  // ── 3. B appears and sees A; A looks again and sees B ──
+  await nav(B, '#explore');
+  await click(B, 'Appear in Explore'); await B.wait(500);
+  await B.page.locator('.sheet .pledge input').nth(0).check(); await B.page.locator('.sheet .pledge input').nth(1).check(); await B.page.locator('.sheet .pledge input').nth(2).check();
+  await B.page.locator('.sheet').getByRole('button', { name: 'Appear in Explore', exact: true }).click(); await B.wait(1800);
+  assert.equal(await B.page.locator('.pc').count(), 1, 'B sees one person: A');
+  const cardA = await text(B, '.pc');
+  assert.ok(cardA.includes(hA) && cardA.includes('quiet mornings'), 'with the words A chose to share');
+  assert.equal(await B.page.evaluate(() => window.__pwned), undefined, 'markup in A’s card is not run on B’s phone');
+  assert.equal(await B.page.locator('.pc img, .pc-about b').count(), 0, 'and does not appear as an image or bold text in the list');
+  assert.ok(cardA.includes('<img src=x'), 'it is shown as plain text instead');
+  await shot(B, '22-explore-people-here');
+  await clickIf(A, 'Look again');
+  assert.equal(await A.page.locator('.pc').count(), 1, 'A now sees B');
+  assert.ok((await text(A, '.pc')).includes(hB));
+  done.push('two visible people see each other, and another person’s markup is shown as plain text');
+
+  // ── 4. The person screen: their card, and a comparison from real answers ──
+  await B.page.locator('.pc').click(); await B.wait(900);
+  const personB = await text(B);
+  assert.ok(personB.includes('In their words') && personB.includes('A calm home.'), 'B reads A’s card');
+  assert.equal(await B.page.evaluate(() => window.__pwned), undefined);
+  assert.equal(await B.page.locator('.person img').count(), 0, 'no injected image on the person screen either');
+  assert.ok(personB.includes('Where your answers meet') && personB.includes('Worth talking about early'), 'their answers are set against B’s own');
+  await shot(B, '23-person-real');
+  done.push('the person screen shows the card and compares real answers');
+
+  // ── 5. Interest is private until it is mutual ──
+  await nav(A, '#explore');
+  await A.page.locator('.pc').click(); await A.wait(800);
+  await click(A, 'Express interest'); await A.wait(1500);
+  assert.equal(await sql('select count(*) from public.interests'), '1');
+  assert.equal(await sql('select count(*) from public.paths'), '0', 'one-sided interest opens nothing');
+  await nav(A, '#explore');
+  assert.ok((await text(A, '.explore')).includes('Interest you have sent'), 'A sees her own interest');
+  await nav(B, '#explore');
+  const bView = await text(B, '.explore');
+  assert.ok(!bView.includes('Mutual interest') && !/interest(ed)? (you|from)/i.test(bView), 'B is told nothing');
+  assert.equal(await B.page.locator('.pc').count(), 1, 'A is still just a card to B');
+  done.push('interest stays secret until it is mutual');
+
+  // ── 6. B is interested too: it is mutual, for both ──
+  await B.page.locator('.pc').click(); await B.wait(700);
+  await click(B, 'Express interest'); await B.wait(1800);
+  await waitFor(B, 'It is mutual');
+  await shot(B, '24-it-is-mutual');
+  assert.equal(await sql('select count(*) from public.paths'), '1', 'one path now exists');
+  await click(B, 'Open your shared path', B.page.getByRole('dialog')); await B.wait(1200);
+  assert.ok((await text(B)).includes('Seven lights, together'));
+  await nav(A, '#me', 300); await nav(A, '#explore', 600);
+  await waitFor(A, 'It is mutual', 9000);
+  await click(A, 'Open your shared path', A.page.getByRole('dialog')); await A.wait(1200);
+  assert.ok((await text(A)).includes('Seven lights, together') && (await text(A)).includes(`You and ${hB}`));
+  const pathA = await A.page.evaluate(() => location.hash);
+  const pathB = await B.page.evaluate(() => location.hash);
+  assert.ok(pathA.startsWith('#mutual-u-') && pathB.startsWith('#mutual-u-'));
+  done.push('mutual interest opens a path for both');
+
+  // ── 7. The seven lights: sealed by one, hidden from the other until both are in ──
+  const SECTIONS = ['niyyah', 'aaina', 'guftagu', 'sulh', 'ghar', 'deen', 'ufuq'];
+  const write = async (ph, who, id) => {
+    await ph.page.locator('.tg-row.now').getByRole('button', { name: 'Write my answer' }).click(); await ph.wait(400);
+    await ph.page.locator('.sheet textarea').fill(`${who} answer for ${id}`);
+    await click(ph, 'Seal my answer', ph.page.locator('.sheet')); await ph.wait(1500);
+  };
+  await write(A, 'Alif', 'niyyah');
+  assert.ok((await text(A)).includes(`Waiting for ${hB} to seal theirs`), 'A: sealed, and waiting for B');
+  await shot(A, '25-light-sealed-waiting');
+  await nav(B, pathB);
+  assert.ok((await text(B)).includes(`${hA} has written and sealed theirs`), 'B is told A has sealed, but not what');
+  assert.ok(!(await text(B)).includes('Alif answer'), 'B cannot read A’s answer before sealing their own');
+  await shot(B, '26-light-theirs-sealed');
+  assert.ok(!JSON.stringify(await mine(B, (S) => S.shared)).includes('Alif answer'), 'nor is it stored on B’s phone');
+  await write(B, 'Ba', 'niyyah');
+  assert.ok((await text(B)).includes('Alif answer for niyyah') && (await text(B)).includes('Ba answer for niyyah'), 'B: now both are shown, side by side');
+  await shot(B, '27-light-lit-together');
+  await nav(A, pathA);
+  assert.ok((await text(A)).includes('Ba answer for niyyah'), 'A is shown B’s answer too, once both are sealed');
+  assert.equal(await sql('select count(*) from public.light_answers'), '2');
+  done.push('a sealed answer stays hidden until the other has sealed theirs, then both open together');
+
+  // ── 8. All seven. A finishes first and waits; then B; then both are at "take it further" ──
+  for (const id of SECTIONS.slice(1)) await write(A, 'Alif', id);
+  assert.ok((await text(A)).includes('All seven are written'), 'A has written all seven and waits');
+  await shot(A, '28-all-seven-waiting');
+  await nav(B, pathB);
+  for (const id of SECTIONS.slice(1)) await write(B, 'Ba', id);
+  await B.wait(500);
+  assert.ok((await text(B)).includes('Take it further') || (await text(B)).includes('Yes, I would like to'), 'B reaches “take it further”');
+  await nav(A, pathA);
+  assert.ok((await text(A)).includes('Yes, I would like to'), 'and so does A, as soon as she looks');
+  await shot(A, '29-take-it-further');
+  assert.equal(await sql('select count(*) from public.light_answers'), '14');
+  done.push('all seven lights, and “take it further” opens for both');
+
+  // ── 9. Take it further: private until both say yes ──
+  await click(A, 'Yes, I would like to'); await A.wait(1500);
+  assert.ok((await text(A)).includes('not told your answer unless theirs is also yes'), 'A waits, knowing B is not told');
+  await nav(B, pathB);
+  assert.ok((await text(B)).includes('Yes, I would like to') && !/said yes|wants to take/i.test(await text(B)), 'B is told nothing about A’s answer');
+  await click(B, 'Yes, I would like to'); await B.wait(1500);
+  assert.ok((await text(B)).includes('Bring your wali in'), 'B said yes too: on to the wali');
+  await nav(A, pathA);
+  assert.ok((await text(A)).includes('Bring your wali in'), 'A sees the same');
+  await shot(A, '30-bring-your-wali');
+  done.push('“take it further” stays private until both say yes');
+
+  // ── 10. B goes on without a wali: a reason, three pledges; A is told only THAT ──
+  await click(B, 'I cannot involve a wali'); await B.wait(500);
+  await B.page.locator('.sheet textarea').fill('My family is far away and would not understand this at all.');
+  const pledges = B.page.locator('.sheet .pledge input'); for (let i = 0; i < await pledges.count(); i++) await pledges.nth(i).check();
+  await click(B, 'I take this responsibility', B.page.locator('.sheet')); await B.wait(1800);
+  assert.equal(await sql('select count(*) from public.no_wali_declarations'), '1', 'the reason is kept for the admin');
+  assert.equal(await sql('select count(*) from public.path_waivers'), '1');
+  assert.ok((await text(B)).includes('going on without a wali') || (await text(B)).includes('Waiting for'), 'B now waits for A’s wali');
+  done.push('going on without a wali is declared to the server, with a reason only the admin and its writer can read');
+
+  // ── 11. A brings her wali in: a real code, accepted on another phone, approved there ──
+  await nav(A, pathA);
+  await A.page.getByLabel('Wali’s name').fill('Abbu');
+  await click(A, 'Create the invitation'); await A.wait(1500);
+  const code = (await A.page.locator('.invite-code').innerText()).trim();
+  assert.match(code, /^[A-Z2-9]{10}$/, 'A is shown an invitation code');
+  await shot(A, '31-invitation-code');
+  await walisPhone(WA);
+  await WA.page.getByLabel('Invitation code').fill(code); await click(WA, 'Open the invitation'); await WA.wait(2000);
+  await click(A, 'Check now'); await A.wait(2000);
+  assert.ok((await text(A)).includes('Abbu has joined'), 'A: the wali has joined');
+  const ref = await sql('select ref from public.wali_requests');
+  assert.equal(ref, (await sql('select id from public.paths')), 'the request is about this path');
+  await click(WA, 'Check for new requests'); await WA.wait(1500);
+  const waliSees = await text(WA, '.gate-wali');
+  assert.ok(waliSees.includes(`${hA} asks your approval to talk with ${hB}`), 'the wali is told who, by chosen name only');
+  assert.ok(!waliSees.includes('answer for'), 'and cannot read the lights');
+  await click(WA, 'I approve this conversation'); await WA.wait(1500);
+  await click(A, 'Check now'); await A.wait(2000);
+  assert.ok((await text(A)).includes('Abbu approved') || (await text(A)).includes('proceeding without a wali'), 'A: the wali’s answer moves the path on');
+  done.push('A’s wali joins by code and approves, on their own phone');
+
+  // ── 12. A is told THAT B has no wali, never why; then both are ready ──
+  await nav(A, pathA);
+  const told = await text(A);
+  assert.ok(told.includes(`${hB} is proceeding without a wali`), 'A is told B has no wali');
+  await shot(A, '32-told-no-wali');
+  assert.ok(!told.includes('far away') && !told.includes('would not understand'), 'but not B’s reason');
+  await click(A, 'I understand. Continue'); await A.wait(1500);
+  assert.ok((await text(A)).includes('You are both ready'), 'A: both ready');
+  assert.ok((await text(A)).includes('opens in the next version'), 'and is told what comes next, honestly');
+  await shot(A, '33-both-ready');
+  await nav(B, pathB);
+  assert.ok((await text(B)).includes('You are both ready'), 'B: both ready, once A’s wali has approved');
+  assert.equal(await B.page.locator('a[href^="#chat"], button:has-text("Open the conversation")').count(), 0, 'no sample conversation is opened with a real person');
+  done.push('the other side is told that, never why; then both are ready, and nothing is simulated');
+
+  // ── 13. Stepping back: the other is told it has come to rest, with no reason ──
+  await click(A, 'Step back respectfully'); await A.wait(500);
+  await click(A, 'Step back respectfully', A.page.locator('.sheet')); await A.wait(1800);
+  assert.equal(await sql("select status from public.paths"), 'closed');
+  await nav(B, pathB);
+  const rest = await text(B);
+  assert.ok(rest.includes('has come to rest') && rest.includes(`${hA} has stepped back`), 'B is told it has come to rest');
+  await shot(B, '34-come-to-rest');
+  assert.ok(!/because|reason:/i.test(rest.split('Return to Explore')[0].slice(-400)), 'with no reason');
+  await click(B, 'Return to Explore'); await B.wait(1500);
+  assert.equal(await B.page.locator('.pc').count(), 0, 'they never appear to each other again');
+  await nav(A, '#explore'); await clickIf(A, 'Look again');
+  assert.equal(await A.page.locator('.pc').count(), 0);
+  done.push('stepping back closes it for both, with no reason, and they are not shown to each other again');
+
+  // ── 14. Nothing broke ──
+  assert.equal(await A.page.evaluate(() => window.__pwned), undefined);
+  assert.equal(await B.page.evaluate(() => window.__pwned), undefined);
+  assert.deepEqual(errors, []);
+  const blocked = shim.calls.filter((c) => c.status >= 400 && ![409].includes(c.status));
+  assert.deepEqual(blocked.map((c) => `${c.status} ${c.path}`), [], 'no call was refused during a normal walk');
+  console.log('PASS: ' + done.join('; ') + '; no JS errors, and no refused calls.');
+} catch (e) {
+  console.error(e);
+  for (const ph of phones) { try { await mkdir('/tmp/twophones', { recursive: true }); await ph.page.screenshot({ path: `/tmp/twophones/${ph.name.replace(/\W+/g, '_')}.png` }); console.error(ph.name, 'is at', await ph.page.evaluate(() => location.hash), '::', (await ph.page.locator('#stage').first().textContent({ timeout: 500 }).catch(() => '(no stage card)')).replace(/\s+/g, ' ').slice(0, 300)); } catch { /* ignore */ } }
+  console.error('Calls refused:', shim.calls.filter((c) => c.status >= 400).map((c) => `${c.status} ${c.path} ${JSON.stringify(c.body)}`).slice(-8));
+  console.error('JS errors:', errors);
+  process.exitCode = 1;
+} finally {
+  await browser.close();
+  await new Promise((r) => web.close(r));
+}

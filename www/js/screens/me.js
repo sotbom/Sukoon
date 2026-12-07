@@ -1,0 +1,223 @@
+// Me: the pseudonym, private progress, the discovery card preview, and prototype controls.
+
+import { h, icon, go, back, toast, confirmSheet, refresh, sheet } from '../dom.js';
+import { S, save, resetAll, litCount, myCards } from '../store.js';
+import { LIGHTS, LESSONS, scaleSay } from '../content/journey.js';
+import { TOPICS, optionLabel, randomHandle } from '../content/people.js';
+import { BRAND } from '../content/brand.js';
+import { chooseName } from '../components/name-picker.js';
+import { narrativePreview } from './profile.js';
+import { rosette, lantern } from '../art.js';
+import { taarufByKey, TAARUF } from '../content/taaruf.js';
+import { taarufCount, taarufLabel } from './taaruf.js';
+import { soundOn, setSound } from '../sound.js';
+import { waliSheet, noWaliSheet } from './together.js';
+import { canVault, hasVault, vaultId, removeVault, settled } from '../vault.js';
+import * as Live from '../live.js';
+import { visibleSheet } from './explore.js';
+
+// Me -> the lock: set one up, lock now, or remove it.
+function keySheet() {
+  if (!hasVault()) { S.role = S.role || 'seeker'; S.keyAsked = false; save(); refresh(); return; }
+  sheet((close) => h('div', { class: 'sheet-body' },
+    h('div', { class: 'key-id' }, h('small', {}, 'Your sign-in ID'), h('b', {}, vaultId())),
+    h('p', { class: 'muted' }, 'Everything this app keeps on this phone is encrypted with your password. If you forget it, that data cannot be recovered.'),
+    h('button', { class: 'btn btn-primary', onclick: async () => { await settled(); location.reload(); } }, 'Lock now'),
+    h('button', { class: 'btn btn-quiet', onclick: async () => {
+      if (!(await confirmSheet({ title: 'Remove the password?', body: 'The app’s data will be stored unencrypted on this phone again, and your sign-in ID is discarded.', yes: 'Remove it', no: 'Keep it', danger: true }))) return;
+      S.session = null; // signed out of the server: its session is never kept unencrypted
+      await removeVault(JSON.stringify(S)); close(); toast('Password removed'); refresh();
+    } }, 'Remove the password')), { title: 'Your key' });
+}
+
+const toggle = (on, fn, label) => {
+  const input = h('input', { type: 'checkbox', class: 'switch', 'aria-label': label });
+  input.checked = !!on;
+  input.addEventListener('change', () => fn(input.checked));
+  return input;
+};
+
+export function Me() {
+  const stats = [
+    [litCount(), 'of 7 lights lit'],
+    [Object.keys(S.lessons).length, `of ${LESSONS.length} steps taken`],
+    [S.journal.length, 'private reflections'],
+    [myCards().length, 'cards kept'],
+  ];
+  return h('section', { class: 'screen me' },
+    h('header', { class: 'top' }, h('h1', {}, 'Me')),
+    h('div', { class: 'scroll' },
+      h('div', { class: 'me-id' },
+        h('span', { class: 'p-arch', html: rosette(S.profile.handle) }),
+        h('div', {},
+          h('h2', {}, S.profile.handle),
+          h('p', { class: 'muted small' }, 'A pseudonym. Nobody here sees your real name.'),
+          h('button', { class: 'btn-link', onclick: () => chooseName(S.profile.handle, name => { S.profile.handle = name; save(); refresh(); }) }, 'Choose another name'))),
+      h('div', { class: 'block' },
+        h('h2', { class: 'block-h' }, 'Your path, privately'),
+        h('div', { class: 'stats' }, stats.map(([n, l]) => h('div', {}, h('b', {}, n), h('span', {}, l)))),
+        h('p', { class: 'muted small' }, 'Only you see this. It counts effort, not worth.')),
+      h('div', { class: 'rows' },
+        h('button', { class: 'row', onclick: () => go('#taaruf') },
+          h('span', { class: 'row-ic on', html: icon('star', 18) }),
+          h('span', { class: 'row-main' }, h('b', {}, S.taaruf.done ? 'Tell me about you, again' : 'Tell me about you'), h('small', {}, `${taarufCount()} of ${TAARUF.length} answered. A short conversation that writes your card.`)),
+          h('span', { class: 'row-go', html: icon('next', 18) })),
+        ...[['#profile','pen','My introduction & requirements','Write your own words and choose what to share'],['#preview','eye','See myself as a prospect','Your exact discovery preview'],['#photos','photo','My demo photo','Choose a sample face; hidden until mutual permission']].map(([route,ic,title,desc]) => h('button',{class:'row',onclick:()=>go(route)},h('span',{class:'row-ic',html:icon(ic,18)}),h('span',{class:'row-main'},h('b',{},title),h('small',{},desc)),h('span',{class:'row-go',html:icon('next',18)}))),
+        h('button', { class: 'row', onclick: () => go('#card') },
+          h('span', { class: 'row-ic', html: icon('eye', 18) }),
+          h('span', { class: 'row-main' }, h('b', {}, 'My discovery card'), h('small', {}, 'What a stranger would see, and nothing more')),
+          h('span', { class: 'row-go', html: icon('next', 18) })),
+        Live.active() && h('div', { class: 'row' },
+          h('span', { class: 'row-ic' + (S.live.visible ? ' on' : ''), html: icon('eye', 18) }),
+          h('span', { class: 'row-main' }, h('b', {}, 'Visible in Explore'), h('small', {}, S.live.visible ? 'Other people here can read your card. Switch off to step out.' : 'Off. Nobody can see your card, and you see nobody.')),
+          toggle(S.live.visible, async (v) => {
+            if (v) { visibleSheet(() => refresh()); refresh(); return; } // the sheet asks first; the switch settles when it closes
+            try { await Live.setVisible(false); toast('You are out of Explore'); } catch (e) { toast(e.message || 'That did not work.'); }
+            refresh();
+          }, 'Visible in Explore')),
+        canVault() && h('button', { class: 'row', onclick: () => keySheet() },
+          h('span', { class: 'row-ic', html: icon('lock', 18) }),
+          h('span', { class: 'row-main' }, h('b', {}, hasVault() ? `Signed in as ${vaultId()}` : 'Lock this app with a password'), h('small', {}, hasVault() ? (S.account?.pending ? 'Locked on this phone. Your account is created when you are next online' : S.session ? 'Account active on the server. Locked with your password' : 'Locked with your password') : 'Get a sign-in ID, create your account and encrypt everything kept on this phone')),
+          h('span', { class: 'row-go', html: icon('next', 18) })),
+        S.noWali && h('button', { class: 'row', onclick: () => noWaliSheet() },
+          h('span', { class: 'row-ic', html: icon('shield', 18) }),
+          h('span', { class: 'row-main' }, h('b', {}, 'Proceeding without a wali'), h('small', {}, 'Your reason and your pledges. Read them, change them or take them back')),
+          h('span', { class: 'row-go', html: icon('next', 18) })),
+        S.wali && h('button', { class: 'row', onclick: () => waliSheet() },
+          h('span', { class: 'row-ic', html: icon('shield', 18) }),
+          h('span', { class: 'row-main' }, h('b', {}, 'My wali'), h('small', {}, `${S.wali.name}, ${S.wali.relation.toLowerCase()}. See, change or remove this contact`)),
+          h('span', { class: 'row-go', html: icon('next', 18) })),
+        h('button', { class: 'row', onclick: () => go('#about') },
+          h('span', { class: 'row-ic', html: icon('info', 18) }),
+          h('span', { class: 'row-main' }, h('b', {}, 'About this prototype'), h('small', {}, 'What is built, what is not, and the promises behind it')),
+          h('span', { class: 'row-go', html: icon('next', 18) }))),
+      h('div', { class: 'block feel' },
+        h('h2', { class: 'block-h' }, 'How it feels'),
+        h('div', { class: 'rows' },
+          h('label', { class: 'row' },
+            h('span', { class: 'row-main' }, h('b', {}, 'Sound'), h('small', {}, 'Soft tones on each touch, and a bowl when a lantern is lit')),
+            toggle(soundOn(), (v) => { setSound(v); }, 'Sound')),
+          h('label', { class: 'row' },
+            h('span', { class: 'row-main' }, h('b', {}, 'Stillness'), h('small', {}, 'Fewer animations and no mist between screens')),
+            toggle(S.settings.calm, (v) => { S.settings.calm = v; save(); document.documentElement.classList.toggle('still', v); }, 'Reduce motion')))),
+      h('div', { class: 'block demo' },
+        h('h2', { class: 'block-h' }, 'Prototype controls'),
+        h('label', { class: 'row' },
+          h('span', { class: 'row-main' }, h('b', {}, 'Unlock everything'), h('small', {}, 'Open all steps and Explore, for showing the app to others')),
+          toggle(S.demo.unlockAll, (v) => { S.demo.unlockAll = v; save(); toast(v ? 'Everything is unlocked' : 'Back to the normal order'); refresh(); }, 'Unlock everything')),
+        h('label', { class: 'row' },
+          h('span', { class: 'row-main' }, h('b', {}, 'Automatic sample responses'), h('small', {}, 'When on, sample people answer by themselves after a moment. When off, nothing happens until you press a “Prototype: simulate” control')),
+          toggle(!!S.demo.auto, (v) => { S.demo.auto = v; save(); toast(v ? 'Sample people now answer by themselves' : 'Nothing answers by itself now'); }, 'Automatic sample responses')),
+        Live.active() && h('label', { class: 'row' },
+          h('span', { class: 'row-main' }, h('b', {}, 'Show fictional sample people'), h('small', {}, 'In Explore, under the real people. They are made up, and answer only if “Automatic sample responses” is on')),
+          toggle(!!S.demo.samples, (v) => { S.demo.samples = v; save(); refresh(); }, 'Show fictional sample people')),
+        h('button', { class: 'row', onclick: () => { S.demo.dayOffset = (S.demo.dayOffset || 0) + 1; save(); toast('Explore now shows tomorrow’s introductions'); } },
+          h('span', { class: 'row-main' }, h('b', {}, 'Jump to tomorrow'), h('small', {}, 'See the next set of introductions'))),
+        h('button', { class: 'row danger', onclick: async () => {
+          if (!(await confirmSheet({ title: 'Erase everything?', body: 'Your progress, answers and journal will be removed from this device. This cannot be undone.', yes: 'Erase everything', danger: true }))) return;
+          resetAll(); go('#journey', true); refresh();
+        } }, h('span', { class: 'row-main' }, h('b', {}, 'Erase everything on this device'), h('small', {}, 'Start again from the welcome screen')))),
+      h('p', { class: 'fineprint' }, `${BRAND.name} prototype ${BRAND.version}. Working title.`)));
+}
+
+// which light asks each question, for "not answered yet" hints
+const SOURCE = {};
+for (const light of LIGHTS) for (const lesson of light.lessons) for (const s of lesson.steps) if (s.save) SOURCE[s.save] = { light, sensitive: !!s.sensitive, step: s };
+
+const AGES = ['', '18–21', '22–25', '25–29', '28–32', '30–34', '35–39', '40+'];
+const REGIONS = ['', 'Lahore', 'Karachi', 'Islamabad', 'Rawalpindi', 'Faisalabad', 'Multan', 'Peshawar', 'Quetta', 'Hyderabad', 'Sialkot', 'Gilgit', 'Elsewhere in Pakistan', 'Outside Pakistan'];
+const EXTRA = [['family_now', 'Family'], ['occupation', 'These days'], ['education', 'Studies'], ['marital', 'Married before'], ['languages', 'Languages'], ['topics', 'Favourite topics'], ['qualities', 'Qualities I hope for'], ['pace', 'When I am upset'], ['social', 'Weekends']];
+
+function valueText(key) {
+  const v = S.answers[key];
+  if (v == null || (Array.isArray(v) && !v.length)) return null;
+  const step = SOURCE[key]?.step;
+  if (step?.t === 'scale') return scaleSay(step, v);
+  if (Array.isArray(v)) return v.map((x) => optionLabel(key, x)).join(', ');
+  return optionLabel(key, v);
+}
+
+export function Card() {
+  const keys = [...TOPICS, ...EXTRA];
+  const preview = h('div', { class: 'cd-preview' });
+  const select = (list, cur, fn, label) => {
+    const el = h('select', { 'aria-label': label }, list.map((x) => h('option', { value: x }, x || 'Not set')));
+    el.value = cur || '';
+    el.addEventListener('change', () => { fn(el.value); save(); paint(); });
+    return el;
+  };
+
+  function paint() {
+    const shown = keys.filter(([k]) => S.share[k] && valueText(k));
+    preview.replaceChildren(
+      h('div', { class: 'p-hero' },
+        h('span', { class: 'p-arch', html: rosette(S.profile.handle) }),
+        h('h2', {}, S.profile.handle),
+        h('p', { class: 'p-meta' }, [S.profile.age, S.profile.region].filter(Boolean).join(', ') || 'Age band and region not set')),
+      narrativePreview(),
+      shown.length
+        ? h('dl', { class: 'cd-lines' }, shown.map(([k, label]) => [h('dt', {}, label), h('dd', {}, valueText(k))]))
+        : h('p', { class: 'muted small center' }, 'Nothing is switched on yet.'));
+  }
+  paint();
+
+  return h('section', { class: 'screen card-screen' },
+    h('header', { class: 'top top-bar' },
+      h('button', { class: 'icon-btn', 'aria-label': 'Back', onclick: () => back('#me'), html: icon('back') }),
+      h('span', { class: 'top-title' }, 'My discovery card')),
+    h('div', { class: 'scroll' },
+      h('p', { class: 'lead' }, 'This is everything a stranger would see. No photo, no real name, no family details. Switch off anything you would rather keep back.'),
+      h('button',{class:'btn btn-quiet',onclick:()=>go('#profile')},'Edit introduction & requirements'),
+      h('button',{class:'btn-link',onclick:()=>go('#preview')},'Open prospect-view preview'),
+      preview,
+      h('div', { class: 'block' },
+        h('h2', { class: 'block-h' }, 'Basics'),
+        h('div', { class: 'rows' },
+          ...['age', 'region', 'stage'].map((k) => { const q = taarufByKey(k); return h('button', { class: 'row', onclick: () => go('#taaruf-' + k) },
+            h('span', { class: 'row-main' }, h('b', {}, q.label), h('small', {}, taarufLabel(q) || 'Not answered yet')),
+            h('span', { class: 'row-edit', html: icon('pen', 16) })); }))),
+      h('div', { class: 'block' },
+        h('h2', { class: 'block-h' }, 'From your answers'),
+        h('div', { class: 'rows' }, keys.map(([k, label]) => {
+          const val = valueText(k), src = SOURCE[k] || (taarufByKey(k)?.sensitive ? { sensitive: true } : null);
+          return h('label', { class: 'row' + (val ? '' : ' is-off') },
+            h('span', { class: 'row-main' },
+              h('b', {}, label, src?.sensitive && h('span', { class: 'pill tiny', html: icon('lock', 11) + '<span>sensitive</span>' })),
+              h('small', {}, val || (taarufByKey(k) ? 'Not answered yet. Tap the pen to answer.' : `Not answered yet. Comes up in ${src?.light.name || 'the path'}.`))),
+            taarufByKey(k) && h('button', { class: 'row-edit', 'aria-label': `Change ${label}`, onclick: (e) => { e.preventDefault(); go('#taaruf-' + k); }, html: icon('pen', 16) }),
+            val ? toggle(S.share[k], (v) => { S.share[k] = v; save(); paint(); }, `Show ${label}`) : null);
+        }))),
+      h('p', { class: 'fineprint' }, Live.active() ? (S.live.visible ? 'You are visible in Explore: this card is kept on the server and shown to other people who are visible. Only what is switched on above leaves this phone.' : 'You are not visible in Explore, so this card has not been shown to anyone. Switch “Visible in Explore” on in Me when you are ready.') : 'This card is a preview only. It is not published or sent anywhere.')));
+}
+
+export function About() {
+  const li = (b, t) => h('li', {}, h('b', {}, b), ' ', t);
+  return h('section', { class: 'screen about' },
+    h('header', { class: 'top top-bar' },
+      h('button', { class: 'icon-btn', 'aria-label': 'Back', onclick: () => back('#me'), html: icon('back') }),
+      h('span', { class: 'top-title' }, 'About this prototype')),
+    h('div', { class: 'scroll' },
+      h('div', { class: 'ab-hero' }, h('span', { html: lantern('rose', true) }), h('h1', {}, BRAND.name, ' ', h('span', { class: 'ur', lang: 'ur' }, BRAND.ur)), h('p', { class: 'muted' }, BRAND.tagline)),
+      h('div', { class: 'block' },
+        h('h2', { class: 'block-h' }, 'What this is'),
+        h('p', { class: 'prose-s' }, 'A first working model of the learning path and of how people would explore one another. It exists to test whether the experience feels right, before any real profiles are involved.')),
+      h('div', { class: 'block' },
+        h('h2', { class: 'block-h' }, 'Promises the design keeps'),
+        h('ul', { class: 'plain' },
+          li('Self-understanding first.', 'Explore opens only after the first light.'),
+          li('No scores.', 'No compatibility percentage, no ranking of anyone’s faith, maturity or worth.'),
+          li('Values before photos.', 'Discovery shows a pseudonym and what a person chose to say.'),
+          li('Nothing to lose.', 'No streaks, no penalties, no endless feed.'),
+          li('Leaving is allowed.', 'Stepping back from an introduction is treated as a good outcome.'))),
+      h('div', { class: 'block' },
+        h('h2', { class: 'block-h' }, 'Prototype boundaries'),
+        h('ul', { class: 'plain' },
+          li('Identity verification.', 'Nobody here has been verified yet. Real people in Explore are pilot testers who chose to appear; anyone made up is marked as a fictional sample.'),
+          li('What leaves your phone.', 'Your journal and answers stay on this phone, encrypted if you set a password. Only your card (when you choose to be visible), your interest, and the answers you seal on a shared path are sent, and the server keeps them in readable form for the pilot.'),
+          li('The conversation.', 'Real people can meet, light the seven lights together and bring their walis in. The conversation and the final question are not connected to real people yet; with fictional samples they run on this phone and say so.'),
+          li('Urdu.', 'The interface is English only for now.'))),
+      h('div', { class: 'block' },
+        h('h2', { class: 'block-h' }, 'About the lessons'),
+        h('p', { class: 'prose-s' }, 'The lesson content is a draft. It has not yet been reviewed by scholars, marriage educators or safeguarding advisers, and it does not give religious rulings or professional advice.')),
+      h('p', { class: 'fineprint' }, `Version ${BRAND.version}. Typefaces: Lora and Poppins, under the SIL Open Font License.`)));
+}

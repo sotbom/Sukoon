@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sukoon: step 2 check</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 640px; margin: 32px auto; padding: 0 16px; color: #2B2850; background: #F4F2FA; }
+  button { font: inherit; padding: 12px 20px; border: 0; border-radius: 12px; background: #2B2850; color: #fff; cursor: pointer; }
+  button:disabled { opacity: .5; }
+  li { margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: #fff; list-style: none; }
+  li.ok { border-left: 6px solid #3E9B6A; } li.bad { border-left: 6px solid #C2474F; } li.wait { border-left: 6px solid #B48A48; }
+  small, pre { display: block; color: #5C5980; white-space: pre-wrap; word-break: break-word; font-size: 13px; margin: 4px 0 0; }
+  ul { padding: 0; }
+</style></head>
+<body>
+<h1>Sukoon: step 2 check</h1>
+<p>This page creates one test account in your Supabase project and checks that the rules from step 1 hold. Press the button, wait a few seconds, then send Claude everything shown below it (a screenshot is fine).</p>
+<button id="go">Run the check</button>
+<ul id="out"></ul>
+<script>
+const URL_ = 'https://ksbsevfwrlyptysvoved.supabase.co';
+const KEY = 'sb_publishable_8xrNOELMfY2wlx_nRXfSgA_i8YWEgoP';
+const out = document.getElementById('out'), go = document.getElementById('go');
+const line = (cls, title, detail) => { const li = document.createElement('li'); li.className = cls; li.textContent = (cls === 'ok' ? '✓ ' : cls === 'bad' ? '✗ ' : '… ') + title; if (detail) { const s = document.createElement('small'); s.textContent = detail; li.appendChild(s); } out.appendChild(li); return li; };
+const call = async (path, { method = 'GET', token, body, prefer } = {}) => {
+  const headers = { apikey: KEY, 'Content-Type': 'application/json' };
+  if (token) headers.Authorization = 'Bearer ' + token;
+  if (prefer) headers.Prefer = prefer;
+  const res = await fetch(URL_ + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  const text = await res.text(); let json = null; try { json = JSON.parse(text); } catch { /* not JSON */ }
+  return { status: res.status, ok: res.ok, json, text: text.slice(0, 400) };
+};
+const pick = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b % 31]).join('');
+go.onclick = async () => {
+  go.disabled = true; out.textContent = '';
+  try {
+    const id = `SK-${pick(4)}-${pick(4)}`, email = id.toLowerCase() + '@id.sukoon.invalid', password = pick(16) + 'a1';
+    // 1. sign up with an ID and a password, no real email
+    const up = await call('/auth/v1/signup', { method: 'POST', body: { email, password } });
+    const token = up.json?.access_token, uid = up.json?.user?.id;
+    if (!up.ok) return line('bad', '1. Create an account with an ID and password', `Supabase answered ${up.status}: ${up.text}`);
+    if (!token) return line('bad', '1. Create an account with an ID and password', 'The account was created but not signed in. This usually means "Confirm email" is still switched on.\n' + up.text);
+    line('ok', '1. Created account ' + id + ' and signed in', 'No email was needed.');
+    // 2. sign in again with the same ID and password
+    const again = await call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email, password } });
+    line(again.ok && again.json?.access_token ? 'ok' : 'bad', '2. Sign in again with the same ID and password', again.ok ? '' : `Supabase answered ${again.status}: ${again.text}`);
+    // 3. create and read my own profile
+    const mine = await call('/rest/v1/profiles', { method: 'POST', token, prefer: 'return=representation', body: { id: uid, role: 'seeker', handle: 'Step Two Test' } });
+    line(mine.ok ? 'ok' : 'bad', '3. Save my own profile', mine.ok ? '' : `Supabase answered ${mine.status}: ${mine.text}`);
+    const read = await call('/rest/v1/profiles?select=id,role,handle', { token });
+    line(read.ok && read.json?.length === 1 ? 'ok' : 'bad', '4. Read back only my own profile', read.ok ? `Rows visible to me: ${read.json?.length}` : `Supabase answered ${read.status}: ${read.text}`);
+    // 5. I must not be able to change my role
+    const role = await call('/rest/v1/profiles?id=eq.' + uid, { method: 'PATCH', token, body: { role: 'wali' } });
+    line(!role.ok ? 'ok' : 'bad', '5. Changing my own role is refused', role.ok ? 'It was allowed. Tell Claude.' : `Refused with ${role.status}, as intended.`);
+    // 6. someone who is not signed in sees nothing
+    const anon = await call('/rest/v1/profiles?select=id');
+    line(!anon.ok || anon.json?.length === 0 ? 'ok' : 'bad', '6. A visitor who is not signed in sees nothing', anon.ok ? `Rows visible: ${anon.json?.length}` : `Refused with ${anon.status}, as intended.`);
+    line('wait', 'Done. One test account (' + id + ') now exists.', 'You can delete it in Supabase under Authentication > Users. Its profile row is removed with it.');
+  } catch (e) {
+    line('bad', 'The page could not reach Supabase', String(e));
+  } finally { go.disabled = false; }
+};
+</script>
+</body></html>

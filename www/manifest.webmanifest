@@ -1,0 +1,16 @@
+{
+  "name": "Sukoon",
+  "short_name": "Sukoon",
+  "description": "A calm, self-understanding-first path to marriage preparation and thoughtful introductions. Prototype.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F4F2FA",
+  "theme_color": "#F4F2FA",
+  "icons": [
+    { "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "img/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

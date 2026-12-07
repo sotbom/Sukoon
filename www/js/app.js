@@ -1,0 +1,184 @@
+// Boot, routing, tab bar, mist between screens, and the thin bridge to Android (back button, haptics).
+
+import { Lock, RoleChoice, WaliHome, CreateKey, SignIn } from './screens/gate.js';
+import { syncProfile } from './server.js';
+import { canVault, hasVault, vaultLocked, seal, destroyVault } from './vault.js';
+import { useVault } from './store.js';
+import { h, $, icon, toast, noteRoute, go, back, canGoBack, closeTopSheet, closeAllSheets, setNativeHaptics } from './dom.js';
+import { S, exploreOpen, dueCards } from './store.js';
+import { Welcome } from './screens/welcome.js';
+import { Journey } from './screens/journey.js';
+import { Lesson } from './screens/lesson.js';
+import { Review } from './screens/review.js';
+import { Explore, Person } from './screens/explore.js';
+import { Mutual, Wali, Chat, Decide } from './screens/together.js';
+import { Taaruf } from './screens/taaruf.js';
+import { initSound, sfx } from './sound.js';
+import { Journal, Entry } from './screens/journal.js';
+import { Photos } from './screens/photos.js';
+import { Profile, ProspectPreview } from './screens/profile.js';
+import { Me, Card, About } from './screens/me.js';
+
+const TABS = [
+  ['journey', 'Path', 'lantern'],
+  ['review', 'Review', 'cards'],
+  ['explore', 'Explore', 'compass'],
+  ['journal', 'Journal', 'journal'],
+  ['me', 'Me', 'me'],
+];
+const ROUTES = { journey: Journey, review: Review, explore: Explore, journal: Journal, me: Me, lesson: Lesson, person: Person, mutual: Mutual, entry: Entry, card: Card, about: About, taaruf: Taaruf, wali: Wali, chat: Chat, decide: Decide, profile: Profile, preview: ProspectPreview, photos: Photos };
+const isTab = (name) => TABS.some((t) => t[0] === name);
+
+const view = $('#view');
+const tabs = $('#tabs');
+let current = null, currentName = '', lastDepth = 0;
+
+// Screens are addressed as #name or #name-id (for example #lesson-niyyah-1), plain ASCII only.
+function parse() {
+  const hash = location.hash.replace(/^#\/?/, '');
+  const cut = hash.indexOf('-');
+  const name = cut < 0 ? hash : hash.slice(0, cut);
+  return { name: ROUTES[name] ? name : 'journey', id: cut < 0 ? null : decodeURIComponent(hash.slice(cut + 1)) };
+}
+
+function paintTabs(name) {
+  tabs.replaceChildren(...TABS.map(([id, label, ic]) => {
+    const due = id === 'review' ? dueCards().length : 0;
+    return h('button', {
+      class: 'tab' + (id === name ? ' on' : ''), 'aria-current': id === name ? 'page' : null,
+      onclick: () => go('#' + id, true),
+    },
+      h('span', { class: 'tab-ic', html: icon(ic, 23) }),
+      h('span', { class: 'tab-l' }, label),
+      id === 'explore' && !exploreOpen() && h('span', { class: 'tab-lock', html: icon('lock', 10) }),
+      due > 0 && id !== name && h('span', { class: 'tab-dot', 'aria-label': `${due} cards to review` }));
+  }));
+}
+
+let signingIn = false; // the 'I already have an ID' screen is showing
+function render({ soft = false } = {}) {
+  if (!soft) closeAllSheets();
+  const keep = soft && current ? current.querySelector('.scroll, .j-scroll')?.scrollTop : null;
+  current?.onHide?.();
+
+  let el, name;
+  const begin = () => { if (location.hash === '#journey') render(); else go('#journey', true); };
+  if (vaultLocked()) {
+    name = 'welcome'; el = Lock(() => render());
+  } else if (!S.onboarded && !S.role) {
+    name = 'welcome'; el = signingIn ? SignIn(() => { signingIn = false; render(); }, () => { signingIn = false; render(); }) : RoleChoice(() => render(), () => { signingIn = true; render(); });
+  } else if (!S.onboarded && S.role === 'wali' && !S.keyAsked && !hasVault() && canVault()) {
+    name = 'welcome'; el = CreateKey(() => render(), 'wali');
+  } else if (!S.onboarded && S.role === 'wali') {
+    name = 'welcome'; el = WaliHome(() => render());
+  } else if (!S.onboarded) {
+    name = 'welcome';
+    el = Welcome(() => render());
+  } else if (S.role === 'seeker' && !S.keyAsked && !hasVault() && canVault()) {
+    // asked once, straight after the welcome; later it lives in Me
+    name = 'welcome'; el = CreateKey(begin);
+  } else {
+    const r = parse();
+    name = r.name;
+    el = ROUTES[name]({ id: r.id });
+  }
+  const depth = name === 'welcome' || isTab(name) ? 0 : 1;
+  if (!soft) el.classList.add(depth > lastDepth ? 'enter-push' : depth < lastDepth ? 'enter-pop' : 'enter-fade');
+  lastDepth = depth;
+  currentName = name;
+  current = el;
+  view.replaceChildren(el);
+
+  tabs.hidden = depth !== 0 || name === 'welcome';
+  if (!tabs.hidden) paintTabs(name);
+  if (keep != null) { const sc = el.querySelector('.scroll, .j-scroll'); if (sc) sc.scrollTop = keep; }
+  else el.onShown?.();
+}
+
+window.addEventListener('app:storageerror', () => toast('Device storage is unavailable or full. Changes are only in memory; keep the app open.', 6000));
+// Mist rolls in, the screen changes underneath it, and the mist clears.
+const mist = h('div', { id: 'mist', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i'), h('i'));
+document.getElementById('app').append(mist);
+const still = () => document.documentElement.classList.contains('still');
+let navToken = 0;
+function navigate() {
+  noteRoute(location.hash);
+  const token = ++navToken;
+  if (still()) return render();
+  mist.classList.remove('roll');
+  void mist.offsetWidth;
+  mist.classList.add('roll');
+  sfx.mist();
+  setTimeout(() => { if (token === navToken) render(); }, 200);
+}
+window.addEventListener('hashchange', navigate);
+
+// A soft ring of light where the finger lands.
+document.addEventListener('pointerdown', (e) => {
+  const el = e.target.closest?.('.btn, .opt, .pc, .tq-opt, .so-bucket, .row, .ask, .pin, .invite');
+  if (!el || el.disabled) return;
+  const r = el.getBoundingClientRect();
+  el.style.setProperty('--px', e.clientX - r.left + 'px');
+  el.style.setProperty('--py', e.clientY - r.top + 'px');
+  el.classList.remove('rip');
+  void el.offsetWidth;
+  el.classList.add('rip');
+}, { passive: true });
+window.addEventListener('app:refresh', () => render({ soft: true }));
+
+// Keep the layout above the on-screen keyboard where the WebView does not resize by itself.
+if (window.visualViewport) {
+  const fit = () => document.documentElement.style.setProperty('--vvh', window.visualViewport.height + 'px');
+  window.visualViewport.addEventListener('resize', fit);
+  fit();
+}
+
+// ───────────── Android (Capacitor) ─────────────
+// Works without a bundler: use the official runtime if the build copied it in,
+// otherwise fall back to the bridge calls it would have made.
+async function initNative() {
+  const cap = window.Capacitor;
+  if (!cap || !(window.androidBridge || cap.isNativePlatform?.())) return;
+  let App, Haptics;
+  try {
+    const core = await import('./vendor/capacitor-core.js');
+    App = core.registerPlugin('App');
+    Haptics = core.registerPlugin('Haptics');
+  } catch {
+    if (!cap.nativePromise) return;
+    App = {
+      addListener: (eventName, cb) => cap.nativeCallback('App', 'addListener', { eventName }, cb),
+      minimizeApp: () => cap.nativePromise('App', 'minimizeApp', {}),
+    };
+    Haptics = { impact: (o) => cap.nativePromise('Haptics', 'impact', o) };
+  }
+  try {
+    App.addListener('backButton', () => {
+      if (closeTopSheet()) return;
+      if (canGoBack()) return history.back();
+      if (isTab(currentName) && currentName !== 'journey') return go('#journey', true);
+      if (!isTab(currentName) && currentName !== 'welcome') return back('#journey');
+      App.minimizeApp?.();
+    });
+  } catch { /* the system default (leave the app) still works */ }
+  setNativeHaptics((kind) => {
+    const p = Haptics.impact({ style: kind === 'success' ? 'MEDIUM' : 'LIGHT' });
+    if (p && p.catch) p.catch(() => {});
+  });
+}
+
+// Installable web app: cache files for offline use (skipped inside the Android app).
+function initWeb() {
+  if (window.Capacitor || !('serviceWorker' in navigator) || !/^https:|^http:\/\/localhost/.test(location.href)) return;
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+document.documentElement.classList.toggle('still', !!S.settings.calm || window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+useVault({ has: hasVault, locked: vaultLocked, seal, destroy: destroyVault });
+document.addEventListener('visibilitychange', () => { if (document.hidden) syncProfile(); });
+initSound();
+noteRoute(location.hash);
+render();
+initNative().catch(() => {});
+try { initWeb(); } catch { /* optional */ }
+document.documentElement.classList.add('ready');

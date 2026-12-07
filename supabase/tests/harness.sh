@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Builds a throw-away local PostgreSQL database that behaves like Supabase for our purposes, then
+# loads 01, 02 and 03. Used by the database tests and by the two-phone browser test.
+#   - a stand-in `auth` schema: auth.users and auth.uid() (reads request.jwt.claim.sub, as Supabase does)
+#   - the roles anon and authenticated, with the same default rights Supabase gives them
+# Usage: harness.sh [dbname]     (needs a running cluster; see PGHOST/PGPORT below)
+set -euo pipefail
+DB="${1:-sukoon_t}"
+export PGHOST="${PGHOST:-/tmp}" PGPORT="${PGPORT:-55432}" PGUSER="${PGUSER:-postgres}"
+HERE="$(cd "$(dirname "$0")/.." && pwd)"
+psql -q -d postgres -c "drop database if exists ${DB} with (force)" -c "create database ${DB}"
+psql -q -v ON_ERROR_STOP=1 -d "$DB" <<'SQL'
+do $$ begin
+  if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon nologin; end if;
+  if not exists (select 1 from pg_roles where rolname = 'authenticated') then create role authenticated nologin; end if;
+end $$;
+create schema auth;
+create table auth.users (id uuid primary key default gen_random_uuid(), email text unique, encrypted_password text, created_at timestamptz default now());
+create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+grant usage on schema public to anon, authenticated;
+grant usage on schema auth to anon, authenticated;
+grant execute on function auth.uid() to anon, authenticated;
+-- Supabase gives these roles rights on new tables by default; the scripts then revoke what they must.
+alter default privileges in schema public grant all on tables to anon, authenticated;
+alter default privileges in schema public grant all on functions to anon, authenticated;
+SQL
+for f in 01_foundation 02_wali_requests 03_paths; do
+  psql -q -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/$f.sql" >/dev/null
+done
+echo "database $DB ready"
