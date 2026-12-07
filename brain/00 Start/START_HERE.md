@@ -28,8 +28,9 @@ Status labels are defined in [[Glossary]] section 1. **Tested** means automated 
 | Accounts and server (Supabase) | Verified | Sign-up, sign-in on a second phone and role switching. Source: owner report, 15 Nov. |
 | Wali invitation by code, approve and decline | Tested | The bug "no code shown" was fixed in 0.6. The owner has not re-tested it on the real server. |
 | **Explore and the seven lights between two real people (v0.7)** | Tested | The owner has not yet run it on the real server. Explore opens after all lessons of the first light (Niyyah). |
-| Conversation, final question, transcript and photos between real people | Planned | Only the sample-people version exists (Tested, sample people). |
-| Report and block, delete account, admin screen | Planned | |
+| **Conversation between real people, exclusive mode, report and block (v0.8)** | Tested | Script 04 and the 0.8.0 APK. The owner has not yet run them on the real server. |
+| Final question, transcript and photos between real people | Planned | Only the sample-people version exists (Tested, sample people). |
+| Delete account, sign out, admin screen | Planned | Next: v0.9. |
 | Identity verification (CNIC) | Blocked | Blocker: owner direction on CNIC verification. |
 
 See [[Feature_Tracker]] for the full list and [[Bugs_and_Known_Issues]] for risks.

@@ -176,3 +176,23 @@ export const endPath = (pathId) => rpc('end_path', { p_path: pathId });
 export const declareNoWali = (category, reason) => rpc('declare_no_wali', { p_category: category, p_reason: reason });
 export const withdrawNoWali = () => rpc('withdraw_no_wali');
 export const proceedWithoutWali = (pathId) => rpc('proceed_without_wali', { p_path: pathId });
+
+// ───────────── the conversation (0.8) ─────────────
+// supabase/04_conversation.sql holds the rules: it opens only when both said yes and each wali condition is met,
+// only the two people can read it, and while it is open both are out of Explore and other paths are paused.
+const rpc6 = async (name, body = {}) => {
+  const r = await rest('rpc/' + name, { method: 'POST', body });
+  if (!r.ok) {
+    if (r.status === 404) throw new ServerError('missing', 'The server does not know this yet. Has step 6 (04_conversation.sql) been run in Supabase?');
+    throw said(r, 'That did not work (' + r.status + ').');
+  }
+  return r.json;
+};
+export const conversationState = (pathId) => rpc6('conversation_state', { p_path: pathId });
+export const startConversation = (pathId) => rpc6('start_conversation', { p_path: pathId });
+export const sendMessage = (pathId, body, topic) => rpc6('send_message', { p_path: pathId, p_body: body, p_topic: topic || null });
+export const messagesSince = (pathId, after) => rpc6('messages_since', { p_path: pathId, p_after: after || 0 }).then((x) => x || []);
+export const markTopic = (pathId, topic, done) => rpc6('mark_topic', { p_path: pathId, p_topic: topic, p_done: !!done });
+export const endConversation = (pathId) => rpc6('end_conversation', { p_path: pathId });
+export const blockPerson = (pathId) => rpc6('block_person', { p_path: pathId });
+export const reportPerson = (pathId, category, note) => rpc6('report_person', { p_path: pathId, p_category: category, p_note: note || null });

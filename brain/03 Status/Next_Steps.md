@@ -21,7 +21,16 @@ updated: 2026-12-07
 
 **Definition of v1.0 (confirmed by owner, 18 Nov):** *the build that is ready for a closed pilot of invited people in one city or community, with every item of the blueprint's launch gate satisfied for that size*. It is **not** a public launch. Until v1.0, testing is done with the owner's friends role-playing; real volunteer women are approached **after** v1.0.
 
-### v0.8: "Safe enough for family testers" (about one build)
+**Order change, 7 Dec (D-50):** the real conversation was built first, as **v0.8**, with report and block inside it. The safety items below (except report and block) move to **v0.9**, and the remaining conversation items (final question, transcript, notifications) follow.
+
+### v0.8: "The conversation" (built 7 Dec, Tested, not yet Verified)
+1. Real conversation with the seven pinned topics, opened only after both "yes" and both wali conditions; ends if a wali withdraws. **Tested.**
+2. Exclusive mode (D-29, D-51). **Tested.**
+3. Report and block inside the conversation. **Tested.**
+4. Purge of ended conversations after 30 days. **Tested** (the admin runs or schedules it).
+5. **Owner:** run script 04 in Supabase, install the 0.8.0 APK on two phones, and walk the conversation (open, write both ways, end; then a second pair: report and block).
+
+### v0.9: "Safe enough for family testers" (was v0.8)
 1. Self-service **delete my account**; **sign out**; hide card when erasing; fix the forgotten-password orphan (B-02, B-03). **[you decide]** Suggested expected result for delete: after the person confirms, the system deletes the row in `auth.users`, the dependent rows go by cascade (see [[Database_Documentation]] section 2), and the person cannot sign in again.
 2. **Report and block**; simple **admin view** (reports, no-wali reasons, ban) (B-01, B-13).
 3. **Unique names** (B-05); **schema version table** (B-22).
@@ -31,7 +40,7 @@ updated: 2026-12-07
 7. Fix stale texts (B-30, B-31); put tests for scripts 01/02 into `supabase/tests`; run all tests on the real Supabase by hand.
 8. Add `discover()` rotation/pagination (B-20).
 
-### v0.9: "The conversation" (the largest build)
+### Later conversation items (were v0.9)
 1. Real two-person **conversation** with the seven pinned topics, enforced by the database: only after both "yes" **and** both wali conditions; either wali withdrawing closes it.
 2. **Notifications/live updates** (Realtime or push) (B-21).
 3. **Transcript sharing** with informed consent of both; wali sees nothing else.
@@ -73,8 +82,8 @@ All blueprint launch-gate items true for the pilot size; owner's go decision; Re
 
 ## Follow-up questions raised by these answers (none block v0.8)
 
-1. **Exclusive mode, other open paths:** when two people start their conversation, what happens to their other open paths (interests sent, paths in the seven lights)? Options: (a) close them politely, (b) put them on hold and restore them if the conversation ends, (c) leave them but block any new step. *(Suggested: (b) hold, so that no one is left without an answer because of another person's choice. The blueprint also warns not to leave anyone hanging.)*
-2. **"Busy" marker:** is it only hidden from Explore, or shown to others as "busy"? *(Suggested: hidden only. Showing "busy" tells others that someone exists and is taken, which leaks information.)*
+1. ~~**Exclusive mode, other open paths:**~~ **Decided 7 Dec (D-51): paused, not closed.** when two people start their conversation, what happens to their other open paths (interests sent, paths in the seven lights)? Options: (a) close them politely, (b) put them on hold and restore them if the conversation ends, (c) leave them but block any new step. *(Suggested: (b) hold, so that no one is left without an answer because of another person's choice. The blueprint also warns not to leave anyone hanging.)*
+2. ~~**"Busy" marker:**~~ **Decided 7 Dec (D-51): hidden only, shown to nobody.** is it only hidden from Explore, or shown to others as "busy"? *(Suggested: hidden only. Showing "busy" tells others that someone exists and is taken, which leaks information.)*
 3. **Releasing exclusivity:** either person can end it at any time (blueprint: no veto). If one person goes silent, should it **lapse automatically after N days**, so that no one is kept in exclusive mode against their wish? *(Suggested: a gentle reminder at 14 days and release at 30 days unless both confirm.)*
 4. **After exclusivity ends**, are both people visible again automatically, or must each switch "Visible" on again? *(Suggested: not visible until each switches it on; blueprint §8.2.)*
 5. **Admin:** confirm "only the owner, through the Supabase dashboard, for now". The owner did not answer on 18 Nov. **The default stands.**

@@ -99,7 +99,7 @@ The rule "a wali cannot read the conversation" is a restriction, not a feature. 
 | Closed pair never reappears | Tested | real people | 0.7 | Owner decision, 18 Nov (D-28). The owner does **not** want opt-in rediscovery. The behaviour is not Verified. |
 | Updates without pressing a button | Partially Implemented | real people | 0.7 | Exists: polling every 30 s and 20 s. Missing: push notifications. |
 | Sample people (hidden for accounts unless switched on) | Tested | sample people | 0.1 | 12 sample people, 3 a day. |
-| Exclusive mode when the conversation starts: both leave Explore, cannot reach others, marked busy | Planned | real people | – | **Owner requirement, 18 Nov (D-29).** Planned for v0.9. |
+| Exclusive mode when the conversation starts: both leave Explore, cannot reach others, other paths paused | Tested | real people | 0.8 | **Owner requirement, 18 Nov (D-29).** Enforced by database triggers (script 04). "Busy" is not shown to anyone (D-51). |
 | Filters and dealbreakers in discovery | Planned | real people | – | |
 | Pause discovery independent of learning | Partially Implemented | real people | 0.7 | Exists: the visible switch. Missing: a separate pause control and its test. |
 
@@ -107,8 +107,8 @@ The rule "a wali cannot read the conversation" is a restriction, not a feature. 
 
 | Feature | Status | Scope | Ver | Notes |
 |---|---|---|---|---|
-| Chat screen: WhatsApp-style, 7 pinned topics, suggestions, notes, "talked through" | Tested | sample people | 0.3 | **Not available for real people.** |
-| Conversation between two real people | Planned | real people | – | **Next major build.** |
+| Chat screen: WhatsApp-style, 7 pinned topics, suggestions, notes, "talked through" | Tested | sample people | 0.3 | The real-people version is the next row. |
+| Conversation between two real people: opens only after both yes and each wali condition; messages both ways; 7 pinned topics; "talked through" per person; either can end it; ends if a wali declines later | Tested | real people | 0.8 | Script 04 (65 SQL checks) and the two-phone browser walk. Polling every 5 s. **Not yet run on the real server.** |
 | Encrypted conversation | Planned | real people | – | Blueprint Phase 3. |
 | Final question; both walis informed; families screen | Tested | sample people | 0.3 | Not real. |
 | Real transcript sharing with both people's consent | Planned | real people | – | |
@@ -119,10 +119,10 @@ The rule "a wali cannot read the conversation" is a restriction, not a feature. 
 
 | Feature | Status | Scope | Notes |
 |---|---|---|---|
-| Report and block | Planned | real people | Needed before any outside tester. |
+| Report and block | Tested | real people | 0.8, inside the conversation. A report goes to the admin only; a block ends the conversation and closes the path. The other person is told only that it ended. **Not yet run on the real server.** |
 | Admin screen (read no-wali reasons, reports, bans) | Planned | real people | Today the admin is the owner, in the Supabase dashboard. |
 | Moderation and incident process | Planned | n/a | People, not code. |
-| Retention and deletion policy and jobs | Planned | real people | |
+| Retention and deletion policy and jobs | Partially Implemented | real people | Exists (0.8): `purge_ended_conversations()` deletes messages 30 days after a conversation ends; the admin runs or schedules it. Missing: policy text, account deletion, other data. |
 | Push or live updates | Planned | real people | |
 | Analytics | Planned | n/a | **Deliberately none.** Listed for completeness. This row is not a gap. |
 | Play Store listing, private release signing key | Planned | n/a | The debug key is public. |
@@ -134,7 +134,7 @@ The rule "a wali cannot read the conversation" is a restriction, not a feature. 
 |---|---|---|
 | GitHub Actions: APK and web workflows | Partially Implemented | v0.3.0 was built there and worked (owner report, 18 Nov). Not used since 0.4. Not used until v1.0. |
 | Repacked APKs (0.3 to 0.7) delivered in chat | Partially Implemented | Checked by script. The 0.7.0 APK is not installed on any device. |
-| Unit tests (41 of 41), SQL tests (109 checks), two-phone browser walk, smoke and path browser tests | Tested | Run in Claude's workspace. |
+| Unit tests (43 of 43), SQL tests (109 + 65 checks), two-phone browser walk, smoke and path browser tests | Tested | Run in Claude's workspace, 7 Dec (v0.8.0). |
 | Tests against the real Supabase | Planned | The owner runs these by hand. |
 | Tests in CI | Partially Implemented | Exists: `npm test` only. |
 
@@ -145,9 +145,9 @@ The tables contain 69 rows. One row ("Wali reads chat") moved to [[Client_Requir
 | Label | Rows |
 |---|---|
 | Verified | 7 |
-| Tested | 32 |
-| Partially Implemented | 7 |
-| Planned | 22 |
+| Tested | 35 |
+| Partially Implemented | 8 |
+| Planned | 18 |
 | Blocked | 1 |
 | In Progress | 0 |
 | Implemented | 0 |

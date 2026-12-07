@@ -1,5 +1,5 @@
 // Two real people, end to end (0.7): the real app in two browsers, talking to a stand-in for Supabase that runs the
-// app's real calls against a local PostgreSQL holding supabase/01, 02 and 03 (see supabase-shim.mjs), so the real
+// app's real calls against a local PostgreSQL holding supabase/01 to 04 (see supabase-shim.mjs), so the real
 // row-level security and database rules decide. Needs a running local PostgreSQL:
 //
 //   PGHOST=/tmp PGPORT=55432 PGUSER=postgres supabase/tests/harness.sh sukoon_e2e
@@ -7,7 +7,8 @@
 //
 // Walks: both people appear in Explore (a choice) -> they see each other -> interest stays secret until mutual ->
 // the seven lights are written, sealed and opened together -> "take it further" -> one wali approves, the other
-// person goes on without one -> both ready -> one steps back and the other is told it has come to rest.
+// person goes on without one -> both ready -> the real conversation (0.8): opened, exclusive mode, messages both
+// ways, a topic marked -> a report and a block, and the other is told only that it has come to rest.
 // Also: another person's words are never run as markup; the app never shows fictional people to an account.
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -286,29 +287,64 @@ try {
   assert.ok(!told.includes('far away') && !told.includes('would not understand'), 'but not B’s reason');
   await click(A, 'I understand. Continue'); await A.wait(1500);
   assert.ok((await text(A)).includes('You are both ready'), 'A: both ready');
-  assert.ok((await text(A)).includes('opens in the next version'), 'and is told what comes next, honestly');
+  assert.equal(await A.page.getByRole('button', { name: 'Open the conversation', exact: true }).count(), 1, 'and may open the real conversation');
   await shot(A, '33-both-ready');
   await nav(B, pathB);
   assert.ok((await text(B)).includes('You are both ready'), 'B: both ready, once A’s wali has approved');
-  assert.equal(await B.page.locator('a[href^="#chat"], button:has-text("Open the conversation")').count(), 0, 'no sample conversation is opened with a real person');
   done.push('the other side is told that, never why; then both are ready, and nothing is simulated');
 
-  // ── 13. Stepping back: the other is told it has come to rest, with no reason ──
-  await click(A, 'Step back respectfully'); await A.wait(500);
-  await click(A, 'Step back respectfully', A.page.locator('.sheet')); await A.wait(1800);
-  assert.equal(await sql("select status from public.paths"), 'closed');
+  // ── 13. The real conversation (0.8): opened by one, for both; exclusive mode; only the two can read it ──
+  await click(A, 'Open the conversation'); await A.wait(500);
+  await click(A, 'Open the conversation', A.page.locator('.sheet')); await A.wait(1800);
+  assert.match(await A.page.evaluate(() => location.hash), /^#chat-u-/, 'A is in the conversation');
+  assert.equal(await sql('select count(*) from public.conversations where ended_at is null'), '1');
+  assert.equal(await sql("select count(*) from public.profiles where role = 'seeker' and visible"), '0', 'exclusive mode: both are out of Explore');
+  const hello = 'Assalamu alaikum. <b onmouseover="window.__pwned=1">Where</b> would you like to begin?';
+  await A.page.getByLabel('Message', { exact: true }).fill(hello);
+  await A.page.getByRole('button', { name: 'Send', exact: true }).click(); await A.wait(1500);
+  assert.equal(await sql('select count(*) from public.messages'), '1', 'the message is on the server');
+  await shot(A, '35-chat-sent');
   await nav(B, pathB);
-  const rest = await text(B);
-  assert.ok(rest.includes('has come to rest') && rest.includes(`${hA} has stepped back`), 'B is told it has come to rest');
-  await shot(B, '34-come-to-rest');
-  assert.ok(!/because|reason:/i.test(rest.split('Return to Explore')[0].slice(-400)), 'with no reason');
-  await click(B, 'Return to Explore'); await B.wait(1500);
-  assert.equal(await B.page.locator('.pc').count(), 0, 'they never appear to each other again');
-  await nav(A, '#explore'); await clickIf(A, 'Look again');
-  assert.equal(await A.page.locator('.pc').count(), 0);
-  done.push('stepping back closes it for both, with no reason, and they are not shown to each other again');
+  assert.ok((await text(B)).includes('The conversation is open'), 'B is told the conversation is open');
+  await click(B, 'Open the conversation'); await B.wait(2000);
+  await waitFor(B, 'Where</b> would you like to begin?');
+  assert.equal(await B.page.locator('.ch-msg b').count(), 0, 'another person’s markup arrives as plain text');
+  await B.page.getByLabel('Message', { exact: true }).fill('Wa alaikum assalam. With niyyah, as the lights did.');
+  await B.page.getByRole('button', { name: 'Send', exact: true }).click(); await B.wait(1200);
+  await waitFor(A, 'With niyyah, as the lights did.', 12000);
+  await shot(A, '36-chat-reply');
+  done.push('the real conversation opens for both, takes them out of Explore, and messages arrive by themselves');
+  await B.page.locator('.ch-pins .pin').first().click(); await B.wait(600);
+  await B.page.locator('.sheet .talk-row input').check(); await B.wait(1500);
+  assert.equal(await sql('select count(*) from public.topic_marks'), '1', 'a topic marked as talked through is kept on the server');
+  await nav(A, '#explore');
+  assert.ok((await text(A)).includes(`In conversation with ${hB}`), 'Explore tells A it is paused, and why');
+  done.push('topics are marked on the server, and Explore says it is paused');
 
-  // ── 14. Nothing broke ──
+  // ── 14. Report and block: the conversation ends; the other is told only that it ended ──
+  await B.page.getByRole('button', { name: 'End, report or block', exact: true }).click(); await B.wait(500);
+  await click(B, `Report ${hA}`); await B.wait(500);
+  await B.page.getByText('Disrespectful or hurtful').click();
+  await B.page.getByLabel('What happened').fill('Only a test.');
+  await B.page.locator('.sheet .talk-row input').check();
+  await click(B, 'Send the report'); await B.wait(2000);
+  assert.equal(await sql("select category || ':' || note from public.reports"), 'disrespect:Only a test.', 'the report reaches the admin');
+  assert.equal(await sql('select count(*) from public.blocks'), '1', 'and the block');
+  assert.equal(await sql('select status from public.paths'), 'closed');
+  assert.ok((await text(B)).includes(`You blocked ${hA}`), 'B sees it has ended');
+  await shot(B, '37-blocked');
+  await nav(A, pathA);
+  const rest = await text(A);
+  assert.ok(rest.includes('has come to rest') && rest.includes('The conversation has ended'), 'A is told it has come to rest');
+  assert.ok(!/block|report/i.test(rest), 'never that she was blocked or reported');
+  await shot(A, '38-come-to-rest');
+  await click(A, 'Return to Explore'); await A.wait(1500);
+  await A.page.evaluate(async () => { const m = await import('/js/server.js'); await m.setVisible(true); });
+  await nav(A, '#explore'); await clickIf(A, 'Look again');
+  assert.equal(await A.page.locator('.pc').count(), 0, 'they never appear to each other again');
+  done.push('report and block end it at once; the other is told only that it ended, and they never meet again');
+
+  // ── 15. Nothing broke ──
   assert.equal(await A.page.evaluate(() => window.__pwned), undefined);
   assert.equal(await B.page.evaluate(() => window.__pwned), undefined);
   assert.deepEqual(errors, []);
