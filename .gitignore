@@ -7,3 +7,9 @@ www/js/vendor/
 .assets-tmp/
 *.apk
 .DS_Store
+*.zip
+# Obsidian: keep personal window layout out of git (open brain/ as the vault)
+brain/.obsidian/workspace*.json
+brain/.trash/
+# Private source documents (blueprint, question audit): kept outside the public repo
+docs/source/

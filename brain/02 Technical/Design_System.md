@@ -1,0 +1,87 @@
+---
+title: Design System
+type: technical
+baseline: v0.7.0
+updated: 2026-11-19
+source: www/css/app.css (tokens at the top), www/js/art.js, www/js/sound.js, www/js/guide.js
+---
+
+# Design System
+
+Working name of the look: **"Fajr sky"**: a pale lavender mist, deep indigo ink, brass accents, and seven pastel lights.
+
+## 1. Principles (from the owner and blueprint)
+
+- **Calm and unhurried.** Mist between screens, soft sounds, nothing flashing. Reduce motion and sound can be switched off (Me → How it feels). The app also respects the system "reduce motion" setting.
+- **Reward effort, never rank people.** No hearts, lives, streaks, leaderboards, scores or percentages. Comparisons are sentences ("You both chose…").
+- **Values before faces.** Geometric "rosette" avatars stand in for photos; photos only after separate mutual consent.
+- **One thing at a time.** One question per screen; every sensitive question skippable.
+- **Plain, warm, respectful voice.** The guide speaks like a kind elder; a sentence for each stage; no pressure, no moralising. Exits are phrased as "come to rest" / "step back respectfully".
+- **Graded, not binary.** Sliders have seven phrased positions.
+
+## 2. Colour tokens (`:root` in `app.css`)
+
+| Token | Value | Use |
+|---|---|---|
+| `--mist` | #F4F2FA | page background |
+| `--mist-2` | #ECE8F6 | soft panels |
+| `--paper` | #FFFFFF | cards |
+| `--ink` | #2B2850 | main text, primary buttons |
+| `--ink-2` / `--ink-3` | #5C5980 / #9794B4 | secondary / tertiary text |
+| `--line` | #E2DEEF | borders |
+| `--brass` / `-2` / `-deep` | #B48A48 / #D9BC84 / #8A672B | accents |
+| `--ok`, `--ok-soft` | #2F8153, #E2F4E8 | positive |
+| `--warm`, `--warm-soft` | #A9631A, #FCEFD9 | caution |
+| `--rose-deep` | #B4475E | danger buttons |
+
+### The seven lights (`art.js` palette: main / soft / deep)
+
+| Light | Urdu | Meaning | Colour | Main | Deep |
+|---|---|---|---|---|---|
+| Niyyah | نیت | Intention | rose | #EC8A9B | #B4475E |
+| Aaina | آئینہ | Seeing yourself | apricot | #F2A265 | #B5651F |
+| Guftagu | گفتگو | Conversation | honey | #E6B93F | #94700F |
+| Sulh | صلح | Repair | sage | #74C492 | #2F8153 |
+| Ghar | گھر | Home | aqua | #58BFCB | #1F7F8B |
+| Deen | دین | Faith together | peri | #7C97E8 | #3C56B0 |
+| Ufuq | افق | Horizon | lilac | #AA8BE3 | #6A47B5 |
+
+The path climbs from the bottom of the screen upward, one lantern per light, lit in order.
+
+## 3. Typography
+
+- **Lora** (serif, often italic): reading text, headings, the guide's voice. **Poppins** (sans): controls, labels. Both bundled (no network fonts in the app). Base 16 px, line-height 1.5.
+- **Urdu**: `.ur` class uses Noto Nastaliq Urdu / Jameel Noori Nastaleeq / Noto Naskh Arabic if present on the phone; full Urdu UI is not built (only the seven light names). Assumption: Nastaliq availability depends on the device. Claude did not test it on a phone.
+
+## 4. Layout
+
+- Mobile first; `#app` max-width 480 px, centred on wider screens with a soft gradient backdrop. Tested at 390×844 and 320×640 (no horizontal overflow). No test exists for a desktop width, so the desktop layout is **Unknown**.
+- Bottom **tab bar**: Path · Review · Explore (lock icon until unlocked) · Journal · Me. Hidden on inner screens.
+- **Bottom sheets** (rounded 30 px top corners) for choices and confirmations; **toasts** for brief notes.
+- Safe-area insets honoured (`--sat`, `--sab`); `--vvh` follows the keyboard.
+
+## 5. Components (class names in `app.css`)
+
+Buttons `.btn`, `.btn-primary`, `.btn-quiet`, `.btn-danger`, `.btn-link` (min height 54 px) · options `.opt` · person card `.pc` · sheet `.sheet` · tabs `.tab` · live/real-person blocks `.live-state`, `.quiet-details`, `.tg-row.sealed` (0.7) · fine print `.fineprint` · guide card.
+
+## 6. Motion
+
+- **Mist** (`#mist`): five soft clouds roll across on every screen change (200 ms before the swap). Replaced by a plain fade in "still" mode.
+- **Ripple** where a finger lands on buttons/options; word-by-word question reveal; small horizon scenes; lantern lighting.
+- Haptics through Capacitor on Android (light/medium).
+
+## 7. Sound (`sound.js`)
+
+All synthesised: D-major pentatonic bell taps, a singing bowl when a lantern is lit, mist whoosh, success tone; an **ambience engine** for the weekend slider that blends crickets/grasshopper/breeze (quiet end) into synthetic chatter (busy end) as the slider moves. Measured by test (present, quiet, no clipping, exactly silent when off). Nobody has listened to it, and the owner has not confirmed it. Source: earlier session record. Fallback plan: two licensed recordings cross-faded.
+
+## 8. Accessibility (state)
+
+Implemented (Source: code): `aria-live` on messages, `aria-label`s on inputs, `:focus-visible` outline, reduce-motion and sound switches, large tap targets. Unknown: the app was not tested with a screen reader. no high-contrast mode; contrast ratios not formally measured; English only.
+
+## 9. Brand
+
+"Sukoon" (calm) is a **working title**; the blueprint says no brand is final. To rename: `www/js/content/brand.js`, `capacitor.config.json`, `www/manifest.webmanifest`, the `<title>` in `www/index.html`. App icon is a lantern; splash screens generated by `tools/make-assets.mjs` into `android-overlay/res`. Demo portraits (8) are stock images from Random User Generator, for the photo-reveal demo only (`docs/DEMO_PHOTO_SOURCES.md`); replace before any public release.
+
+## 10. Rules when adding screens
+
+1. Colours and spacing from tokens only. 2. Never put another person's text through `html:`; use text nodes. 3. Every new step type or screen must work with sound off and motion reduced. 4. No ranks, counts of "matches", or urgency language. 5. Sensitive items default to private.

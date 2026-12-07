@@ -1,0 +1,72 @@
+---
+title: Bugs and Known Issues
+type: status
+baseline: v0.7.0
+updated: 2026-11-18
+---
+
+# Bugs and Known Issues (v0.7.0)
+
+How this list was made: reading the code and SQL, the tests, and earlier notes. The Evidence column uses the source labels in [[START_HERE]] section 4: Source: code, Assumption, Unknown. **No bug in this list was found by running the app on the owner's real server**: that has not happened for 0.5-0.7 features beyond sign-up/sign-in/role switching.
+
+Severity: **S1** must fix before any outside tester · **S2** fix before a wider pilot · **S3** fix when convenient.
+
+## A. Safety, privacy and abuse risks
+
+| ID | Sev | Issue | Evidence | Suggested fix |
+|---|---|---|---|---|
+| B-01 | S1 | **No report, no block, no admin tool.** A person who receives bad behaviour has nothing to press. | Source: code. no such tables/screens | Report + block tables/functions, admin view; blueprint launch gate |
+| B-02 | S1 | **No delete-my-account** (in app). Data persists unless the owner deletes the account in the dashboard. | Source: code | Self-service delete (server function or edge function), plus export |
+| B-03 | S1 | **"I forgot my password" and "Erase everything" wipe only the phone.** The server account and a possibly visible card remain, and the person cannot sign back in (the same password also signs in to the server). A "ghost" can stay visible in Explore. | Source: code. `gate.js` Lock, `me.js` erase; no server call. The "Erase everything" text says only "removed from this device", not that the server copy stays | Hide (`visible=false`) on erase; recovery code or account reset; delete-account (B-02) |
+| B-04 | S2 (was S1 until 18 Nov; see [[Decision_Log]] D-27) | *(Owner 18 Nov: acceptable but not preferred in the pilot; solve later.)* **A person can act as their own wali** by creating a second account (role wali) and entering the code. The wali requirement can be bypassed, accidentally or deliberately. | Source: code. `accept_wali_invite` checks only role and different account | Decide policy (Q4); mitigate with identity verification or contact-based invitation; at least warn |
+| B-05 | S2 | **Names are not unique.** Impersonation by look-alike names is possible; two people can show the same name to one viewer. | Source: code. no unique index on `handle` | Unique index on lower(handle) or a suffix |
+| B-06 | S2 | **18+ and "free to marry" are only ticks.** Sign-up is open to anyone who has the app. | Source: code | Closed pilot with invite codes; identity route later |
+| B-07 | S2 | **No one-person-one-account**; the 5-per-day limit can be avoided with more accounts. | Source: code | Needs an identity token (Blocked: CNIC direction) or an invite-only pilot |
+| B-08 | S2 | **Server and admin can read** the card, sealed answers and no-wali reasons in plain text. The app tells people so. | Source: code | Retention rules, access policy, later E2EE/field encryption |
+| B-09 | S2 | **No retention/deletion rules** for answers after a path closes. | Source: code | Decide (Q16) and implement purge |
+| B-10 | S3 | No rate limit beyond Supabase defaults on sign-up/sign-in (the app does show a "too many attempts" message on 429). | Assumption | Review Supabase auth rate limits and CAPTCHA |
+| B-11 | S2 | **When the chat is built, wali approval and the other's wali status must be enforced by the database**, not just by app screens. Today no "open the chat" action exists to guard. | Source: code. design note | Build into chat functions |
+| B-12 | S2 | **Pledges for the no-wali route are checked in the app only**; the database stores category and reason, not the pledges. | Source: code | Store a pledge acknowledgement with timestamp |
+| B-13 | S3 | Reason text for no-wali is free text up to 500 chars; the admin has no screen to read it except via the dashboard. | Source: code | Admin view |
+
+## B. Correctness and robustness
+
+| ID | Sev | Issue | Evidence | Suggested fix |
+|---|---|---|---|---|
+| B-20 | S2 | **`discover()` shows only the first 60 people** by sign-up time, same order for everyone; newer people never appear when more than 60 qualify. | Source: code. SQL `limit 60` | Randomised/paged slice, daily rotation (blueprint wants limited daily suggestions) |
+| B-21 | S2 | **No live updates.** Both people must open the app (or press "Check now") to see changes; a mutual interest may go unnoticed for hours. | Source: code | Push notification or Realtime |
+| B-22 | S2 | **Run-order dependency:** `03_paths.sql` fails if `02_wali_requests.sql` was not run (uses `wali_requests`). The app's message for a missing step 5 is friendly, but a missing 02 is not detected. | Source: code | Schema version table; clearer message |
+| B-23 | S3 | **Sample-mode and server rules differ** (3 sample people a day vs 5 new interests in 24 hours). | Source: code | Align or explain |
+| B-24 | S3 | The seeker's "ask again" after a wali declines withdraws and recreates the request; if the wali already saw the old one it disappears. Behaviour is intended but untested on the real server. | Source: code. code | Confirm with owner |
+| B-25 | S3 | `withdraw_no_wali()` deletes **all** the person's waivers on every path at once. | Source: code | Intended; document in the UI |
+| B-26 | – | A path closed by either side is gone for ever; there is no "reopen". | Source: code | **Intended; owner confirmed 18 Nov** |
+
+## C. Documentation and code hygiene
+
+| ID | Sev | Issue | Evidence |
+|---|---|---|---|
+| B-30 | S3 | **README "What it is not, yet" is out of date**: says "no accounts, no server, no real profiles, no encryption". The same README's "Things to know" says storage is unencrypted. | Source: code. README sections |
+| B-31 | S3 | Header comment of `www/js/store.js` says "unencrypted… nothing is sent anywhere": outdated since 0.4/0.5. | Source: code |
+| B-32 | S3 | `www/js/vendor/` is git-ignored but needed at run time (copied in by the build); fine for CI, a trap for manual hosting. | Source: code. `.gitignore` |
+| B-33 | S3 | The debug signing key is committed (`android-overlay/debug.keystore`). Intended for test builds, **must not** be used for Play Store. | Source: code. README says so |
+| B-34 | S3 | Demo portraits are stock images with a provenance note; must be replaced before any public release. | Source: code. `docs/DEMO_PHOTO_SOURCES.md` |
+| B-35 | S3 | Playwright and PostgreSQL needed for browser/SQL tests are not declared in `package.json`; another machine cannot run them without setup. | Source: code |
+| B-36 | S3 | Project notes in the Claude Project (`claude/*.md`) and `docs/` overlap and can drift; the vault should become the single source. | Assumption |
+
+## D. Verification gaps (not bugs, but risks)
+
+| ID | Issue |
+|---|---|
+| V-01 | Scripts 02 and 03 (setup steps 4 and 5) and everything in 0.6 and 0.7 for real people have **never been run on the real Supabase**. The stand-in (`supabase-shim.mjs`) imitates Supabase's Data API for `eq.` filters only; real Supabase may differ in error shapes or headers. |
+| V-02 | The **0.7.0 APK** has not been installed on a device by anyone. |
+| V-03 | The GitHub pipeline worked for v0.3.0 (owner). It has **not been used since 0.4**, so the GitHub repository is likely **behind** the live folder, and CI (which only runs unit tests) has not checked 0.4-0.7. Owner decision: not until v1.0. |
+| V-04 | **Sounds** were measured by a test. Nobody has listened to them. Source: earlier session record. |
+| V-05 | **Content** (lessons, shared questions, no-wali pledges) not reviewed by scholars, counsellors or safeguarding advisers; **fiqh review** of the no-wali route and pledges pending. |
+| V-06 | **Device lock** (password vault) not reviewed by a security specialist. |
+| V-07 | Not tested with screen readers; English only. |
+| V-08 | Test coverage of scripts 01 and 02 exists only as earlier local runs; not stored in the folder. |
+
+## E. Already fixed (history, for context)
+
+- 0.6: "Invite a wali shows no code and proceeds" → real code, copy and WhatsApp share.
+- 0.7 (found by tests): `closed_by_me` was empty on open paths; withdrawing interest used to free the daily slot (now flagged `withdrawn`); another person's name/card text could have been interpreted as markup (now text-only + database limits); "Ask again" after a decline reverted instantly (old request row remained).
