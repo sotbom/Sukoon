@@ -3,7 +3,7 @@ title: Database Documentation
 type: technical
 baseline: v0.7.0
 source: supabase/01_foundation.sql, 02_wali_requests.sql, 03_paths.sql (read in full)
-updated: 2026-11-19
+updated: 2026-12-07
 ---
 
 # Database Documentation
@@ -19,6 +19,7 @@ Source: owner report, 15 Nov: the owner ran script 01. Unknown: scripts 02 and 0
 | `01_foundation.sql` | `profiles`, `wali_links`, RLS, `accept_wali_invite()` | Supabase Auth |
 | `02_wali_requests.sql` | `wali_requests`, `my_wards()`, `answer_wali_request()` | 01 |
 | `03_paths.sql` | `profiles.visible`, `interests`, `paths`, `light_answers`, `path_choices`, `no_wali_declarations`, `path_waivers`, 12 functions, 3 constraints | 01 and 02 |
+| `04_conversation.sql` | `conversations`, `messages`, `topic_marks`, `blocks`, `reports`; triggers for exclusive mode and for ending a conversation when its path closes; 8 functions for the app, `purge_ended_conversations()` for the admin | 01, 02 and 03. **If 03 is run again, run 04 again after it** |
 | `step2-check.html` | not a migration: a browser page the owner used to check sign-up and RLS | – |
 
 Each script ends with a one-row success message ("Sukoon step N is in place…"). Script 03 ends with `notify pgrst, 'reload schema'` so the Data API sees new functions at once.
@@ -32,6 +33,7 @@ Three numbers name the same work. Use the script file name first. Rule: say "scr
 | `01_foundation.sql` | step 1 ("Sukoon step 1 is in place: profiles and wali_links are ready."). Steps 2 and 3 need no SQL. | 0.5 |
 | `02_wali_requests.sql` | step 4 ("Sukoon step 4 is in place: wali requests are ready.") | 0.6 |
 | `03_paths.sql` | step 5 ("Sukoon step 5 is in place: Explore, interest, the seven lights and “take it further” are ready.") | 0.7 |
+| `04_conversation.sql` | step 6 ("Sukoon step 6 is in place: the conversation, block, report and exclusive mode are ready.") | 0.8 |
 
 If a result says `relation public.wali_requests does not exist`, script 02 was not run. Run 02 first, then 03.
 
@@ -88,6 +90,12 @@ PK `user_id`; `category` ∈ none, unsafe, blocking, other; `reason` 10-500 char
 ### path_waivers
 PK (`path_id`, `user_id`): "I am going on without a wali" on one path. The other side learns only that it exists.
 
+### conversations, messages, topic_marks (script 04)
+`conversations`: PK `path_id`; `started_at`, `started_by`, `ended_at`, `ended_by`, `end_reason` ∈ closed, blocked, wali. One per path; it never reopens. `messages`: identity `id` (used for "since" polling), `path_id`, `author_id`, `body` 1-2000 chars, optional `topic` (one of the seven light ids). `topic_marks`: "talked through", per person and topic.
+
+### blocks, reports (script 04)
+`blocks`: (`blocker_id`, `blocked_id`), with the path. `reports`: reporter, reported, path, `category` ∈ disrespect, pressure, inappropriate, not_genuine, safety, other; `note` up to 1000 chars. **Only the admin reads both**, in the Supabase dashboard.
+
 ## 3. Access control (RLS and grants)
 
 - RLS is **enabled on all tables**. `anon` and `authenticated` have all privileges revoked, then granted back only as follows:
@@ -95,7 +103,7 @@ PK (`path_id`, `user_id`): "I am going on without a wali" on one path. The other
   - `wali_links`: select/insert/delete. A seeker reads/creates/removes own invitation; a wali reads only invitations they accepted.
   - `wali_requests`: select/insert/delete. Seeker reads/creates/withdraws own; wali reads those addressed to them; **only the wali answers, through a function**.
   - `no_wali_declarations`: select own.
-  - `interests`, `paths`, `light_answers`, `path_choices`, `path_waivers`: **no policy at all** = no direct access; only the functions below can touch them.
+  - `interests`, `paths`, `light_answers`, `path_choices`, `path_waivers`, and from script 04 `conversations`, `messages`, `topic_marks`, `blocks`, `reports`: **no policy at all** = no direct access; only the functions below can touch them.
 - Functions are `security definer`, `set search_path = ''`, `revoke … from public, anon`, `grant execute … to authenticated`.
 
 ## 4. Functions
@@ -118,6 +126,18 @@ PK (`path_id`, `user_id`): "I am going on without a wali" on one path. The other
 | `withdraw_no_wali()` | seeker | Deletes own declaration and **all** own waivers |
 | `proceed_without_wali(path)` | path member | Needs a declaration and both "yes" |
 | `_lights()`, `_my_path()` | internal | Not callable by the app |
+| `conversation_state(path)` | path member | `state` ∈ waiting, ready, paused, open, ended, closed; `last_id` (newest message, for polling); `my_topics`, `peer_topics`; `end_reason` **only to the person who ended it** (a block is never announced). Ends the conversation first if a wali condition no longer holds |
+| `start_conversation(path)` | path member | Needs an open path, both "yes", and **each person's wali condition** (own wali approved, or own no-wali waiver). Opens for both; **exclusive mode**: both become not visible. Refused if either is already in a conversation. Never reopens an ended one |
+| `send_message(path, body, topic)` | path member | Conversation open; 1-2000 chars; topic one of the seven or none; at most 30 messages a minute |
+| `messages_since(path, after_id)` | path member | Messages after an id, oldest first, max 500, each with `mine`. Still readable after the end, until purged |
+| `mark_topic(path, topic, done)` | path member | "Talked through" on or off |
+| `end_conversation(path)` | path member | Ends the conversation and closes the path |
+| `block_person(path)` | path member | Records the block, ends the conversation, closes the path |
+| `report_person(path, category, note)` | path member | Stores a report for the admin; 5 a day; does not block by itself |
+| `purge_ended_conversations(days = 30)` | **admin only** | Deletes messages and topic marks of conversations that ended more than `days` ago. Can be scheduled with pg_cron (see the script) |
+| `_wali_ok`, `_chat_allowed`, `_busy_path`, `_recheck` | internal | Not callable by the app |
+
+**Triggers (script 04):** closing a path (any way) ends its conversation; while a person is in an open conversation, no light, choice or waiver can be added on their **other** paths, no interest can be sent to or from them, and they cannot switch `visible` back on.
 
 ## 5. State of a path
 
@@ -129,10 +149,11 @@ stateDiagram-v2
   Open --> Closed: end_path / choose_further(no)
   Open --> WaliStep: both choose_further(yes)
   WaliStep --> Ready: wali approves OR no-wali waiver
-  Ready --> [*]: conversation not built yet
+  Ready --> Talking: start_conversation (exclusive mode)
+  Talking --> Closed: end_conversation / block_person / end_path / a wali declines later
 ```
 
-(The wali step is not a database column; it is derived in `path_state` from `wali_requests` and `path_waivers`, and enforced in the app's stages. When a conversation is built it must be enforced in the database too.)
+(The wali step is not a database column; it is derived from `wali_requests` and `path_waivers`. Since script 04 it is **enforced in the database** by `start_conversation` and re-checked on every conversation call.)
 
 ## 6. What is on the server vs only on the phone
 
@@ -145,14 +166,16 @@ stateDiagram-v2
 
 ## 6b. Test coverage (Tested, local database only)
 
+`supabase/tests/04_conversation.test.sql`: 65 checks covering no direct access, the opening conditions (both yes, each wali condition), outsiders and walis kept out, exclusive mode, messages and topics, a wali declining later, report, block, ending, and the purge.
+
 `supabase/tests/03_paths.test.sql`: 109 checks covering visibility rules, secrecy of interest, the daily limit and withdraw-proofing, ordering/sealing/reveal, privacy of "yes", closing, no-wali visibility (only author), wali answers, names/cards constraints. Scripts 01 and 02 are covered by earlier local checks (19 for 02) that were not kept as a file in this folder. Unknown: Claude did not re-run these checks (source: earlier session record).
 
 ## 7. Gaps and risks (database)
 
 1. **No unique names.** Two people can choose the same `handle`.
 2. **`discover()` returns only the oldest 60** eligible profiles, in a fixed order; with more than 60 candidates, newer people never appear to anyone.
-3. **No conversation, photo, report or block tables** yet. No audit log. No `deleted_at`; no retention or purge job.
-4. **No server-side tie between wali approval and any later "conversation open" action**, because no such action exists yet. Must be added with the conversation.
+3. **No photo table** yet. No audit log. No `deleted_at`. Conversation, report and block tables exist since script 04; the purge job exists but runs only when the admin runs or schedules it.
+4. ~~No server-side tie between wali approval and the conversation~~ **Done in script 04.** Messages are stored readable by the admin during the pilot (no end-to-end encryption).
 5. **Self-service wali:** `accept_wali_invite` cannot tell whether the wali is really a relative; a person could register a second account and approve themselves.
 6. **One-person-one-account** is not enforced (no verification token).
 7. **Plaintext**: `card`, `light_answers.body`, `no_wali_declarations.reason` are readable by whoever holds the service role (the owner/admin).
