@@ -2,7 +2,7 @@
 title: Bugs and Known Issues
 type: status
 baseline: v0.7.0
-updated: 2026-11-18
+updated: 2026-12-07
 ---
 
 # Bugs and Known Issues (v0.7.0)
@@ -57,8 +57,8 @@ Severity: **S1** must fix before any outside tester · **S2** fix before a wider
 
 | ID | Issue |
 |---|---|
-| V-01 | Scripts 02 and 03 (setup steps 4 and 5) and everything in 0.6 and 0.7 for real people have **never been run on the real Supabase**. The stand-in (`supabase-shim.mjs`) imitates Supabase's Data API for `eq.` filters only; real Supabase may differ in error shapes or headers. |
-| V-02 | The **0.7.0 APK** has not been installed on a device by anyone. |
+| V-01 | **Partly closed 7 Dec (owner report):** scripts 02 and 03 are on the real Supabase (six-point check all true), and two people used Explore there. The rest of 0.6 and 0.7 for real people (wali by code, interest, seven lights, take it further) is still not confirmed on the real server. Original note: scripts 02 and 03 (setup steps 4 and 5) and everything in 0.6 and 0.7 for real people had **never been run on the real Supabase**. The stand-in (`supabase-shim.mjs`) imitates Supabase's Data API for `eq.` filters only; real Supabase may differ in error shapes or headers. |
+| V-02 | **Closed 7 Dec (owner report):** the app runs on the owner's device. Which build (0.7.0 APK or another) was not stated. |
 | V-03 | The GitHub pipeline worked for v0.3.0 (owner). It has **not been used since 0.4**, so the GitHub repository is likely **behind** the live folder, and CI (which only runs unit tests) has not checked 0.4-0.7. Owner decision: not until v1.0. |
 | V-04 | **Sounds** were measured by a test. Nobody has listened to them. Source: earlier session record. |
 | V-05 | **Content** (lessons, shared questions, no-wali pledges) not reviewed by scholars, counsellors or safeguarding advisers; **fiqh review** of the no-wali route and pledges pending. |
