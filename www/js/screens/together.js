@@ -2,7 +2,8 @@
 // the conversation, and the final question. See shared-path.js for the rules.
 // A SAMPLE person's replies, and their wali's, are simulated and labelled as such. A REAL person (id 'u-…', 0.7) is the
 // server's: the seven lights and "take it further" are real, and the wali's part runs between real accounts. Everything
-// after both walis approve (the conversation, the final question) is simulated for samples and not built yet for real people.
+// after both walis approve is simulated for samples. For real people the conversation (0.8) runs on the server
+// (supabase/04_conversation.sql); the final question and the families step are not built yet for real people.
 
 import * as Srv from '../server.js';
 import { h, icon, toast, sheet, confirmSheet, go, back, refresh, haptic, fmtDate } from '../dom.js';
@@ -363,12 +364,36 @@ function stageCard(p, later) {
     h('button', { class: 'btn btn-primary btn-big', onclick: () => { P.acknowledgePeerNoWali(id); haptic('success'); sfx.good(); refresh(); } }, 'I understand. Continue'),
     h('button', { class: 'btn-link', onclick: () => end('Step back from this introduction?', stepNote(p)) }, 'This is not for me'));
 
-  // The real conversation is the next thing to be built. Samples go on; a real path rests here, safely.
+  // A real path, both sides settled, but the server has not opened the way yet.
   if (stage === 'chat-soon') return card('open',
     h('h2', {}, 'You are both ready'),
-    h('p', { class: 'muted' }, `${basis(p, st)} The conversation itself opens in the next version of the app.`),
+    h('p', { class: 'muted' }, `${basis(p, st)} The conversation opens here as soon as the server confirms both sides.`),
     guide('Nothing here is lost while you wait. Your answers, and theirs, stay exactly as they are.'),
     h('button', { class: 'btn btn-quiet', onclick: () => checkNow(p) }, 'Check now'));
+
+  // A real conversation may open. Opening it is a step with weight: both leave Explore until it ends.
+  if (stage === 'chat-ready') return card('open',
+    h('h2', {}, 'You are both ready'),
+    h('p', { class: 'muted' }, basis(p, st)),
+    guide('Once it is open, you both step out of Explore and any other introductions wait, until this conversation ends.'),
+    h('button', { class: 'btn btn-primary', onclick: async (e) => {
+      if (!(await confirmSheet({ title: 'Open the conversation?', body: `While it is open, you and ${p.handle} are out of Explore, and your other introductions pause. Either of you can end it at any time. A wali cannot read it.`, yes: 'Open the conversation', no: 'Not yet' }))) return;
+      const b = e.target; b.disabled = true;
+      try { await Live.startChat(p); } catch (err) { b.disabled = false; return toast(err.message || 'That did not work. Try again.', 4500); }
+      haptic('success'); sfx.light(); go('#chat-' + id);
+    } }, 'Open the conversation'));
+
+  if (stage === 'chat-paused') return card('wait',
+    h('h2', {}, 'Paused for now'),
+    h('p', { class: 'muted' }, 'One of you is in another conversation. This introduction waits, exactly as it is, until that one ends.'),
+    guide('Giving one conversation your whole attention is a kindness to everyone involved.'),
+    h('button', { class: 'btn btn-quiet', onclick: () => checkNow(p) }, 'Check now'));
+
+  if (stage === 'live-chat') return card('open',
+    h('h2', {}, 'The conversation is open'),
+    h('p', { class: 'muted' }, `${basis(p, st)} You have marked ${P.liveTalkedCount(id)} of 7 lights as talked through.`),
+    h('div', { class: 'tg-dots' }, SECTIONS.map((s) => h('i', { class: P.liveTalked(id, s.id) ? 'on' : '', style: { '--c': PAL[lightById(s.id).color].c } }))),
+    h('button', { class: 'btn btn-primary', onclick: () => go('#chat-' + id) }, 'Open the conversation'));
 
   if (stage === 'chat') return card('open',
     h('h2', {}, 'The conversation is open'),
@@ -412,7 +437,8 @@ function stageCard(p, later) {
   return card('closed',
     h('h2', {}, 'This introduction has come to rest'),
     guide(GUIDE.ended),
-    h('p', { class: 'muted' }, st.peerWali === 'declined' ? 'Their wali did not approve. No reason is passed on, and nobody is rated.' : `${p.handle} has stepped back. No reason is passed on, and nobody is rated.`),
+    h('p', { class: 'muted' }, p.live && st.conv?.state === 'ended' ? 'The conversation has ended. No reason is passed on, and nobody is rated.'
+      : st.peerWali === 'declined' ? 'Their wali did not approve. No reason is passed on, and nobody is rated.' : `${p.handle} has stepped back. No reason is passed on, and nobody is rated.`),
     h('button', { class: 'btn btn-primary', onclick: () => { P.endIntroduction(id); back('#explore'); } }, 'Return to Explore'));
 }
 
@@ -558,16 +584,21 @@ export function Wali({ id }) {
 
 // ───────────── the conversation ─────────────
 function topicSheet(p, section, light, onPick, onChange) {
-  const id = p.id, st = P.path(id);
+  const id = p.id, st = P.path(id), live = !!p.live;
+  const talked = () => (live ? P.liveTalked(id, section.id) : !!P.path(id).talked[section.id]);
   const notes = ((S.notes[id] ||= {})[section.id] ||= { text: '' });
   const note = h('textarea', { rows: 2, placeholder: 'A private note to yourself' });
   note.value = notes.text || '';
   note.addEventListener('input', () => { notes.text = note.value; save(); });
   const tick = h('input', { type: 'checkbox', class: 'switch', 'aria-label': 'We have talked this through' });
-  tick.checked = !!st.talked[section.id];
+  tick.checked = talked();
   sheet((close) => {
-    tick.addEventListener('change', () => {
-      P.markTalked(id, section.id, tick.checked);
+    tick.addEventListener('change', async () => {
+      if (live) {
+        tick.disabled = true;
+        try { await Live.markTopic(p, section.id, tick.checked); } catch (e) { tick.checked = !tick.checked; toast(e.message || 'That did not work. Try again.', 4500); }
+        tick.disabled = false;
+      } else P.markTalked(id, section.id, tick.checked);
       tick.checked ? sfx.good() : sfx.soft();
       onChange();
       if (tick.checked) setTimeout(close, 450);
@@ -578,20 +609,22 @@ function topicSheet(p, section, light, onPick, onChange) {
         h('div', {}, h('em', {}, light.gloss), h('h3', {}, light.name, ' ', h('span', { class: 'ur', lang: 'ur' }, light.ur)))),
       guide(section.calm),
       h('h4', {}, 'You might ask'),
-      h('div', { class: 'ask-list' }, section.more.map(([q]) => h('button', { class: 'ask', onclick: () => { close(); onPick(q); } }, h('span', {}, q), h('span', { class: 'ask-go', html: icon('next', 16) })))),
+      h('div', { class: 'ask-list' }, section.more.map(([q]) => h('button', { class: 'ask', onclick: () => { close(); onPick(q, section.id); } }, h('span', {}, q), h('span', { class: 'ask-go', html: icon('next', 16) })))),
       h('details', { class: 'quiet-details' },
         h('summary', {}, 'What you both wrote under this light'),
         h('p', { class: 'small muted' }, section.q),
         h('div', { class: 'rv-pair' },
           h('div', { class: 'rv-ans mine' }, h('span', { class: 'rv-who', html: '<b>You</b>' }), h('p', {}, st.answers[section.id]?.text || '')),
-          h('div', { class: 'rv-ans theirs' }, h('span', { class: 'rv-who' }, h('b', {}, p.handle)), h('p', {}, p.answers[section.id])))),
+          h('div', { class: 'rv-ans theirs' }, h('span', { class: 'rv-who' }, h('b', {}, p.handle)), h('p', {}, live ? st.peerAnswers?.[section.id]?.text || '' : p.answers[section.id])))),
       note,
-      h('label', { class: 'row talk-row' }, h('span', { class: 'row-main' }, h('b', {}, 'We have talked this through'), h('small', {}, 'Prototype: counts for both of you')), tick));
+      h('label', { class: 'row talk-row' }, h('span', { class: 'row-main' }, h('b', {}, 'We have talked this through'),
+        h('small', {}, live ? (P.path(id).conv?.peerTopics || []).includes(section.id) ? `${p.handle} has marked it too` : `${p.handle} sees that you marked it` : 'Prototype: counts for both of you')), tick));
   });
 }
 
 export function Chat({ id }) {
   const p = personById(id);
+  if (p?.live) return LiveChat(p);
   if (!p || !P.chatOpen(id)) { go(p ? '#mutual-' + id : '#explore', true); return h('section', { class: 'screen' }); }
   P.openChat(id);
   let timer = null, shown = 0;
@@ -678,6 +711,160 @@ export function Chat({ id }) {
   paintPins();
   el.onShown = () => { paint(true); };
   el.onHide = () => clearTimeout(timer);
+  return el;
+}
+
+// ───────────── the conversation with a real person (0.8) ─────────────
+// Everything here is asked of the server (live.js -> supabase/04_conversation.sql): it opens the conversation, keeps
+// the messages from everyone but the two people, and ends it. The screen asks for new messages every five seconds
+// while it is open. Another person's words are shown as text only.
+const REPORT_REASONS = [
+  ['disrespect', 'Disrespectful or hurtful'],
+  ['pressure', 'Pressure, or rushing me'],
+  ['inappropriate', 'Inappropriate for this conversation'],
+  ['not_genuine', 'Not who they say they are'],
+  ['safety', 'I feel unsafe'],
+  ['other', 'Something else'],
+];
+function reportSheet(p, onBlocked) {
+  let choice = null;
+  const note = h('textarea', { rows: 3, maxlength: 1000, placeholder: 'What happened? (optional)', 'aria-label': 'What happened' });
+  const alsoBlock = h('input', { type: 'checkbox', class: 'switch', 'aria-label': 'Also block' });
+  sheet((close) => {
+    const send = h('button', { class: 'btn btn-primary', disabled: true, onclick: async () => {
+      send.disabled = true;
+      try {
+        await Live.report(p, choice, note.value.trim());
+        if (alsoBlock.checked) { await Live.block(p); onBlocked(); }
+      } catch (e) { send.disabled = false; return toast(e.message || 'That did not work. Try again.', 4500); }
+      close(); haptic('success');
+      toast(alsoBlock.checked ? 'Reported and blocked. Thank you for telling us.' : 'Reported. Thank you for telling us.', 3500);
+    } }, 'Send the report');
+    const opts = REPORT_REASONS.map(([k, label]) => h('label', { class: 'row' },
+      h('input', { type: 'radio', name: 'report-why', value: k, onchange: () => { choice = k; send.disabled = false; } }),
+      h('span', { class: 'row-main' }, h('b', {}, label))));
+    return h('div', { class: 'sheet-body' },
+      h('p', { class: 'muted small' }, `Only the people who run Sukoon read this. ${p.handle} is not told who reported them, or that anyone did.`),
+      h('div', { class: 'stack', role: 'radiogroup', 'aria-label': 'Reason' }, opts),
+      note,
+      h('label', { class: 'row talk-row' }, h('span', { class: 'row-main' }, h('b', {}, 'Also block them'), h('small', {}, 'The conversation ends now, and you will never be introduced again.')), alsoBlock),
+      send);
+  }, { title: `Report ${p.handle}` });
+}
+
+function LiveChat(p) {
+  const id = p.id;
+  const st0 = P.path(id);
+  if (!P.liveChatOpen(id) && !(st0.lchat || []).length) { go('#mutual-' + id, true); return h('section', { class: 'screen' }); }
+  let timer = null, dead = false, shown = 0, topic = null, sending = false;
+
+  const list = h('div', { class: 'ch-list', role: 'log', 'aria-live': 'polite', style: { '--tile': starTile('#ffffff', 0.85) } });
+  const input = h('textarea', { rows: 1, maxlength: 2000, placeholder: 'Write a message', 'aria-label': 'Message' });
+  const sendBtn = h('button', { class: 'ch-send', 'aria-label': 'Send', 'data-quiet': '', disabled: true, html: icon('send', 21) });
+  const pins = h('div', { class: 'ch-pins' });
+  const count = h('small', {});
+  const ended = h('div', { class: 'ch-done', hidden: true });
+  const compose = h('footer', { class: 'ch-compose' }, input, sendBtn);
+
+  const bubble = (m) => h('div', { class: 'ch-msg ' + (m.mine ? 'me' : 'them') },
+    m.topic && h('small', { class: 'ch-topic' }, lightById(m.topic)?.name || ''),
+    h('p', {}, m.text),
+    h('time', {}, new Date(m.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })));
+  const paintPins = () => {
+    const conv = P.path(id).conv || {};
+    pins.replaceChildren(...SECTIONS.map((s) => {
+      const light = lightById(s.id), mine = P.liveTalked(id, s.id), theirs = (conv.peerTopics || []).includes(s.id);
+      return h('button', { class: 'pin' + (mine ? ' on' : ''), style: palVars(light.color), 'aria-label': `${light.name}, ${light.gloss}${mine ? ', you marked it talked through' : ''}${theirs ? `, ${p.handle} marked it` : ''}`,
+        onclick: () => topicSheet(p, s, light, (q, sid) => { input.value = q; topic = sid; grow(); input.focus(); }, () => { paintPins(); }) },
+        h('span', { class: 'pin-dot', html: mine ? icon('check', 12) : '' }), h('b', {}, light.name));
+    }));
+    count.textContent = `${P.liveTalkedCount(id)} of 7 talked through`;
+  };
+  const paintState = () => {
+    const c = P.path(id).conv;
+    const open = c?.state === 'open';
+    compose.hidden = !open;
+    ended.hidden = open;
+    if (!open && !ended.childNodes.length) ended.append(
+      h('p', {}, c?.endReason === 'blocked' ? `You blocked ${p.handle}. The conversation has ended.` : 'This conversation has ended.'),
+      h('button', { class: 'btn btn-quiet', onclick: () => go('#explore', true) }, 'Return to Explore'));
+  };
+  const grow = () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 120) + 'px'; sendBtn.disabled = sending || !input.value.trim(); };
+  const toBottom = (smooth) => list.scrollTo({ top: list.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
+
+  function paint(first) {
+    const msgs = P.path(id).lchat || [];
+    for (const m of msgs.slice(shown)) {
+      const node = bubble(m);
+      if (!first) node.classList.add('new');
+      list.append(node);
+    }
+    shown = msgs.length;
+    paintPins(); paintState();
+    toBottom(!first);
+  }
+  async function poll() {
+    if (dead) return;
+    try {
+      const r = await Live.pullChat(p);
+      if (dead) return;
+      if (r.changed) { paint(false); if (r.fromThem) sfx.receive(); }
+    } catch { /* offline: try again next time */ }
+    if (!dead && P.liveChatOpen(id)) timer = setTimeout(poll, 5000);
+  }
+  async function send() {
+    const text = input.value.trim();
+    if (!text || sending) return;
+    sending = true; grow();
+    try { await Live.sendChat(p, text, topic); }
+    catch (e) { sending = false; grow(); return toast(e.message || 'Your message was not sent. Try again.', 4500); }
+    sending = false; topic = null;
+    sfx.send(); haptic();
+    input.value = ''; grow();
+    paint(false);
+  }
+  input.addEventListener('input', grow);
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(pointer: fine)').matches) { e.preventDefault(); send(); } });
+  sendBtn.onclick = send;
+
+  const afterEnd = () => { clearTimeout(timer); paint(false); };
+  const menu = () => sheet((close) => h('div', { class: 'sheet-body' },
+    h('p', { class: 'muted small' }, 'A wali cannot read this conversation. Only the two of you can.'),
+    h('div', { class: 'stack' },
+      h('button', { class: 'btn btn-quiet', onclick: async () => {
+        close();
+        if (!(await confirmSheet({ title: 'End this conversation?', body: `${p.handle} will be told, simply and kindly, that it has ended. No reason is passed on, and it does not reopen.`, yes: 'End the conversation', no: 'Stay' }))) return;
+        try { await Live.endChat(p); } catch (e) { return toast(e.message || 'That did not work. Try again.', 4500); }
+        sfx.gentle(); toast('The conversation has ended'); afterEnd();
+      } }, 'End the conversation'),
+      h('button', { class: 'btn btn-quiet', onclick: () => { close(); reportSheet(p, afterEnd); } }, `Report ${p.handle}`),
+      h('button', { class: 'btn btn-danger', onclick: async () => {
+        close();
+        if (!(await confirmSheet({ title: `Block ${p.handle}?`, body: 'The conversation ends now, and you will never be introduced again. They are told only that it has ended, not that you blocked them.', yes: 'Block', no: 'Cancel', danger: true }))) return;
+        try { await Live.block(p); } catch (e) { return toast(e.message || 'That did not work. Try again.', 4500); }
+        toast(`You blocked ${p.handle}`); afterEnd();
+      } }, `Block ${p.handle}`))), { title: 'This conversation' });
+
+  const intro = [
+    h('div', { class: 'ch-sys' }, basis(p, P.path(id))),
+    h('div', { class: 'ch-sys' }, 'A wali cannot read this. Either of you may end it at any time.'),
+    guide(GUIDE.chat, 'ch-guide'),
+  ];
+  list.append(...intro);
+
+  const el = h('section', { class: 'screen chat' },
+    h('header', { class: 'ch-top' },
+      h('button', { class: 'icon-btn', 'aria-label': 'Back', onclick: () => back('#mutual-' + id), html: icon('back') }),
+      h('span', { class: 'ch-av', html: rosette(p.handle) }),
+      h('span', { class: 'ch-who' }, h('b', {}, p.handle), h('small', {}, 'Real conversation')),
+      h('button', { class: 'icon-btn ch-share', 'aria-label': 'End, report or block', onclick: menu, html: icon('shield', 20) })),
+    h('div', { class: 'ch-pinbar' },
+      h('div', { class: 'ch-pinhead' }, h('em', {}, 'Seven lights to talk through'), count),
+      pins),
+    list, ended, compose);
+
+  el.onShown = () => { paint(true); timer = setTimeout(poll, 300); };
+  el.onHide = () => { dead = true; clearTimeout(timer); };
   return el;
 }
 

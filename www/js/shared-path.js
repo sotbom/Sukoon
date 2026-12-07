@@ -157,7 +157,7 @@ export function simulatePeerWali(id, response) {
 }
 
 // ── 4. conversation ──
-// (A real person's conversation is the next step of the build: no sample chat is ever opened with one.)
+// A real person's conversation (0.8) is on the server (live.js); no sample chat is ever opened with one.
 export const chatOpen = (id) => !isLive(id) && isMutual(id) && bothFurther(id) && mineReady(path(id)) && theirsReady(path(id));
 
 // The wali never reads the conversation. The person may send them a copy of it, whenever they choose.
@@ -219,6 +219,10 @@ export function markTalked(id, sectionId, done) {
   save();
   return true;
 }
+// A real conversation: is it open, and which topics have I marked as talked through (the server keeps both).
+export const liveChatOpen = (id) => isLive(id) && path(id).conv?.state === 'open';
+export const liveTalked = (id, sectionId) => (path(id).conv?.myTopics || []).includes(sectionId);
+export const liveTalkedCount = (id) => SECTIONS.filter((s) => liveTalked(id, s.id)).length;
 export const talkedCount = (id) => SECTIONS.filter((s) => path(id).talked[s.id]).length;
 export const allTalked = (id) => talkedCount(id) === SECTIONS.length;
 
@@ -258,7 +262,13 @@ export function stageOf(id) {
   if (st.peerWali === 'declined') return 'closed';
   if (st.peerWali === 'none' && !st.peerNoWaliSeen) return 'peer-nowali';
   if (!theirsReady(st)) return 'peer-wali';
-  if (isLive(id)) return 'chat-soon'; // the real conversation is the next step of the build
+  if (isLive(id)) { // the real conversation (0.8): the server says where it stands
+    const c = st.conv?.state;
+    if (c === 'open') return 'live-chat';
+    if (c === 'ready') return 'chat-ready';
+    if (c === 'paused') return 'chat-paused';
+    return 'chat-soon'; // the server has not agreed yet (or step 6 has not been run)
+  }
   if (!allTalked(id)) return 'chat';
   if (st.decision !== 'yes') return 'decision';
   if (st.peerDecision === null) return 'wait-decision';
@@ -270,7 +280,10 @@ export function stageLabel(id) {
   return {
     lights: n ? `${n} of 7 lights lit together` : 'Ready for the first light, together',
     'wait-lights': 'All seven written. Waiting for them to finish',
-    'chat-soon': 'Both agreed. The conversation opens in the next version',
+    'chat-soon': 'Both agreed. Waiting for the conversation to open',
+    'chat-ready': 'Both agreed. The conversation can open',
+    'chat-paused': 'Paused while one of you is in another conversation',
+    'live-chat': `Conversation open, ${liveTalkedCount(id)} of 7 talked through`,
     further: 'Seven lights lit. A question is waiting.',
     'wait-further': 'Waiting to hear from them',
     wali: 'Time to bring your wali in',

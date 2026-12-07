@@ -818,6 +818,7 @@ details.tg-row > :not(summary) { margin-top: 12px; }
 .ch-list { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; padding: 14px 14px 10px; scrollbar-width: none; }
 .ch-msg { max-width: 82%; padding: 10px 14px 7px; border-radius: 20px; box-shadow: 0 8px 14px -11px rgba(60, 50, 120, .6); font: 16px/1.45 var(--serif); }
 .ch-msg p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.ch-topic { display: block; margin-bottom: 2px; font: 600 11px var(--sans); letter-spacing: .02em; opacity: .7; }
 .ch-msg time { display: block; margin-top: 3px; font: 10.500px var(--sans); text-align: right; opacity: .6; }
 .ch-msg.me { align-self: flex-end; border-bottom-right-radius: 6px; background: var(--ink); color: #fff; }
 .ch-msg.them { align-self: flex-start; border-bottom-left-radius: 6px; background: #fff; }

@@ -1,4 +1,6 @@
-# Sukoon — marriage preparation and intentional matchmaking (prototype 0.7.0)
+# Sukoon — marriage preparation and intentional matchmaking (prototype 0.8.0)
+
+**New in 0.8:** the real conversation between two people, opened only when both said yes and each wali condition is met; exclusive mode while it is open; report and block. Run `supabase/04_conversation.sql` first. See [what is new in 0.8](docs/WHATS_NEW_0.8.md).
 
 **New in 0.7:** Explore and the seven lights between two real people: you choose to appear, see each other, show interest in secret until it is mutual, write the seven lights (each sealed before the other is shown), say whether to take it further, and bring wali or declared no-wali in. The real conversation is the next version. See [what is new in 0.7](docs/WHATS_NEW_0.7.md).
 

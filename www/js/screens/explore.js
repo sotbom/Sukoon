@@ -109,6 +109,7 @@ export function Explore() {
   const fresh = samples ? settleReplies() : 0;
   const peers = S.live.peers;
   const realMutual = live ? Object.values(peers).filter((p) => S.people[p.id] === 'mutual') : [];
+  const talking = live ? realMutual.find((p) => S.shared[p.id]?.conv?.state === 'open') : null; // exclusive mode (0.8)
   const realToday = live && S.live.visible ? S.live.listed.map((id) => peers[id]).filter((p) => p && !S.people[p.id]) : [];
   const realSent = live ? S.live.sent.map((id) => peers[id]).filter((p) => p && S.people[p.id] === 'sent') : [];
   const mutual = [...realMutual, ...(samples ? PEOPLE.filter((p) => S.people[p.id] === 'mutual') : [])];
@@ -138,7 +139,11 @@ export function Explore() {
         h('span', { class: 'invite-av', html: rosette(S.profile.handle) }),
         h('span', { class: 'invite-main' }, h('b', {}, taarufCount() ? 'Finish telling me about you' : 'Let them meet you, too'), h('small', {}, 'A few gentle questions write your card, and make these comparisons truer.')),
         h('span', { class: 'row-go', html: icon('next', 18) })),
-      live && !S.live.visible && h('div', { class: 'quiet-card live-off' },
+      talking && h('div', { class: 'quiet-card live-off' },
+        h('h2', {}, `In conversation with ${talking.handle}`),
+        h('p', {}, 'While it is open, Explore is paused for both of you, and other introductions wait. When it ends, you can appear here again if you choose.'),
+        h('button', { class: 'btn btn-primary', onclick: () => go('#chat-' + talking.id) }, 'Open the conversation')),
+      live && !S.live.visible && !talking && h('div', { class: 'quiet-card live-off' },
         h('h2', {}, 'Meet real people'),
         h('p', {}, 'You are not in Explore yet, so you cannot see anyone, and nobody can see you. Appearing is your choice, and you can step out again whenever you like.'),
         h('button', { class: 'btn btn-primary', onclick: () => visibleSheet(() => refresh()) }, 'Appear in Explore')),

@@ -10,7 +10,7 @@ localStorage.setItem('sukoon.state.v1', JSON.stringify({ onboarded: true, profil
 
 const { S } = await import('../www/js/store.js');
 const P = await import('../www/js/shared-path.js');
-const { peerFrom, idFor } = await import('../www/js/live.js');
+const { peerFrom, idFor, convFrom, messageFrom } = await import('../www/js/live.js');
 const { compare, personById, PEOPLE } = await import('../www/js/content/people.js');
 const { SECTIONS } = await import('../www/js/content/together.js');
 
@@ -134,7 +134,7 @@ test('nothing about a real person is simulated, and nothing is sealed or decided
   assert.equal(P.chooseFurther(ID), false);
   assert.equal(P.simulatePeerFurther(ID, true), false);
   assert.equal(P.path(ID).peerFurther, null, 'their answer is not made up');
-  assert.equal(P.chatOpen(ID), false, 'the conversation is not open for a real person yet');
+  assert.equal(P.chatOpen(ID), false, 'the sample conversation is never opened with a real person');
 });
 
 test('take it further, wali, and the honest end of this version', () => {
@@ -183,6 +183,44 @@ test('stage labels say honestly where a real path stands', () => {
   assert.match(P.stageLabel(ID), /Waiting for them to finish/);
   reset({ answers: all(), peerAnswers: all(), further: true, peerFurther: true, waliStatus: 'approved', peerWali: 'approved' });
   S.wali = { name: 'Abbu', relation: 'Father', contact: '0300' };
-  assert.match(P.stageLabel(ID), /opens in the next version/);
+  assert.match(P.stageLabel(ID), /Waiting for the conversation to open/);
   S.wali = null;
+});
+
+test('the real conversation (0.8): the server says where it stands, and the stage follows', () => {
+  reset({ answers: all(), peerAnswers: all(), further: true, peerFurther: true, waliStatus: 'approved', peerWali: 'approved' });
+  S.wali = { name: 'Abbu', relation: 'Father', contact: '0300' };
+  assert.equal(P.stageOf(ID), 'chat-soon', 'no word from the server yet (or step 6 not run): it waits');
+  P.mirror(ID, { conv: convFrom({ state: 'waiting' }) });
+  assert.equal(P.stageOf(ID), 'chat-soon');
+  P.mirror(ID, { conv: convFrom({ state: 'ready' }) });
+  assert.equal(P.stageOf(ID), 'chat-ready');
+  assert.match(P.stageLabel(ID), /can open/);
+  P.mirror(ID, { conv: convFrom({ state: 'paused' }) });
+  assert.equal(P.stageOf(ID), 'chat-paused');
+  P.mirror(ID, { conv: convFrom({ state: 'open', my_topics: ['niyyah', 'money', 'deen'], peer_topics: ['niyyah'] }) });
+  assert.equal(P.stageOf(ID), 'live-chat');
+  assert.equal(P.liveChatOpen(ID), true);
+  assert.equal(P.chatOpen(ID), false, 'the sample conversation is never used for a real person');
+  assert.deepEqual(P.path(ID).conv.myTopics, ['niyyah', 'deen'], 'an unknown topic from the server is dropped');
+  assert.equal(P.liveTalkedCount(ID), 2);
+  assert.match(P.stageLabel(ID), /Conversation open, 2 of 7/);
+  P.mirror(ID, { conv: convFrom({ state: 'ended' }), closed: true });
+  assert.equal(P.stageOf(ID), 'closed', 'an ended conversation has come to rest');
+  assert.equal(P.liveChatOpen(ID), false);
+  assert.equal(convFrom(null), null);
+  assert.equal(convFrom({ state: 'something new' }).state, 'waiting', 'an unknown state is treated as not open');
+  S.wali = null;
+});
+
+test('a message from the other person is text, cleaned and limited', () => {
+  const m = messageFrom({ id: '12', mine: false, body: '<img src=x onerror=alert(1)>\u0000 Hello\u2028there ' + 'x'.repeat(3000), topic: 'money', created_at: '2026-12-07T10:00:00Z' });
+  assert.equal(m.id, 12);
+  assert.equal(m.mine, false);
+  assert.ok(m.text.startsWith('<img src=x onerror=alert(1)> Hello'), 'kept as plain text (the screen never reads it as markup)');
+  assert.ok(!m.text.includes('\u0000') && !m.text.includes('\u2028'), 'control characters are removed');
+  assert.equal(m.text.length <= 2000, true);
+  assert.equal(m.topic, null, 'an unknown topic is dropped');
+  assert.equal(messageFrom({ id: 1, mine: 'yes', body: 'hi', topic: 'deen' }).mine, false, 'only a real true is "mine"');
+  assert.equal(messageFrom({ id: 1, mine: true, body: 'hi', topic: 'deen' }).topic, 'deen');
 });

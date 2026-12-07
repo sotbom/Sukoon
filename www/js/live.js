@@ -137,7 +137,8 @@ export function syncPath(id, { force = false } = {}) {
   running[id] = (async () => {
     try {
       const before = JSON.stringify(S.shared[id]);
-      const [lights, state, req] = await Promise.all([Srv.pathLights(p.pathId), Srv.pathState(p.pathId), Srv.myRequest(p.pathId).catch(() => null)]);
+      const [lights, state, req, conv] = await Promise.all([Srv.pathLights(p.pathId), Srv.pathState(p.pathId), Srv.myRequest(p.pathId).catch(() => null),
+        Srv.conversationState(p.pathId).catch(() => null)]); // no conversation yet (or step 6 not run): the path still works
       lastPath[id] = Date.now();
       const answers = {}, peerAnswers = {}, peerSealed = {};
       for (const row of lights) {
@@ -151,7 +152,9 @@ export function syncPath(id, { force = false } = {}) {
         further: state.my_further ?? null, peerFurther: state.peer_further ?? null,
         closed: state.status === 'closed', closedByMe: !!state.closed_by_me,
         peerWali: state.peer_wali ?? null,
+        conv: convFrom(conv),
       };
+      if (patch.conv?.state === 'open') S.live.visible = false; // exclusive mode: the server took us both out of Explore
       // my wali: the server's request is what they answered; "no wali" is my own declaration on this path
       const mine = P.path(id).waliStatus;
       if (state.my_waiver) patch.waliStatus = 'none';
@@ -177,6 +180,77 @@ export async function sayFurther(p) {
 export async function stepBack(p) {
   await Srv.endPath(p.pathId);
 }
+
+// ───────────── the conversation (0.8) ─────────────
+// The server decides when it opens, who may read it, and when it ends. Here its answers are copied into the path:
+// `conv` (where it stands) and `lchat` (the messages, kept on this phone, encrypted with everything else).
+const TOPIC_IDS = SECTIONS.map((s) => s.id);
+const topicList = (v) => (Array.isArray(v) ? v.filter((t) => TOPIC_IDS.includes(t)) : []);
+export function convFrom(c) {
+  if (!c || typeof c !== 'object' || typeof c.state !== 'string') return null;
+  return {
+    state: ['waiting', 'ready', 'paused', 'open', 'ended', 'closed'].includes(c.state) ? c.state : 'waiting',
+    lastId: Number(c.last_id) || 0, endedByMe: !!c.ended_by_me, endReason: typeof c.end_reason === 'string' ? c.end_reason : null,
+    myTopics: topicList(c.my_topics), peerTopics: topicList(c.peer_topics),
+  };
+}
+// One message from the server -> what the chat screen shows. Another person's words are text only.
+export const messageFrom = (m) => ({ id: Number(m.id) || 0, mine: m.mine === true, text: para(m.body, 2000), topic: TOPIC_IDS.includes(m.topic) ? m.topic : null, at: Date.parse(m.created_at) || Date.now() });
+
+const pulling = {};
+// Bring the conversation up to date: where it stands, and any messages newer than the last one on this phone.
+// Resolves { changed, fromThem } (fromThem = how many new messages the other person wrote).
+export function pullChat(p) {
+  if (!active() || !p?.pathId) return Promise.resolve({ changed: false, fromThem: 0 });
+  if (pulling[p.id]) return pulling[p.id];
+  pulling[p.id] = (async () => {
+    try {
+      const st = P.path(p.id), after = st.lastMsgId || 0;
+      const [conv, rows] = await Promise.all([Srv.conversationState(p.pathId), Srv.messagesSince(p.pathId, after)]);
+      const fresh = rows.map(messageFrom).filter((m) => m.id > after && m.text);
+      const c = convFrom(conv);
+      const patch = { conv: c };
+      if (fresh.length) { patch.lchat = [...(st.lchat || []), ...fresh].slice(-2000); patch.lastMsgId = fresh[fresh.length - 1].id; }
+      if (c && (c.state === 'ended' || c.state === 'closed')) { patch.closed = true; patch.closedByMe = c.endedByMe; }
+      const before = JSON.stringify([st.conv, st.lastMsgId]);
+      P.mirror(p.id, patch);
+      if (c?.state === 'open') S.live.visible = false;
+      if (c?.state === 'ended' && c.endedByMe) S.people[p.id] = 'ended';
+      save();
+      return { changed: !!fresh.length || JSON.stringify([patch.conv, patch.lastMsgId ?? st.lastMsgId]) !== before, fromThem: fresh.filter((m) => !m.mine).length };
+    } finally { delete pulling[p.id]; }
+  })();
+  return pulling[p.id];
+}
+// Open it, for both. From here both are out of Explore and other introductions pause, until it ends.
+export async function startChat(p) {
+  const c = convFrom(await Srv.startConversation(p.pathId));
+  P.mirror(p.id, { conv: c });
+  S.live.visible = false; S.live.listed = []; S.live.sent = [];
+  save();
+  return c;
+}
+export async function sendChat(p, text, topic) {
+  await Srv.sendMessage(p.pathId, text, topic);
+  return pullChat(p);
+}
+export async function markTopic(p, topic, done) {
+  const c = convFrom(await Srv.markTopic(p.pathId, topic, done));
+  if (c) P.mirror(p.id, { conv: c });
+  return c;
+}
+// Ending, or blocking, closes the path too. The other person is told only that it has ended.
+export async function endChat(p) {
+  await Srv.endConversation(p.pathId);
+  await pullChat(p).catch(() => {});
+  S.people[p.id] = 'ended'; save();
+}
+export async function block(p) {
+  await Srv.blockPerson(p.pathId);
+  await pullChat(p).catch(() => {});
+  S.people[p.id] = 'ended'; save();
+}
+export const report = (p, category, note) => Srv.reportPerson(p.pathId, category, note);
 
 // ───────────── a wali, or none ─────────────
 // "Ask again" after a no: withdraw the old request so the wali is asked afresh.
