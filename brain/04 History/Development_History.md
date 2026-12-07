@@ -22,6 +22,7 @@ Times are the owner's timezone (Asia/Karachi) where known. Source: project notes
 | **0.6** | 15 Nov | Real wali invitation code, accept/approve/decline on a second phone; `02_wali_requests.sql`; "Automatic sample responses" switch (off); fix for the missing invitation code | 19 local database checks | zip, APK |
 | **0.7.0** | 16 Nov | **Explore and the seven lights between two real people**; `03_paths.sql`; polling; security hardening of another person's text; real-wali requests by path; no-wali declaration on the server; honest end state "You are both ready" | 41 unit tests; 109 database checks; three-session browser walk (woman, man, her wali) vs real SQL; smoke + path browser tests | zip, APK (repacked), hosted preview, updated project notes |
 | **0.7.0 (repo)** | 7 Dec | No app change. Project put under git; vault moved into `brain/`; `CLAUDE.md`, `/update-brain` command and `tools/apk/repack.py` added; V1.0 scope decided (D-46 to D-49) | 41 unit tests and 109 database checks re-run in Claude's workspace: all passed. Browser tests not run | private GitHub repository |
+| **0.7.0 (server check)** | 7 Dec | No code change. Owner confirmed scripts 02 and 03 on the real Supabase and Explore between two people on a device | Read-only SQL check on the real server: 6 of 6 true (owner report) | – |
 
 ## What each owner message led to
 
