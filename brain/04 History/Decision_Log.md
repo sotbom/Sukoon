@@ -1,0 +1,80 @@
+---
+title: Decision Log
+type: history
+baseline: v0.7.0
+updated: 2026-12-07
+---
+
+# Decision Log
+
+Format: **ID · date · decided by · decision · reason · status**. "Owner" = the product owner. "Claude" = a decision made by the building assistant that the owner has not explicitly confirmed (flagged so the owner can overturn it). Newest decisions go at the bottom of each section.
+
+## A. Decided by the owner (binding)
+
+| ID | Date | Decision | Reason / context |
+|---|---|---|---|
+| D-10 | 13-14 Nov | The app is **learning first**; matching explored with sample people first; security hardening "later" | Owner's request; Claude added "later must mean before the first real stranger's profile" |
+| D-11 | 14 Nov | Sliders are **graded in seven positions**, never binary; the weekend slider blends sound and picture | Owner's idea |
+| D-12 | 14 Nov | Name autonomy: a person picks a two-part pseudonym; minimal personal information | Owner |
+| D-13 | 15 Nov | **A wali cannot read the conversation**; the seeker may send a transcript on their own will | Privacy of the two adults |
+| D-14 | 15 Nov | **Wali is mandatory**, except through a declared reason + testimony (three pledges) when a wali is impossible or too risky | Prevents raising hope and withdrawing at the last stage while not trapping people in unsafe families |
+| D-15 | 15 Nov | The other side (and their wali) is told **that** someone proceeds without a wali, never why | Transparency without exposure |
+| D-16 | 15 Nov | The no-wali **reason is readable only by admin and its author** | |
+| D-17 | 15 Nov | **Supabase for the pilot; the owner's PC for development only** | Cost and simplicity |
+| D-18 | 15 Nov | **Collect as little personal data as possible** | Principle |
+| D-19 | 15 Nov | Login = **random ID + password**; the password also encrypts the on-device data; forgotten password = that data is lost | No email/phone |
+| D-20 | 15 Nov | **CNIC verification skipped for now**; owner will share more later | Feature status: **Blocked**. Blocker: owner direction on CNIC verification (see D-42). |
+| D-21 | 15 Nov | **Reduce/optional simulated responses** so real features can be tested | Fix for testing |
+| D-22 | 15 Nov | Guidance must be **step by step**, plain words; owner is new to servers | |
+| D-23 | 16 Nov | Next step is **Explore and the seven lights between two real people** | Became v0.7 |
+| D-24 | 18 Nov | The live folder `D:\SukoonApp\sukoon-prototype` **is identical** to the v0.7.0 zip | Confirms the baseline |
+| D-25 | 18 Nov | **Android `.apk` only until v1.0.0.** GitHub Actions is **not used** until v1.0.0; an iOS pipeline is for after v1.0. (GitHub v0.3.0 build worked; since 0.4 Claude delivers repackaged debug APKs) | Owner's focus |
+| D-26 | 18 Nov | **v1.0 = the build ready for a closed pilot** of invited people in one city/community, with the launch gate satisfied for that size. Not a public launch | Owner confirmed |
+| D-27 | 18 Nov | A person acting as their **own wali via a second account** is **acceptable in the pilot but not preferred**; to be solved later | Owner |
+| D-28 | 18 Nov | After a path is closed, the two people **never see each other in Explore again** (current rule confirmed) | Owner |
+| D-29 | 18 Nov | **Exclusive mode:** once the conversation has started (after the walis are involved), **neither person appears in Explore and neither can reach anyone else**; they are marked busy. Details (other open paths, busy marker, lapse, re-appearing) pending, see Next_Steps follow-ups | Owner; goes beyond blueprint §8.2, which also asks for mutual choice, no veto on leaving, and no indefinite holding |
+| D-29b | 18 Nov | Until v1.0, tests use **friends role-playing**; real volunteer women are approached **after** v1.0 | Owner cannot recruit real women now |
+| D-46 | 7 Dec | **V1.0 scope = v0.8 (safety) plus v0.9 (the conversation).** Real photos, Urdu, outside reviews (scholar, counsellor, lawyer, security) and the identity route move to 1.x releases. Owner choice on a decision card | Get a safe, usable V1.0 sooner; the reviews depend on other people |
+| D-47 | 7 Dec | **The project moves to a private GitHub repository**, with the vault inside it as `brain/` (one master copy, versioned with the code). Pattern taken from the owner's Family-Safe-Cutter project. Owner: "proceed" | The vault had three copies that drifted apart (Obsidian copy older than the baseline) |
+| D-48 | 7 Dec | **Work continues in Claude Code Projects** (beta), one branch and one pull request per task; the owner tests and merges | Owner is learning development and wants to explore the feature; the repo keeps everything if the tool changes |
+| D-49 | 7 Dec | **`repack.py` is part of the project** (`tools/apk/`). Answers open owner decision 10 in [[Next_Steps]] (option B) | It existed only in the handoff package |
+| D-42 | 19 Nov | **Feature status labels:** Planned, In Progress, Partially Implemented, Implemented, Tested, Verified, Blocked. The old label "Deferred" is replaced by **Blocked**, with the blocker named. Owner answer: "Yes use Blocked instead of Deferred" | The owner's Technical Writing Standard has no "Deferred". See [[Glossary]] section 1 |
+| D-43 | 19 Nov | The owner's **Technical Writing Standard** becomes part of the vault: [[Technical_Writing_Standard]]. Owner answer: "Yes" | The same writing rules for every document and every session |
+| D-44 | 19 Nov | The owner approved the review report [[Documentation_Review_Report_2026-11-18]] as follows: groups A, B, C, D and F applied; from group E only L-03 and L-09; group G not applied. **This is Claude's reading of an answer that listed the groups without edits. The owner should confirm.** Text marked [you decide] in [[Client_Requirements]] and [[Release_Checklist]] needs an answer | Owner message, 19 Nov |
+
+## B. Decisions taken by Claude (not yet explicitly confirmed by the owner)
+
+| ID | Date | Decision | Reason | Status |
+|---|---|---|---|---|
+| D-01 | 13 Nov | "Chakras" became **seven lights** with Urdu names (Niyyah, Aaina, Guftagu, Sulh, Ghar, Deen, Ufuq) and lantern imagery | Audience is practising Muslims; avoid religious distrust. One file to change | Owner has used the vocabulary without objection. Unknown: the owner has not confirmed it |
+| D-02 | 13 Nov | No server until real profiles; one `www/` codebase for Android and web | Cost and risk | Superseded by D-17 for the pilot |
+| D-03 | 13 Nov | Plain web code with Capacitor; no framework, no build step | Owner not a developer; Claude can edit directly | Active |
+| D-04 | 13 Nov | **No scores/percentages**; comparisons as sentences; no streaks/hearts | Blueprint | Active (blueprint MUST) |
+| D-05 | 14 Nov | Wali approval mandatory in the **path** (then refined by D-14) | Owner's later rule | Superseded |
+| D-06 | 14 Nov | For a man, "wali" is worded as "the elder who will speak for your family" | Cultural fit | Unknown: the owner has not confirmed it |
+| D-07 | 15 Nov | Sign-in ID is paired with a **placeholder email address** that cannot receive mail; Confirm email off | Supabase needs an email-shaped value; keeps the owner's "no email" rule | Active, confirmed working |
+| D-08 | 15 Nov | **Rules between people live in database functions** (security definer), with Row Level Security; the app never decides a rule | A modified app cannot break the rules | Active |
+| D-09 | 15 Nov | Wali never sees cards or messages; only chosen names | Consistent with D-13 | Active |
+| D-30 | 16 Nov | **Interest is secret; withdrawing still counts** toward the 5-per-24-hours limit | Stop "press and retract" to probe people | Active |
+| D-31 | 16 Nov | **Lights are written in order, once, never edited**; the other's answer returns only when both sealed | Blueprint "simultaneous reveal" without trust in the app | Active |
+| D-32 | 16 Nov | "Take it further?" private until both say yes; a "no" closes for both with no reason | Blueprint exits-are-successes | Active |
+| D-33 | 16 Nov | A **closed pair never reappears** in Explore | Simplicity; avoids stalking by re-showing | **Confirmed by owner 18 Nov (D-28)** |
+| D-34 | 16 Nov | Appearing in Explore needs **three ticks** (18+/free to marry; real people; card kept on the server, can withdraw); **nothing visible by default** | Consent, honesty | Active |
+| D-35 | 16 Nov | **Sample people hidden for accounts** unless switched on | So real testing is not mixed with fiction | Active |
+| D-36 | 16 Nov | **Polling, not push**, in v0.7 | Simplicity; free plan | Revisit in v0.9 |
+| D-37 | 16 Nov | Another person's text is **cleaned and shown only as text**; database rejects markup characters in names | Security | Active |
+| D-38 | 16 Nov | The real conversation and the final question are **not built in v0.7**; the path ends with "You are both ready" | Keep each step small and testable | Active |
+| D-39 | 16 Nov | The card includes **raw choices (`prefs`)** for items the person switched on, so comparisons work between real people | Needed for plain-language comparison | Active |
+| D-40 | 16 Nov | Shared answers are stored **readable on the server for the pilot**, and the app says so | End-to-end encryption is expert work and later | Unknown: the owner has not accepted it (see [[Next_Steps]], remaining question 4) |
+| D-45 | 19 Nov | **"Go" has a form:** the owner writes "go" and the date in this log before any real tester is admitted. **Proposed by Claude (review item I-05).** | A defined form | Owner to confirm |
+| D-41 | 18 Nov | **Vault structure** and this audit made from Claude's copy of v0.7.0 because computer access needs a paid plan | | Baseline confirmed identical to the live folder (D-24) |
+
+## C. Open decisions (no decision yet)
+
+From the blueprint §19 and this audit:
+
+1. Final brand/name. 2. Gender/religious matching policy (scholarly and legal input). 3. Supporter role rules per pathway (fiqh). 4. NADRA onboarding: eligibility, provider, cost, tokens. 5. Conversation encryption and multi-device key recovery. 6. Photo-sharing consent sequence and culturally appropriate exceptions. 7. Exclusivity rules (reminders, lapse). 8. Handling of sensitive disclosures (health, finance, divorce). 9. Retention and deletion by jurisdiction. 10. Third-party processors (verification, AI) and cross-border transfer. 11. Revenue and ownership structure. 12. Safety staffing and law-enforcement request policy. 13. How the own-wali loophole is finally solved (D-27: accepted for now). 14. Details of exclusive mode (D-29): other open paths, busy marker, lapse, re-appearing.
+
+## D. How to add a decision
+
+Add a row with the next free ID, the date, who decided, and the reason in one sentence. If it replaces an older one, mark the old one "Superseded by D-xx". Never delete rows.

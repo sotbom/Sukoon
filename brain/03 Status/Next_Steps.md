@@ -1,0 +1,100 @@
+---
+title: Next Steps and Roadmap to v1.0
+type: status
+baseline: v0.7.0
+updated: 2026-12-07
+---
+
+# Next Steps
+
+## 0. Do first (before more building)
+
+| # | Action | Who | Why |
+|---|---|---|---|
+| 0.1 | ~~Compare the live folder with the zip~~ **Done 18 Nov. Owner report: identical. Claude did not check.** | – | Baseline confirmed |
+| 0.2 | In Supabase, open the SQL Editor. Run `02_wali_requests.sql` (if not yet run), then `03_paths.sql`. Expected result after 02: "Sukoon step 4 is in place: wali requests are ready." Expected result after 03: "Sukoon step 5 is in place: Explore, interest, the seven lights and “take it further” are ready." If a result says `relation public.wali_requests does not exist`, run 02 first. If any other error appears, stop and send the exact text to Claude. | Owner | Unlocks real testing |
+| 0.3 | Two-phone test: follow the procedure in [[Release_Checklist]], section D. | Owner with two helpers (a woman, a man and a wali phone) | Proves v0.7 on the real server. Report the exact words of any error. |
+| 0.4 | Install the 0.7.0 APK on the test phones. Expected result: the app opens with the welcome screen. Me shows "Sukoon prototype 0.7.0. Working title." | Owner | The APK has never been installed on a device. |
+| 0.5 | ~~Put the Supabase scripts under a table of script, step and version~~ **Done 19 Nov.** The table is in [[START_HERE]], [[Database_Documentation]] and [[Glossary]] section 4. | Claude | Avoid order mistakes |
+
+## Roadmap to v1.0
+
+**Definition of v1.0 (confirmed by owner, 18 Nov):** *the build that is ready for a closed pilot of invited people in one city or community, with every item of the blueprint's launch gate satisfied for that size*. It is **not** a public launch. Until v1.0, testing is done with the owner's friends role-playing; real volunteer women are approached **after** v1.0.
+
+### v0.8: "Safe enough for family testers" (about one build)
+1. Self-service **delete my account**; **sign out**; hide card when erasing; fix the forgotten-password orphan (B-02, B-03). **[you decide]** Suggested expected result for delete: after the person confirms, the system deletes the row in `auth.users`, the dependent rows go by cascade (see [[Database_Documentation]] section 2), and the person cannot sign in again.
+2. **Report and block**; simple **admin view** (reports, no-wali reasons, ban) (B-01, B-13).
+3. **Unique names** (B-05); **schema version table** (B-22).
+4. Full **consent and 18+ screen**, short privacy statement in plain language (B-06).
+5. **Invite codes for the pilot** (admit only invited people) (B-06, B-07).
+6. Decide and apply the **wali-policy** (B-04) and store pledge acknowledgement (B-12).
+7. Fix stale texts (B-30, B-31); put tests for scripts 01/02 into `supabase/tests`; run all tests on the real Supabase by hand.
+8. Add `discover()` rotation/pagination (B-20).
+
+### v0.9: "The conversation" (the largest build)
+1. Real two-person **conversation** with the seven pinned topics, enforced by the database: only after both "yes" **and** both wali conditions; either wali withdrawing closes it.
+2. **Notifications/live updates** (Realtime or push) (B-21).
+3. **Transcript sharing** with informed consent of both; wali sees nothing else.
+4. **Final question** and "both walis informed" for real people.
+5. **Exclusive mode** (owner requirement, 18 Nov, D-29): when the real conversation starts (after both wali conditions are met), both people leave Explore, cannot reach anyone else, and are marked busy. Enforced in the database. Details pending: other open paths, busy marker, lapse, re-appearing (follow-up questions below).
+6. Decide **encryption for the conversation** (E2EE now or later; blueprint Phase 3) and **retention** (default: purge closed-path answers after 30 days).
+
+**Scope change, 7 Dec (D-46):** V1.0 = v0.8 plus v0.9. The v0.10 and v0.11 items below move to 1.x releases after V1.0.
+
+### v0.10: "Faces and language" (now 1.x)
+1. **Real photos with mutual consent**, per blueprint §8.3 (access expiry, reporting).
+2. **Urdu** for the whole UI (the content is two data files plus screens).
+3. Replace demo portraits and the placeholder name if a final brand is chosen.
+4. Accessibility pass (screen reader, contrast).
+
+### v0.11: "Trust" (now 1.x)
+1. **Content review** by a scholar and a marriage counsellor; **fiqh review** of the no-wali route.
+2. **Identity route** (CNIC/NADRA or alternative), once the owner shares direction and the research in [[Learning_and_Research]] is done.
+3. **Independent security review** (accounts, privacy permissions, device vault, conversation).
+4. **Lawyer**: privacy policy, terms, retention, Pakistani law.
+5. **Moderation plan** with named people.
+6. Private release signing key; Play closed testing (adult-only listing).
+
+### v1.0: "Closed pilot launch"
+All blueprint launch-gate items true for the pilot size; owner's go decision; Release checklist passed ([[Release_Checklist]]).
+
+## Owner answers (18 Nov 2026)
+
+| # | Question | Owner's answer |
+|---|---|---|
+| 1 | Upgrade for computer access? Live folder identical to the zip? | Will upgrade to Pro soon. **Live folder identical to v0.7.0; nothing changed** |
+| 2 | Has the GitHub APK pipeline run? | A GitHub repo exists; **v0.3.0 was built with it and worked**. Since 0.4 Claude's repacked debug APKs are used; **no GitHub Actions until v1.0.0**; **APK only until v1.0.0**; an iOS pipeline is for later |
+| 3 | v1.0 = closed pilot, invited people, one city? | **Yes** |
+| 4 | Own-wali loophole acceptable in the pilot? | **Acceptable but not preferred; to be solved later** |
+| 5 | After a path is closed, can the two people appear to each other again? | **No, never see each other in Explore again** (current behaviour stays) |
+| 6 | Exclusive step? | **Yes**, and stronger than proposed: once the conversation has started (after the walis are involved), neither person appears in Explore nor can reach anyone else; they are marked busy |
+| 7 (admin) | Who is the admin? | **Not answered.** Default stands: only the owner, via the Supabase dashboard |
+| 8 | Two women to test first? | Cannot get real women now; **friends will make accounts and pretend** until v1.0; real women volunteer **after** v1.0 |
+
+## Follow-up questions raised by these answers (none block v0.8)
+
+1. **Exclusive mode, other open paths:** when two people start their conversation, what happens to their other open paths (interests sent, paths in the seven lights)? Options: (a) close them politely, (b) put them on hold and restore them if the conversation ends, (c) leave them but block any new step. *(Suggested: (b) hold, so that no one is left without an answer because of another person's choice. The blueprint also warns not to leave anyone hanging.)*
+2. **"Busy" marker:** is it only hidden from Explore, or shown to others as "busy"? *(Suggested: hidden only. Showing "busy" tells others that someone exists and is taken, which leaks information.)*
+3. **Releasing exclusivity:** either person can end it at any time (blueprint: no veto). If one person goes silent, should it **lapse automatically after N days**, so that no one is kept in exclusive mode against their wish? *(Suggested: a gentle reminder at 14 days and release at 30 days unless both confirm.)*
+4. **After exclusivity ends**, are both people visible again automatically, or must each switch "Visible" on again? *(Suggested: not visible until each switches it on; blueprint §8.2.)*
+5. **Admin:** confirm "only the owner, through the Supabase dashboard, for now". The owner did not answer on 18 Nov. **The default stands.**
+6. Because testers will be **friends pretending**, do they need to know that the owner may read the pilot data? *(Suggested: yes, tell them. The app already says that the server holds shared answers.)*
+
+## Remaining open questions from the earlier list
+
+Answer one by one. Each line gives the suggested default, where one was suggested. The word "default" means: Claude will build it this way unless the owner says otherwise.
+
+1. **Unique names.** Should two people be unable to choose the same name? Default: yes.
+2. **Forgotten-password recovery code.** Should the app give each person a recovery code at sign-up? Default: yes.
+3. **Retention.** How long does the server keep data? Default: purge the answers of a closed path after 30 days. Delete an account at once when the person asks.
+4. **Server can read cards and shared answers in the pilot.** Does the owner accept this for the pilot? Default: yes. (Source: [[Database_Documentation]] section 7.)
+5. **Scholar and counsellor reviewers.** Who reviews the lessons, and when? No default.
+6. **CNIC direction.** What does the owner want for identity verification? No default. This is the blocker of the Blocked row in [[Feature_Tracker]].
+7. **Final name.** "Sukoon" is a working title. No default.
+8. **Urdu.** Which screens first, and when? No default (planned for v0.10).
+9. **Budget.** What monthly cost can the pilot carry? No default. Claude's figure for a paid Supabase plan (about US$25 a month) is an **Assumption** from third-party pages on 13 Nov. Read the official pricing page before you decide.
+
+## Open owner decisions added on 19 Nov
+
+10. ~~**Who builds the APK?**~~ **Decided 7 Dec: option B, the script is in `tools/apk/` (D-49).** `repack.py` is not in the project folder. It exists only in Claude's workspace. Option A: the owner asks Claude each time. Option B: add the script to the project. See [[Release_Checklist]] A4.
+11. **Review rule.** [[Technical_Writing_Standard]] now says Claude asks for approval before substantial documentation changes. Confirm this rule.

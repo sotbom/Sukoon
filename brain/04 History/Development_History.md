@@ -1,0 +1,55 @@
+---
+title: Development History
+type: history
+baseline: v0.7.0
+updated: 2026-12-07
+---
+
+# Development History
+
+Times are the owner's timezone (Asia/Karachi) where known. Source: project notes, `docs/WHATS_NEW_*.md`, `docs/VALIDATION_*.md`, and the chat record. Every entry comes from those sources (Source: project notes and chat record) unless marked Assumption or Unknown.
+
+## Timeline
+
+| Version | Date (2026) | What was added | Tests recorded | Delivered |
+|---|---|---|---|---|
+| Blueprint v0.3 + Question Audit | 12-13 Nov | Founder's specification and review of the 49-question Google Form (inputs, not code) | – | uploaded by owner |
+| **0.1** | 13 Nov | First prototype: seven lights, 21 lessons, flashcards + Review, journal, Explore with 12 sample people (3 a day), mutual interest, simultaneous answer reveal, guided chapters; Capacitor Android pipeline on GitHub Actions; web deploy workflow; launch plan | web app run end to end in headless Chrome | zip + hosted preview |
+| **0.2** (made outside this project) | by 14 Nov | Two-part pseudonym names, introduction & requirements editor, prospect preview, mutual photo reveal with demo portraits | `tests/browser-smoke.mjs` | uploaded by owner as `sukoon-prototypev1.2.zip` |
+| **0.3 / 0.3.1** | 14 Nov | Taaruf profile conversation (14 questions); sample-people path (seven lights → take it further → wali → chat screen with seven pins → final question → families); guide, mist, synthesised sounds; 0.3.1: graded sliders and the weekend scene/ambience | 20 → 24 unit tests; browser path test; sound measured | zip, APK (repacked) |
+| **0.4** | 15 Nov | Role choice (match/wali); ID + password with on-device AES-256-GCM vault and lock screen; "I cannot involve a wali" route (reason + three pledges + notice to the other side); "send a copy to my wali" | 29 unit tests | zip, APK |
+| **0.5** | 15 Nov | **First real server connection** (Supabase): sign-up creates an account; sign in on another phone; profile row; database script `01_foundation.sql` | tested with imitated server replies | zip, APK. **Owner confirmed** account creation, profile row, sign-in, role switching |
+| **0.6** | 15 Nov | Real wali invitation code, accept/approve/decline on a second phone; `02_wali_requests.sql`; "Automatic sample responses" switch (off); fix for the missing invitation code | 19 local database checks | zip, APK |
+| **0.7.0** | 16 Nov | **Explore and the seven lights between two real people**; `03_paths.sql`; polling; security hardening of another person's text; real-wali requests by path; no-wali declaration on the server; honest end state "You are both ready" | 41 unit tests; 109 database checks; three-session browser walk (woman, man, her wali) vs real SQL; smoke + path browser tests | zip, APK (repacked), hosted preview, updated project notes |
+| **0.7.0 (repo)** | 7 Dec | No app change. Project put under git; vault moved into `brain/`; `CLAUDE.md`, `/update-brain` command and `tools/apk/repack.py` added; V1.0 scope decided (D-46 to D-49) | 41 unit tests and 109 database checks re-run in Claude's workspace: all passed. Browser tests not run | private GitHub repository |
+
+## What each owner message led to
+
+- 13 Nov "APK or pipeline, flashcards, Mimo-style, chakras, security later, launch pipeline, server and cost" → 0.1 and the launch plan.
+- 14 Nov zip + name autonomy + taaruf + wali + chat + final question + craft → 0.3.
+- 14 Nov weekend slider idea → 0.3.1.
+- 15 Nov "rows instead of columns… way forward… login… do I need a server" → pipeline answer; then decisions D-13 to D-19.
+- 15 Nov "skip CNIC; tell me Supabase configuration" → server setup steps; owner supplied project address and public key; steps 1-3 confirmed.
+- 15 Nov "invite code doesn't show; lessen simulated responses" → 0.6.
+- 16 Nov (three times) "make explore and the seven lights work between two real people" → 0.7.0.
+- 18 Nov "establish ProjectBrain; baseline audit" → this vault.
+- 7 Dec "analyze, then take the project to GitHub on V1.0; work like Family-Safe-Cutter" → GitHub repository, `brain/` in the repo, D-46 to D-49.
+
+## Bugs found and fixed along the way (selected)
+
+- 0.6 invitation code missing; "Ask again" bounced back to declined.
+- 0.7 (by tests) `closed_by_me` empty on open paths; withdraw freed the daily limit; markup risk in another person's name/card; a syntax error from invisible line-separator characters in a regex; several test-side selector issues.
+
+## State of the work at the end of 0.7 (18 Nov)
+
+- Everything above is built and Tested locally (Source: automated test).
+- Unknown: the owner has not yet run scripts 02 and 03 on the real Supabase, nor installed the 0.7.0 APK (owner report, 18 Nov).
+- Project notes live in two places: the Claude Project (`claude/server-setup-log.md`, `claude/decisions-and-field-test-pipeline.md`, `claude/prototype-0.1…`, `claude/prototype-0.3…`) and `docs/WHATS_NEW_*.md`. They are consistent with this vault as of 16 Nov; this vault is meant to replace them as the main record.
+
+## Session log (add new rows at the bottom)
+
+| Date | Session | What was done | Next |
+|---|---|---|---|
+| 18 Nov 2026 | ProjectBrain baseline | Audited v0.7.0 source (Claude's copy), wrote the 15 vault documents; computer link unavailable (free plan) | Owner: answer questions in [[Next_Steps]]; run SQL steps and the two-phone test |
+| 18 Nov 2026 | Owner answers | Live folder confirmed identical to v0.7.0; v1.0 defined; APK-only and no GitHub Actions until v1.0; own-wali acceptable for now; closed pairs never reappear; exclusive mode required (D-29); friends will role-play testers | Run SQL 02/03 and the two-phone test; answer exclusive-mode follow-ups; then build v0.8 |
+| 19 Nov 2026 | Documentation review applied | The owner approved the Technical Writing Standard review ([[Documentation_Review_Report_2026-11-18]]). Claude applied groups A, B, C, D and F and items L-03 and L-09. New files: [[Technical_Writing_Standard]], [[Glossary]]. New status labels (Planned … Blocked) in [[Feature_Tracker]]. New procedures in [[Release_Checklist]] (sections C2 and D). Decisions D-42 to D-45 | Owner: confirm the reading of the approval (D-44) and answer the [you decide] items; then run SQL 02 and 03 and the two-phone test |

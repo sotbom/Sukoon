@@ -1,0 +1,72 @@
+# CLAUDE.md — Sukoon
+
+Claude Code reads this file at the start of every session. Keep it short.
+The full project knowledge is in the Obsidian vault `brain/` (the "Project Brain").
+
+## 1. What this project is
+
+- Sukoon (working title): a learning-first marriage preparation and intentional matchmaking app
+  for Muslim adults in Pakistan. Seven "lights" of lessons, then a slow, mutual way to meet real people,
+  with a wali (family guardian) in the process.
+- Stack: **plain HTML, CSS and JavaScript** in `www/` (ES modules, **no build step**, no framework).
+- Android: the same `www/` wrapped by **Capacitor 8** (`capacitor.config.json`, app id `app.sukoon.prototype`).
+- Server: **Supabase** (Postgres, sign-in, row-level security). All rules between two people are SQL functions
+  in `supabase/01_foundation.sql`, `02_wali_requests.sql`, `03_paths.sql` (run by hand, in that order).
+- Version: `"version"` in `package.json`, and the version text shown on the Me screen.
+
+## 2. Commands
+
+- Run in a browser: `npm run serve`, then open http://localhost:8080
+- Unit tests (no browser, no database): `npm test` (Node 22+, `node --test`)
+- Database tests: `npm run test:sql` (needs a local PostgreSQL 16 on port 55432, socket in `/tmp`; see `supabase/tests/harness.sh`)
+- Browser tests: `npm run test:browser`, `npm run test:two-phones` (need Playwright)
+- APK until v1.0: `tools/apk/repack.py` (see `tools/apk/README.md`). It changes only the web files inside the last APK.
+
+## 3. Critical rules (do not break)
+
+1. **Owner rules are fixed** (see `brain/01 Product/Client_Requirements.md` and `brain/04 History/Decision_Log.md`).
+   Ask the owner before you change one: wali mandatory unless a no-wali declaration is made; a wali cannot read
+   the conversation; minimal personal data; no scores; no swipe feed; interest secret until mutual;
+   a closed pair never meets again in Explore.
+2. **All rules between two people live in the database** (SQL functions). The app only asks and shows.
+   Do not move a rule into the app.
+3. **Never ask for, store or commit** the Supabase secret key or the database password. The publishable key in
+   `www/js/config.js` is public by design.
+4. A change to a SQL script must stay **safe to run twice**, and must come with tests in `supabase/tests/`.
+5. Make **small, incremental** changes. One change → tests → commit.
+6. One task = one branch from `main` and one pull request. The owner tests and merges.
+7. Text from people (names, cards, answers) is shown as **text only**, never as HTML.
+8. The debug keystore in `android-overlay/` is public. Never use it for a Play Store build.
+9. The owner is learning software development: explain each step in plain words, one step at a time,
+   and ask for the exact words of any error.
+
+## 4. Code map (short)
+
+| Area | Files |
+|---|---|
+| Start, routing, tabs | `www/js/app.js`, `www/js/dom.js` |
+| Local data and device lock | `www/js/store.js`, `www/js/vault.js` |
+| Server calls | `www/js/server.js` (Supabase), `www/js/live.js` (Explore, paths, wali), `www/js/config.js` |
+| Screens | `www/js/screens/*.js` (welcome, gate, journey, lesson, review, journal, explore, together, me, …) |
+| Content | `www/js/content/*.js` (lessons, taaruf questions, sample people) |
+| Database | `supabase/*.sql`, tests in `supabase/tests/` |
+| Tests | `tests/*.test.mjs` (unit), `tests/browser-*.mjs` (Playwright) |
+
+## 5. Brain protocol (do this every session)
+
+**At start:**
+1. Read `brain/00 Start/START_HERE.md` and `brain/03 Status/Next_Steps.md`.
+2. Read the technical note for the area you will change.
+
+**At end** (or run the `/update-brain` command):
+1. Update `brain/03 Status/Feature_Tracker.md`, `Bugs_and_Known_Issues.md` and `Next_Steps.md`.
+2. Add a dated entry to `brain/04 History/Development_History.md`.
+3. Add each decision to `brain/04 History/Decision_Log.md`. Never remove an old decision.
+4. Update `brain/02 Technical/` notes if the structure or the database changed.
+5. Never mark a feature **Verified**: only the owner does that, after running it.
+
+## 6. Documentation style
+
+Follow `brain/05 Knowledge and Process/Technical_Writing_Standard.md` and the terms in `Glossary.md`.
+Use Obsidian `[[wikilinks]]` between notes. Status labels: Planned, In Progress, Partially Implemented,
+Implemented, Tested, Verified, Blocked.

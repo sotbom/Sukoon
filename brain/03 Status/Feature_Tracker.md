@@ -1,0 +1,155 @@
+---
+title: Feature Tracker
+type: status
+baseline: v0.7.0
+updated: 2026-11-19
+---
+
+# Feature Tracker (v0.7.0 baseline)
+
+## Status labels
+
+Definitions are in [[Glossary]] section 1. Short form:
+
+| Label | Meaning in this file |
+|---|---|
+| **Planned** | No code exists. |
+| **In Progress** | Code is being written now. (No row has this label at the baseline.) |
+| **Partially Implemented** | Some behaviour exists. The note lists what is missing. |
+| **Implemented** | The code has all the behaviour in the row. No test result is claimed. (No row has this label at the baseline.) |
+| **Tested** | Implemented, and automated tests passed in Claude's workspace. This does **not** mean the owner ran it. |
+| **Verified** | Tested, and the owner ran it on the real Supabase project or on a real phone and reported the result. The note gives the date. |
+| **Blocked** | Work cannot continue. The note names the blocker and who can remove it. |
+
+**Scope**: `real people` = works between two accounts. `sample people` = works only with the 12 made-up people on one phone. `n/a` = no other person is involved.
+
+**Ver** = the app version where the feature first appeared.
+
+All v0.6 and v0.7 features for real people are **Tested and not Verified**. The owner has not yet run script 02 or 03 on the real Supabase project. Source: owner report, 18 Nov (see [[Next_Steps]]).
+
+## A. Learning and self-understanding
+
+| Feature | Status | Scope | Ver | Notes |
+|---|---|---|---|---|
+| Seven lights, 21 lessons, 96 steps, 11 step types | Tested | n/a | 0.1 | Counted by script on 18 Nov. Draft content. **Not reviewed** by scholars or counsellors. |
+| 30 flashcards and Review (spaced repetition, no streaks) | Tested | n/a | 0.1 | |
+| Private journal | Tested | n/a | 0.1 | Never used for matching. |
+| Graded sliders (7 positions, phrased) | Tested | n/a | 0.3.1 | 3 sliders. |
+| Weekend slider scene and blended sound | Tested | n/a | 0.3.1 | Sound was measured by a test. Nobody has listened to it. Source: earlier session record. |
+| Guide card, mist, ripple, synthesised sounds, haptics | Tested | n/a | 0.3 | Switches for sound and motion. |
+| Urdu | Planned | n/a | – | Only the seven light names are Urdu. The screens are English. |
+
+## B. Profile and card
+
+| Feature | Status | Scope | Ver | Notes |
+|---|---|---|---|---|
+| Two-part pseudonym picker | Tested | n/a | 0.2 | |
+| Taaruf conversation (14 questions, 4 chapters) | Tested | n/a | 0.3 | Every question can be skipped. |
+| Discovery card with per-line show and hide | Tested | n/a | 0.2 / 0.3 | Sensitive answers are off by default. |
+| Introduction and requirements editor; prospect preview | Tested | n/a | 0.2 | |
+| Photos for the person's own profile | Planned | n/a | – | Only demo stock portraits exist, for sample people. |
+
+## C. Accounts and device security
+
+| Feature | Status | Scope | Ver | Notes |
+|---|---|---|---|---|
+| Role choice (looking for a match / wali / already have an ID) | Verified | n/a | 0.4 | Owner report, 15 Nov. |
+| ID `SK-XXXX-XXXX` and password create a real account | Verified | n/a | 0.5 | Owner report, 15 Nov. |
+| Password encrypts on-device data; lock screen | Tested | n/a | 0.4 | No recovery, by design. |
+| Sign in on another phone | Verified | n/a | 0.5 | Owner report, 15 Nov. The card returns. The private journal does not. |
+| Profile row synced to the server | Verified | n/a | 0.5 | Owner report, 15 Nov. |
+| Change password | Planned | n/a | – | |
+| Sign out | Planned | n/a | – | The function exists in `server.js`. No button calls it. |
+| Delete my account (in the app) | Planned | n/a | – | Today only through the Supabase dashboard. |
+| Forgotten password with account recovery | Planned | n/a | – | The app erases only the phone. The server account stays as an orphan. |
+| CNIC / NADRA identity check, one person one account | Blocked | n/a | – | Blocker: owner direction on CNIC verification. The owner removes it ("owner will share more later", 15 Nov). |
+| 18+ gate | Partially Implemented | n/a | 0.7 | Exists: a self-declared tick in the "appear" sheet. Missing: any check of age. |
+| Full consent screen, privacy policy, terms | Planned | n/a | – | |
+
+## D. Wali
+
+| Feature | Status | Scope | Ver | Notes |
+|---|---|---|---|---|
+| Wali role and home screen | Verified | n/a | 0.4 / 0.5 | Role switching: owner report, 15 Nov. |
+| Invitation code the seeker passes on; WhatsApp share and copy | Tested | real people | 0.6 | The bug "no code shown" was fixed in 0.6. **The owner has not re-tested it.** |
+| Wali accepts by code, sees wards, approves or declines | Tested | real people | 0.6 | |
+| Wali sees only the names the seeker chose | Tested | real people | 0.6 | Source: database design and SQL tests. |
+| Seeker's "Check now" brings the answer | Tested | real people | 0.6 | |
+| Wali approval for **real paths** (request `ref` = path id) | Tested | real people | 0.7 | |
+| No-wali declaration (situation, reason, 3 pledges) | Tested | real people | 0.4 local; 0.7 server | The reason is readable only by the author and the admin. |
+| Other side told THAT there is no wali, never why | Tested | real people | 0.7 | |
+| Transcript "send a copy to my wali" | Tested | sample people | 0.4 | The real version is not built. |
+| Check that a wali is truly a relative | Planned | n/a | – | Cannot be checked today. |
+
+The rule "a wali cannot read the conversation" is a restriction, not a feature. See [[Client_Requirements]] section C.
+
+## E. Meeting real people (Explore)
+
+| Feature | Status | Scope | Ver | Notes |
+|---|---|---|---|---|
+| Explore stays locked until the person completes all lessons of the Niyyah light (`lightLit(LIGHTS[0])` in `store.js`) or turns on the prototype control "unlock all" | Tested | n/a | 0.1 | |
+| Appear in Explore (three ticks, recorded choice, can step out) | Tested | real people | 0.7 | |
+| See real people of the other gender with a plain-language comparison | Tested | real people | 0.7 | At most 60. No photos. |
+| Secret interest, withdraw, 5 new interests in 24 hours | Tested | real people | 0.7 | |
+| Mutual interest opens a path for both | Tested | real people | 0.7 | |
+| Seven lights: in order, sealed, revealed only when both have sealed | Tested | real people | 0.7 | |
+| "Take it further?" private until both say yes; a no closes the path for both | Tested | real people | 0.7 | |
+| "You are both ready" end state | Tested | real people | 0.7 | The honest end of v0.7. |
+| Close a path (either person, any time, no reason) | Tested | real people | 0.7 | Screen text: "step back". |
+| Closed pair never reappears | Tested | real people | 0.7 | Owner decision, 18 Nov (D-28). The owner does **not** want opt-in rediscovery. The behaviour is not Verified. |
+| Updates without pressing a button | Partially Implemented | real people | 0.7 | Exists: polling every 30 s and 20 s. Missing: push notifications. |
+| Sample people (hidden for accounts unless switched on) | Tested | sample people | 0.1 | 12 sample people, 3 a day. |
+| Exclusive mode when the conversation starts: both leave Explore, cannot reach others, marked busy | Planned | real people | – | **Owner requirement, 18 Nov (D-29).** Planned for v0.9. |
+| Filters and dealbreakers in discovery | Planned | real people | – | |
+| Pause discovery independent of learning | Partially Implemented | real people | 0.7 | Exists: the visible switch. Missing: a separate pause control and its test. |
+
+## F. Conversation and decision
+
+| Feature | Status | Scope | Ver | Notes |
+|---|---|---|---|---|
+| Chat screen: WhatsApp-style, 7 pinned topics, suggestions, notes, "talked through" | Tested | sample people | 0.3 | **Not available for real people.** |
+| Conversation between two real people | Planned | real people | – | **Next major build.** |
+| Encrypted conversation | Planned | real people | – | Blueprint Phase 3. |
+| Final question; both walis informed; families screen | Tested | sample people | 0.3 | Not real. |
+| Real transcript sharing with both people's consent | Planned | real people | – | |
+| Mutual photo reveal | Tested | sample people | 0.2 | |
+| Real photos with consent | Planned | real people | – | |
+
+## G. Safety and operations
+
+| Feature | Status | Scope | Notes |
+|---|---|---|---|
+| Report and block | Planned | real people | Needed before any outside tester. |
+| Admin screen (read no-wali reasons, reports, bans) | Planned | real people | Today the admin is the owner, in the Supabase dashboard. |
+| Moderation and incident process | Planned | n/a | People, not code. |
+| Retention and deletion policy and jobs | Planned | real people | |
+| Push or live updates | Planned | real people | |
+| Analytics | Planned | n/a | **Deliberately none.** Listed for completeness. This row is not a gap. |
+| Play Store listing, private release signing key | Planned | n/a | The debug key is public. |
+| iPhone | Partially Implemented | n/a | Exists: a web link. Missing: an App Store build. |
+
+## H. Delivery and tests
+
+| Item | Status | Notes |
+|---|---|---|
+| GitHub Actions: APK and web workflows | Partially Implemented | v0.3.0 was built there and worked (owner report, 18 Nov). Not used since 0.4. Not used until v1.0. |
+| Repacked APKs (0.3 to 0.7) delivered in chat | Partially Implemented | Checked by script. The 0.7.0 APK is not installed on any device. |
+| Unit tests (41 of 41), SQL tests (109 checks), two-phone browser walk, smoke and path browser tests | Tested | Run in Claude's workspace. |
+| Tests against the real Supabase | Planned | The owner runs these by hand. |
+| Tests in CI | Partially Implemented | Exists: `npm test` only. |
+
+## Summary count (v0.7.0, counted by script on 19 Nov)
+
+The tables contain 69 rows. One row ("Wali reads chat") moved to [[Client_Requirements]] on 19 Nov, because it is a restriction and not a feature.
+
+| Label | Rows |
+|---|---|
+| Verified | 5 |
+| Tested | 34 |
+| Partially Implemented | 7 |
+| Planned | 22 |
+| Blocked | 1 |
+| In Progress | 0 |
+| Implemented | 0 |
+
+Meaning: 5 rows have an owner report. 34 rows passed automated tests only. 30 rows are missing or incomplete (Planned, Partially Implemented, Blocked).
