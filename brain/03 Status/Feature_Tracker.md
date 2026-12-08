@@ -113,6 +113,7 @@ The rule "a wali cannot read the conversation" is a restriction, not a feature. 
 | Reply to a single message; delete a message for everyone | Tested | real people | 0.8.1 | Script 05 (15 SQL checks) and the two-phone walk. D-57. **Not yet run on the real server.** |
 | In-app notices: someone is interested (no name, D-54), mutual interest, wali approval, mutual commit, new message, daily review | Planned | real people | v0.8.1 (D-56). |
 | Final question; both walis informed; families screen | Tested | sample people | 0.3 | Not real. |
+| "Take this forward to our families?" for real people; each wali told without names (D-58) | Tested | real people | 0.8.1 | Script 05 (14 SQL checks) and the two-phone walk. **Not yet run on the real server.** |
 | Real transcript sharing with both people's consent | Planned | real people | – | |
 | Mutual photo reveal | Tested | sample people | 0.2 | |
 | Real photos with consent | Planned | real people | – | |
@@ -136,18 +137,18 @@ The rule "a wali cannot read the conversation" is a restriction, not a feature. 
 |---|---|---|
 | GitHub Actions: APK and web workflows | Partially Implemented | v0.3.0 was built there and worked (owner report, 18 Nov). Not used since 0.4. Used again from v0.8.3 (D-55). |
 | Repacked APKs (0.3 to 0.7) delivered in chat | Partially Implemented | Checked by script. The 0.7.0 APK is not installed on any device. |
-| Unit tests (45 of 45), SQL tests (109 + 65 + 23 checks), two-phone browser walk, smoke and path browser tests | Tested | Run in Claude's workspace, 8 Dec (v0.8.1 part 2). |
+| Unit tests (46 of 46), SQL tests (109 + 65 + 37 checks), two-phone browser walk, smoke and path browser tests | Tested | Run in Claude's workspace, 8 Dec (v0.8.1 part 3). |
 | Tests against the real Supabase | Planned | The owner runs these by hand. |
 | Tests in CI | Partially Implemented | Exists: `npm test` only. |
 
 ## Summary count (v0.7.0, counted by script on 19 Nov)
 
-The tables contain 71 rows (2 added 8 Dec). One row ("Wali reads chat") moved to [[Client_Requirements]] on 19 Nov, because it is a restriction and not a feature.
+The tables contain 72 rows (3 added 8 Dec). One row ("Wali reads chat") moved to [[Client_Requirements]] on 19 Nov, because it is a restriction and not a feature.
 
 | Label | Rows |
 |---|---|
 | Verified | 7 |
-| Tested | 36 |
+| Tested | 37 |
 | Partially Implemented | 8 |
 | Planned | 19 |
 | Blocked | 1 |

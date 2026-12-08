@@ -207,4 +207,6 @@ const rpc7 = async (name, body = {}) => {
 };
 export const sendChat = (pathId, body, topic, replyTo) => rpc7('send_chat', { p_path: pathId, p_body: body, p_topic: topic || null, p_reply_to: replyTo || null });
 export const deleteMessage = (id) => rpc7('delete_message', { p_id: id });
+export const chooseFamily = (pathId, yes) => rpc7('choose_family', { p_path: pathId, p_yes: !!yes });
+export const wardNews = () => rpc7('ward_news', {}).then((x) => x || []);
 export const chatSince = (pathId, after) => rpc7('chat_since', { p_path: pathId, p_after: after || 0 }).then((x) => x || { messages: [], deleted: [] });

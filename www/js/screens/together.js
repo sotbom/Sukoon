@@ -766,6 +766,28 @@ function LiveChat(p) {
   const count = h('small', {});
   const ended = h('div', { class: 'ch-done', hidden: true });
   const replyBar = h('div', { class: 'ch-replybar', hidden: true });
+  const family = h('div', { class: 'ch-family', hidden: true, 'aria-live': 'polite' });
+  // "Take this forward to our families?" once I have talked through all seven lights (D-58)
+  const paintFamily = () => {
+    const st = P.path(id), f = st.family, open = st.conv?.state === 'open';
+    const ready = f?.ready || P.liveTalkedCount(id) === 7;
+    family.hidden = !open || !f || (!ready && !f.both);
+    if (family.hidden) return;
+    family.replaceChildren(...(f.both ? [
+      h('b', {}, 'You both wish to take this forward to your families.'),
+      h('span', {}, 'Each wali who stands beside one of you has been told, without names. Speak with your family next.')]
+    : f.mine ? [
+      h('b', {}, 'You said yes to taking this to your families.'),
+      h('span', {}, `Your answer stays private. ${p.handle} learns it only if they say yes too.`),
+      h('button', { class: 'btn-link', onclick: async () => {
+        try { await Live.chooseFamily(p, false); } catch (e) { return toast(e.message || 'That did not work. Try again.', 4500); }
+        paintFamily();
+      } }, 'Take back my yes')]
+    : [
+      h('b', {}, 'You have talked through all seven lights.'),
+      h('span', {}, 'When you are ready, there is one question about your families.'),
+      h('button', { class: 'btn btn-primary', onclick: () => go('#decide-' + id) }, 'See the question')]));
+  };
   const compose = h('footer', { class: 'ch-compose' }, input, sendBtn);
   const msgById = (mid) => (P.path(id).lchat || []).find((m) => m.id === mid);
   const snippet = (m) => (!m ? 'An earlier message' : m.deleted ? 'This message was deleted.' : m.text.length > 90 ? m.text.slice(0, 90) + '…' : m.text);
@@ -817,6 +839,7 @@ function LiveChat(p) {
     const c = P.path(id).conv;
     const open = c?.state === 'open';
     compose.hidden = !open;
+    paintFamily();
     if (!open) { replyBar.hidden = true; replyTo = null; }
     ended.hidden = open;
     if (!open && !ended.childNodes.length) ended.append(
@@ -901,7 +924,7 @@ function LiveChat(p) {
     h('div', { class: 'ch-pinbar' },
       h('div', { class: 'ch-pinhead' }, h('em', {}, 'Seven lights to talk through'), count),
       pins),
-    list, ended, replyBar, compose);
+    list, ended, family, replyBar, compose);
 
   el.onShown = () => { paint(true); timer = setTimeout(poll, 300); };
   el.onHide = () => { dead = true; clearTimeout(timer); };
@@ -909,8 +932,40 @@ function LiveChat(p) {
 }
 
 // ───────────── the question ─────────────
+// The real question (D-58): private until both say yes; then each wali who stands beside one of them is told.
+function LiveDecide(p) {
+  const id = p.id, st = P.path(id);
+  if (st.conv?.state !== 'open' || (P.liveTalkedCount(id) < 7 && !st.family?.ready)) { go('#chat-' + id, true); return h('section', { class: 'screen' }); }
+  const answer = async () => {
+    let f;
+    try { f = await Live.chooseFamily(p, true); } catch (e) { return toast(e.message || 'That did not work. Try again.', 4500); }
+    haptic('success'); sfx.bowl();
+    toast(f?.both ? 'You both said yes. Your walis have been told.' : 'Your yes is kept privately.');
+    go('#chat-' + id, true);
+  };
+  return h('section', { class: 'screen decide' },
+    clouds(),
+    h('header', { class: 'top top-bar' },
+      h('button', { class: 'icon-btn', 'aria-label': 'Back', onclick: () => back('#chat-' + id), html: icon('back') }),
+      h('span', { class: 'top-title' }, 'The question')),
+    h('div', { class: 'scroll' },
+      h('div', { class: 'de-art' }, h('span', { html: lantern('rose', true) }), h('span', { html: lantern('lilac', true) })),
+      guide(GUIDE.decision),
+      spoken(`Do you see ${p.handle} as compatible, and do you wish to take this forward to your families?`, 'h1', 'de-q'),
+      h('p', { class: 'muted small center' }, `Your answer is private. ${p.handle} learns it only if theirs is also yes. If both of you say yes, each wali who stands beside one of you is told, without names.`),
+      h('div', { class: 'stack' },
+        h('button', { class: 'btn btn-primary', onclick: answer }, 'Yes, I do'),
+        h('button', { class: 'btn btn-quiet', onclick: () => { toast('There is no clock here. Come back when you are sure.'); back('#chat-' + id); } }, 'I need more time'),
+        h('button', { class: 'btn-link', onclick: async () => {
+          if (!(await confirmSheet({ title: 'Part with respect?', body: `The conversation ends. ${p.handle} is told, simply and kindly, that it has ended. No reason is passed on, and it does not reopen.`, yes: 'Part with respect', no: 'Stay' }))) return;
+          try { await Live.endChat(p); } catch (e) { return toast(e.message || 'That did not work. Try again.', 4500); }
+          sfx.gentle(); toast('You have stepped back'); go('#explore', true);
+        } }, 'No. I would like to part with respect'))));
+}
+
 export function Decide({ id }) {
   const p = personById(id);
+  if (p?.live) return LiveDecide(p);
   if (!p || !P.chatOpen(id) || !P.allTalked(id)) { go(p ? '#mutual-' + id : '#explore', true); return h('section', { class: 'screen' }); }
   return h('section', { class: 'screen decide' },
     clouds(),

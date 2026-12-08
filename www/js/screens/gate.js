@@ -9,7 +9,7 @@ import { lantern, rosette, spot } from '../art.js';
 import { guide, clouds } from '../guide.js';
 import { sfx } from '../sound.js';
 import { canVault, createVault, unlock, newId, vaultId, destroyVault } from '../vault.js';
-import { signUp, signIn, pullProfile, pushProfile, syncProfile, ServerError, signedIn, acceptInvite, myWards, waliRequests, answerRequest } from '../server.js';
+import { signUp, signIn, pullProfile, pushProfile, syncProfile, ServerError, signedIn, acceptInvite, myWards, waliRequests, answerRequest, wardNews } from '../server.js';
 
 const shell = (cls, ...kids) => h('section', { class: 'screen gate ' + cls }, clouds(), h('div', { class: 'scroll gate-body' }, kids));
 
@@ -72,12 +72,16 @@ export function WaliHome(onSwitch) {
     say('muted', 'Loading…');
     try {
       const wards = await myWards(), reqs = await waliRequests();
+      const news = await wardNews().catch(() => []);   // needs script 05; older servers simply have no news
       list.textContent = '';
       if (!wards.length) return say('muted', 'No one is linked to you yet. Enter the code they sent you.');
       for (const w of wards) {
         const mine = reqs.filter((r) => r.link_id === w.link_id), who = wardLabel(w.relation, w.gender);
         list.append(h('div', { class: 'mu-card' },
           h('h2', {}, who), h('p', { class: 'muted small' }, 'You are their wali. You cannot read their messages, and their names are not shown here.'),
+          news.filter((n) => n.link_id === w.link_id && n.kind === 'families').map((n) => h('div', { class: 'wreq news' },
+            h('p', { class: 'prose-s' }, `${who} and ${OTHER_PERSON} both wish to take this forward to the families.`),
+            h('p', { class: 'muted small' }, `Told on ${new Date(n.at).toLocaleDateString()}. Please speak with them about the next step.`))),
           !mine.length && h('p', { class: 'muted small' }, 'No requests yet.'),
           mine.map((r) => h('div', { class: 'wreq' },
             h('p', { class: 'prose-s' }, `${who} asks your approval to talk with ${OTHER_PERSON}.`),

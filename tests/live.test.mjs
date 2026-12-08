@@ -10,7 +10,7 @@ localStorage.setItem('sukoon.state.v1', JSON.stringify({ onboarded: true, profil
 
 const { S } = await import('../www/js/store.js');
 const P = await import('../www/js/shared-path.js');
-const { peerFrom, idFor, convFrom, messageFrom, applyDeleted } = await import('../www/js/live.js');
+const { peerFrom, idFor, convFrom, messageFrom, applyDeleted, familyFrom } = await import('../www/js/live.js');
 const { compare, personById, PEOPLE } = await import('../www/js/content/people.js');
 const { SECTIONS, wardLabel, OTHER_PERSON } = await import('../www/js/content/together.js');
 
@@ -249,4 +249,11 @@ test('a reply keeps the id it answers; a deleted message keeps its place with no
   assert.deepEqual(out.map((m) => [m.id, m.text, m.deleted]), [[1, 'a', false], [2, '', true]]);
   assert.equal(applyDeleted(out, [2]), null, 'nothing new: no change');
   assert.equal(applyDeleted(list, []), null);
+});
+
+test('the families answer: only my own answer and whether both said yes (D-58)', () => {
+  assert.deepEqual(familyFrom({ mine: true, both: false, ready: true, at: null }), { mine: true, both: false, ready: true, at: null });
+  assert.equal(familyFrom({ mine: 'yes', both: 1 }).mine, false, 'only a real true counts');
+  assert.equal(familyFrom({ both: true, at: '2026-12-08T10:00:00Z' }).at, Date.parse('2026-12-08T10:00:00Z'));
+  assert.equal(familyFrom(null), null);
 });

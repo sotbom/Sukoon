@@ -209,10 +209,13 @@ export function applyDeleted(list, ids) {
   const out = list.map((m) => (gone.has(m.id) && !m.deleted ? ((changed = true), { ...m, text: '', topic: null, deleted: true }) : m));
   return changed ? out : null;
 }
+// "Take this forward to our families?" (D-58): my own answer, whether both said yes, and whether I may answer yet.
+export const familyFrom = (f) => (f && typeof f === 'object'
+  ? { mine: f.mine === true, both: f.both === true, ready: f.ready === true, at: Date.parse(f.at) || null } : null);
 // Messages after `after`, and every deleted id. Falls back to the 0.8 call if script 05 has not been run yet.
 async function fetchChat(pathId, after) {
-  try { const r = await Srv.chatSince(pathId, after); return { rows: r.messages || [], deleted: r.deleted || [] }; }
-  catch (e) { if (e?.kind !== 'missing') throw e; return { rows: await Srv.messagesSince(pathId, after), deleted: [] }; }
+  try { const r = await Srv.chatSince(pathId, after); return { rows: r.messages || [], deleted: r.deleted || [], family: familyFrom(r.family) }; }
+  catch (e) { if (e?.kind !== 'missing') throw e; return { rows: await Srv.messagesSince(pathId, after), deleted: [], family: null }; }
 }
 
 const pulling = {};
@@ -227,17 +230,17 @@ export function pullChat(p) {
       const [conv, got] = await Promise.all([Srv.conversationState(p.pathId), fetchChat(p.pathId, after)]);
       const fresh = got.rows.map(messageFrom).filter((m) => m.id > after && (m.text || m.deleted));
       const c = convFrom(conv);
-      const patch = { conv: c };
+      const patch = { conv: c, family: got.family };
       const marked = applyDeleted(st.lchat, got.deleted);
       if (fresh.length || marked) patch.lchat = [...(marked || st.lchat || []), ...fresh].slice(-2000);
       if (fresh.length) patch.lastMsgId = fresh[fresh.length - 1].id;
       if (c && (c.state === 'ended' || c.state === 'closed')) { patch.closed = true; patch.closedByMe = c.endedByMe; }
-      const before = JSON.stringify([st.conv, st.lastMsgId]);
+      const before = JSON.stringify([st.conv, st.lastMsgId, st.family]);
       P.mirror(p.id, patch);
       if (c?.state === 'open') S.live.visible = false;
       if (c?.state === 'ended' && c.endedByMe) S.people[p.id] = 'ended';
       save();
-      return { changed: !!fresh.length || !!marked || JSON.stringify([patch.conv, patch.lastMsgId ?? st.lastMsgId]) !== before, fromThem: fresh.filter((m) => !m.mine).length };
+      return { changed: !!fresh.length || !!marked || JSON.stringify([patch.conv, patch.lastMsgId ?? st.lastMsgId, patch.family]) !== before, fromThem: fresh.filter((m) => !m.mine).length };
     } finally { delete pulling[p.id]; }
   })();
   return pulling[p.id];
@@ -261,6 +264,11 @@ export async function deleteMessage(p, msgId) {
   const marked = applyDeleted(P.path(p.id).lchat, [msgId]);
   if (marked) { P.mirror(p.id, { lchat: marked }); save(); }
   return pullChat(p).catch(() => ({ changed: true, fromThem: 0 }));
+}
+export async function chooseFamily(p, yes) {
+  const f = familyFrom(await Srv.chooseFamily(p.pathId, yes));
+  P.mirror(p.id, { family: f }); save();
+  return f;
 }
 export async function markTopic(p, topic, done) {
   const c = convFrom(await Srv.markTopic(p.pathId, topic, done));

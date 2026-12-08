@@ -346,6 +346,36 @@ try {
   assert.ok((await text(A)).includes(`In conversation with ${hB}`), 'Explore tells A it is paused, and why');
   done.push('topics are marked on the server, and Explore says it is paused');
 
+  // ── 13b. "Take this forward to our families?" (0.8.1, D-58): private until both say yes; then the wali is told ──
+  await sql(`insert into public.topic_marks (path_id, user_id, topic)
+               select c.path_id, u.id, t from public.conversations c join public.paths p on p.id = c.path_id
+               cross join lateral (values (p.a_id), (p.b_id)) u(id)
+               cross join unnest(array['niyyah','aaina','guftagu','sulh','ghar','deen','ufuq']) t
+              where c.ended_at is null on conflict do nothing`);
+  const chatA = pathA.replace('#mutual-', '#chat-'), chatB = pathB.replace('#mutual-', '#chat-');
+  await nav(A, chatA, 2500);
+  await waitFor(A, 'You have talked through all seven lights.', 12000);
+  await click(A, 'See the question'); await A.wait(800);
+  assert.ok((await text(A)).includes('take this forward to your families'), 'A is asked the families question');
+  await click(A, 'Yes, I do'); await A.wait(1500);
+  await waitFor(A, 'You said yes to taking this to your families.');
+  await nav(B, chatB, 2500);
+  await waitFor(B, 'You have talked through all seven lights.', 12000);
+  assert.ok(!(await text(B)).includes('said yes'), 'B is not told A’s answer');
+  await clickIf(WA, 'Check for new requests');
+  assert.ok(!(await text(WA, '.gate-wali')).includes('take this forward'), 'the wali is told nothing yet');
+  await click(B, 'See the question'); await B.wait(800);
+  await click(B, 'Yes, I do'); await B.wait(1500);
+  await waitFor(B, 'You both wish to take this forward to your families.');
+  await waitFor(A, 'You both wish to take this forward to your families.', 12000);
+  assert.equal(await sql('select count(*) from public.conversations where families_at is not null'), '1');
+  await clickIf(WA, 'Check for new requests');
+  const waliNews = await text(WA, '.gate-wali');
+  assert.ok(waliNews.includes('Your daughter and a potential spouse both wish to take this forward to the families'), 'A’s wali is told, by relation only');
+  assert.ok(!waliNews.includes(hA) && !waliNews.includes(hB), 'still no names for the wali');
+  await shot(WA, '36c-wali-families');
+  done.push('“take this forward to our families?” stays private until both say yes; then the wali is told, without names');
+
   // ── 14. Report and block: the conversation ends; the other is told only that it ended ──
   await B.page.getByRole('button', { name: 'End, report or block', exact: true }).click(); await B.wait(500);
   await click(B, `Report ${hA}`); await B.wait(500);
