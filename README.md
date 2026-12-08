@@ -1,4 +1,6 @@
-# Sukoon — marriage preparation and intentional matchmaking (prototype 0.8.1)
+# Sukoon — marriage preparation and intentional matchmaking (prototype 0.8.2)
+
+**New in 0.8.2:** real photos, added by each person, shown only when both agree; demo photos removed. Run `supabase/06_photos.sql` first. See [what is new in 0.8.2](docs/WHATS_NEW_0.8.2.md).
 
 **New in 0.8.1:** walis see no names; reply and delete for everyone; "take this forward to our families?"; a copy for your own wali; notices inside the app. Run `supabase/05_family_notices.sql` first. See [what is new in 0.8.1](docs/WHATS_NEW_0.8.1.md).
 

@@ -272,7 +272,7 @@ export function Person({ id }) {
         h('h2', { class: 'block-h' }, 'Kept back for now'),
         h('ul', { class: 'held' },
           h('li', { html: `<span class="held-ic">${letter('rose', true)}</span><span><b>Seven written answers.</b> One under each light, opened together with yours after mutual interest.</span>` }),
-          h('li', { html: `<span class="held-ic round">${icon('photo', 22)}</span><span><b>Their photo.</b> ${real ? 'Photos are not part of this pilot yet.' : 'Hidden until you are both interested and both agree.'}</span>` }),
+          h('li', { html: `<span class="held-ic round">${icon('photo', 22)}</span><span><b>Their photo.</b> ${real ? 'Hidden until you are both interested and both agree to reveal faces.' : 'Sample people have no photo.'}</span>` }),
           h('li', { html: `<span class="held-ic round">${icon('shield', 22)}</span><span><b>A conversation.</b> Opens only after the seven lights, and once both walis approve.</span>` })))),
     h('footer', { class: 'p-bar' }, bar));
 }

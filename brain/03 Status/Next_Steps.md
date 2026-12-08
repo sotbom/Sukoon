@@ -39,7 +39,7 @@ updated: 2026-12-08
 5. In-app notices: someone is interested (no name, D-54), mutual interest, wali approval, mutual commit, new message, daily review cards (D-60). **Tested** (script 05).
 6. **Owner:** merge PRs 6 to 9 in order, run script 05 once, install the 0.8.1 APK on two phones and a wali phone, and walk: reply, delete, the families question, a copy for the wali, and the notices.
 
-**v0.8.2: real photos.** Each person uploads their own photo; demo photos removed; a face shows only when both agree. Planned.
+**v0.8.2: real photos.** Each person uploads their own photo; demo photos removed; a face shows only when both agree (D-61). **Tested** (script 06). **Owner:** merge PR 10 after PRs 6 to 9, run script 06, install the 0.8.2 APK, add a photo on two phones and reveal.
 
 **v0.8.3: notifications while the app is closed.** Firebase push, built by GitHub Actions (D-55). A new message shows only "Someone messaged you", with no name and no text. Planned.
 
@@ -64,7 +64,7 @@ updated: 2026-12-08
 **Scope change, 7 Dec (D-46):** V1.0 = v0.8 plus v0.9. The v0.10 and v0.11 items below move to 1.x releases after V1.0.
 
 ### v0.10: "Faces and language" (now 1.x)
-1. **Real photos with mutual consent**, per blueprint §8.3 (access expiry, reporting).
+1. ~~Real photos with mutual consent~~ Built in 0.8.2 (D-61). Still to do: access expiry and reporting a photo, per blueprint §8.3.
 2. **Urdu** for the whole UI (the content is two data files plus screens).
 3. Replace demo portraits and the placeholder name if a final brand is chosen.
 4. Accessibility pass (screen reader, contrast).

@@ -47,7 +47,7 @@ All v0.6 and v0.7 features for real people are **Tested and not Verified**. The 
 | Taaruf conversation (14 questions, 4 chapters) | Tested | n/a | 0.3 | Every question can be skipped. |
 | Discovery card with per-line show and hide | Tested | n/a | 0.2 / 0.3 | Sensitive answers are off by default. |
 | Introduction and requirements editor; prospect preview | Tested | n/a | 0.2 | |
-| Photos for the person's own profile | Planned | n/a | – | Only demo stock portraits exist, for sample people. |
+| Photos for the person's own profile | Tested | real people | 0.8.2 | Me › My photo; script 06 and the two-phone walk (D-61). **Not yet run on the real server.** |
 
 ## C. Accounts and device security
 
@@ -116,8 +116,7 @@ The rule "a wali cannot read the conversation" is a restriction, not a feature. 
 | Final question; both walis informed; families screen | Tested | sample people | 0.3 | Not real. |
 | "Take this forward to our families?" for real people; each wali told without names (D-58) | Tested | real people | 0.8.1 | Script 05 (14 SQL checks) and the two-phone walk. **Not yet run on the real server.** |
 | Real transcript sharing with both people's consent | Planned | real people | – | |
-| Mutual photo reveal | Tested | sample people | 0.2 | |
-| Real photos with consent | Planned | real people | – | |
+| Real photos with consent: faces only when both agree | Tested | real people | 0.8.2 | Script 06 (21 SQL checks) and the two-phone walk (D-61). Demo portraits removed. **Not yet run on the real server.** |
 
 ## G. Safety and operations
 
@@ -138,22 +137,22 @@ The rule "a wali cannot read the conversation" is a restriction, not a feature. 
 |---|---|---|
 | GitHub Actions: APK and web workflows | Partially Implemented | v0.3.0 was built there and worked (owner report, 18 Nov). Not used since 0.4. Used again from v0.8.3 (D-55). |
 | Repacked APKs (0.3 to 0.7) delivered in chat | Partially Implemented | Checked by script. The 0.7.0 APK is not installed on any device. |
-| Unit tests (48 of 48), SQL tests (109 + 65 + 60 checks), two-phone browser walk, smoke and path browser tests | Tested | Run in Claude's workspace, 8 Dec (v0.8.1). |
+| Unit tests (43 of 43; 6 demo-photo tests removed), SQL tests (109 + 65 + 60 + 21 checks), two-phone browser walk, smoke and path browser tests | Tested | Run in Claude's workspace, 8 Dec (v0.8.2). |
 | Tests against the real Supabase | Planned | The owner runs these by hand. |
 | Tests in CI | Partially Implemented | Exists: `npm test` only. |
 
 ## Summary count (v0.7.0, counted by script on 19 Nov)
 
-The tables contain 73 rows (4 added 8 Dec). One row ("Wali reads chat") moved to [[Client_Requirements]] on 19 Nov, because it is a restriction and not a feature.
+The tables contain 72 rows (4 added and 1 removed on 8 Dec: the sample photo reveal went with the demo photos, D-61). One row ("Wali reads chat") moved to [[Client_Requirements]] on 19 Nov, because it is a restriction and not a feature.
 
 | Label | Rows |
 |---|---|
 | Verified | 7 |
-| Tested | 39 |
+| Tested | 40 |
 | Partially Implemented | 8 |
-| Planned | 18 |
+| Planned | 16 |
 | Blocked | 1 |
 | In Progress | 0 |
 | Implemented | 0 |
 
-Meaning: 5 rows have an owner report. 34 rows passed automated tests only. 30 rows are missing or incomplete (Planned, Partially Implemented, Blocked).
+Meaning: 5 rows have an owner report. 34 rows passed automated tests only. 28 rows are missing or incomplete (Planned, Partially Implemented, Blocked).

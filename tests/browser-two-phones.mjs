@@ -398,6 +398,42 @@ try {
   await WA.page.locator('.sheet-wrap').click({ position: { x: 5, y: 5 } }); await WA.wait(400);
   done.push('a person may share a copy with their own wali; it has no names and leaves out deleted messages');
 
+  // ── 13d. Real photos (0.8.2, D-61): each adds their own; faces only when both agree; never in Explore ──
+  const jpeg = async (ph, colour) => Buffer.from((await ph.page.evaluate((c) => {
+    const cv = document.createElement('canvas'); cv.width = 300; cv.height = 300;
+    const g = cv.getContext('2d'); g.fillStyle = c; g.fillRect(0, 0, 300, 300); return cv.toDataURL('image/jpeg', 0.9);
+  }, colour)).split(',')[1], 'base64');
+  for (const [ph, colour] of [[A, '#c08'], [B, '#08c']]) {
+    await nav(ph, '#photos', 1500);
+    await ph.page.locator('input[type=file]').setInputFiles({ name: 'me.jpg', mimeType: 'image/jpeg', buffer: await jpeg(ph, colour) });
+    await ph.wait(800);
+    await click(ph, 'Use this photo', ph.page.locator('.sheet')); await ph.wait(1500);
+    assert.equal(await ph.page.locator('.my-photo img').count(), 1, 'the photo is shown to its owner');
+  }
+  assert.equal(await sql('select count(*) from public.photos'), '2', 'both photos are on the server');
+  await shot(A, '36e-my-photo');
+  await nav(A, pathA, 2000);
+  assert.equal(await A.page.locator('.photo-reveal img').count(), 0, 'no face before both agree');
+  await click(A, 'Agree to reveal', A.page.locator('.photo-reveal')); await A.wait(400);
+  await click(A, 'Agree to reveal', A.page.locator('.sheet')); await A.wait(1500);
+  assert.ok((await text(A, '.photo-reveal')).includes('appears here if they agree too'));
+  await nav(B, pathB, 2000);
+  assert.equal(await B.page.locator('.photo-reveal img').count(), 0, 'B sees no face yet');
+  assert.ok(!(await text(B, '.photo-reveal')).includes('agreed'), 'B is not told that A agreed');
+  await click(B, 'Agree to reveal', B.page.locator('.photo-reveal')); await B.wait(400);
+  await click(B, 'Agree to reveal', B.page.locator('.sheet')); await B.wait(1500);
+  await B.page.locator('.photo-reveal img').waitFor({ timeout: 9000 });
+  await nav(A, '#me', 300); await nav(A, pathA, 2000);
+  await A.page.locator('.photo-reveal img').waitFor({ timeout: 9000 });
+  await A.page.locator('.photo-reveal').scrollIntoViewIfNeeded();
+  await shot(A, '36f-faces-revealed');
+  await click(B, 'Withdraw my agreement', B.page.locator('.photo-reveal')); await B.wait(400);
+  await click(B, 'Withdraw', B.page.locator('.sheet')); await B.wait(1500);
+  await nav(A, '#me', 300); await nav(A, pathA, 2000);
+  assert.equal(await A.page.locator('.photo-reveal img').count(), 0, 'one withdrawal hides the faces again');
+  done.push('each person adds their own photo; faces appear only when both agree, and one withdrawal hides them');
+  await nav(B, chatB, 2000);
+
   // ── 14. Report and block: the conversation ends; the other is told only that it ended ──
   await B.page.getByRole('button', { name: 'Share with my wali, end, report or block', exact: true }).click(); await B.wait(500);
   await click(B, `Report ${hA}`); await B.wait(500);

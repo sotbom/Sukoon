@@ -16,3 +16,5 @@ Provider's notice: https://randomuser.me/copyright — describes the portraits a
 | man-4.jpg | https://randomuser.me/api/portraits/men/51.jpg |
 
 The app loads these images from its own package; it does not contact the provider when a face is revealed. Sample prospects cycle through portraits; images are not asserted to match biography, religion, nationality, occupation or age. Changing these demo assets does not add real identity verification.
+
+**Removed in 0.8.2 (D-61):** the demo portraits and the demo photo flow are gone. The app uses only photos people add themselves.
