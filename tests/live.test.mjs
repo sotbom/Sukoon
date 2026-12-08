@@ -267,3 +267,20 @@ test('a copy for the wali is text only (D-59)', () => {
   assert.equal(lines[1].mine, false);
   assert.deepEqual(receiptLinesFrom('nope'), []);
 });
+
+test('notices: interest never says who; names only once mutual (D-54, D-60)', async () => {
+  const { noticeFrom, reviewNotice } = await import('../www/js/notices.js');
+  const at = '2026-12-08T10:00:00Z';
+  const i = noticeFrom({ kind: 'interest', peer: UID, handle: 'Graceful Lemon', at });
+  assert.ok(i.text.startsWith('Someone is interested in you') && !i.text.includes('Graceful'), 'never who');
+  assert.equal(i.href, '#explore');
+  const m = noticeFrom({ kind: 'message', peer: UID, handle: 'Graceful\u0000 Lemon', at });
+  assert.equal(m.text, 'Graceful Lemon sent you a message.'); assert.equal(m.href, '#chat-u-' + UID);
+  assert.equal(noticeFrom({ kind: 'mutual', peer: 'not-a-uid', handle: 'x', at }), null, 'a broken id is dropped');
+  assert.equal(noticeFrom({ kind: 'surprise', peer: UID, at }), null, 'unknown kinds are dropped');
+  assert.equal(noticeFrom({ kind: 'families', peer: UID, at: 'never' }), null);
+  assert.equal(reviewNotice(0), null);
+  const r = reviewNotice(3, Date.parse(at));
+  assert.equal(r.text, '3 cards are waiting for today’s review.'); assert.equal(r.href, '#review');
+  assert.equal(reviewNotice(1, Date.parse(at)).key, r.key, 'one review notice a day');
+});

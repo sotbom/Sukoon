@@ -112,7 +112,7 @@ The rule "a wali cannot read the conversation" is a restriction, not a feature. 
 | Conversation between two real people: opens only after both yes and each wali condition; messages both ways; 7 pinned topics; "talked through" per person; either can end it; ends if a wali declines later | Tested | real people | 0.8 | Script 04 (65 SQL checks) and the two-phone browser walk. Polling every 5 s. **Not yet run on the real server.** |
 | Encrypted conversation | Planned | real people | – | Blueprint Phase 3. |
 | Reply to a single message; delete a message for everyone | Tested | real people | 0.8.1 | Script 05 (15 SQL checks) and the two-phone walk. D-57. **Not yet run on the real server.** |
-| In-app notices: someone is interested (no name, D-54), mutual interest, wali approval, mutual commit, new message, daily review | Planned | real people | v0.8.1 (D-56). |
+| In-app notices: someone is interested (no name, D-54), mutual interest, wali approval, mutual commit, new message, daily review | Tested | real people | 0.8.1 | Script 05 (9 SQL checks), unit tests and the two-phone walk (D-60). **Not yet run on the real server.** |
 | Final question; both walis informed; families screen | Tested | sample people | 0.3 | Not real. |
 | "Take this forward to our families?" for real people; each wali told without names (D-58) | Tested | real people | 0.8.1 | Script 05 (14 SQL checks) and the two-phone walk. **Not yet run on the real server.** |
 | Real transcript sharing with both people's consent | Planned | real people | – | |
@@ -138,7 +138,7 @@ The rule "a wali cannot read the conversation" is a restriction, not a feature. 
 |---|---|---|
 | GitHub Actions: APK and web workflows | Partially Implemented | v0.3.0 was built there and worked (owner report, 18 Nov). Not used since 0.4. Used again from v0.8.3 (D-55). |
 | Repacked APKs (0.3 to 0.7) delivered in chat | Partially Implemented | Checked by script. The 0.7.0 APK is not installed on any device. |
-| Unit tests (47 of 47), SQL tests (109 + 65 + 51 checks), two-phone browser walk, smoke and path browser tests | Tested | Run in Claude's workspace, 8 Dec (v0.8.1 part 4). |
+| Unit tests (48 of 48), SQL tests (109 + 65 + 60 checks), two-phone browser walk, smoke and path browser tests | Tested | Run in Claude's workspace, 8 Dec (v0.8.1). |
 | Tests against the real Supabase | Planned | The owner runs these by hand. |
 | Tests in CI | Partially Implemented | Exists: `npm test` only. |
 
@@ -149,11 +149,11 @@ The tables contain 73 rows (4 added 8 Dec). One row ("Wali reads chat") moved to
 | Label | Rows |
 |---|---|
 | Verified | 7 |
-| Tested | 38 |
+| Tested | 39 |
 | Partially Implemented | 8 |
-| Planned | 19 |
+| Planned | 18 |
 | Blocked | 1 |
 | In Progress | 0 |
 | Implemented | 0 |
 
-Meaning: 5 rows have an owner report. 34 rows passed automated tests only. 31 rows are missing or incomplete (Planned, Partially Implemented, Blocked).
+Meaning: 5 rows have an owner report. 34 rows passed automated tests only. 30 rows are missing or incomplete (Planned, Partially Implemented, Blocked).

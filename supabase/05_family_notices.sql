@@ -24,6 +24,10 @@
 --                   file: the wali reads the messages up to the moment of sharing, minus any deleted for everyone,
 --                   and nothing once the messages are purged. No names: "Your son" and "a potential spouse".
 --   share_receipt() / unshare_receipt() / my_receipts() (the wali's side)
+--   my_notices()    what the app's Notices list shows (D-60), worked out from what is already stored:
+--                   someone is interested (never who, D-54), mutual interest, both said "take it further",
+--                   my wali approved, both wish to take it to the families, and the latest message from the
+--                   other person. Nothing new is stored. The daily review notice is made on the phone.
 -- Functions from 04 are not changed, so 04 can still be run again. Run 05 after 04.
 
 -- 1. my_wards() without the name. The result columns change, so the old function is dropped first.
@@ -228,6 +232,49 @@ $$;
 revoke all on function public.my_receipts() from public, anon;
 grant execute on function public.my_receipts() to authenticated;
 
+-- 6. Notices inside the app (D-60). `peer` and `handle` are given only where the two already know each other.
+create or replace function public.my_notices()
+returns table (kind text, peer uuid, handle text, at timestamptz)
+language sql security definer stable set search_path = '' as $$
+  with me as (select (select auth.uid()) as id),
+  mine as (
+    select p.*, case when p.a_id = me.id then p.b_id else p.a_id end as other
+      from public.paths p, me where me.id in (p.a_id, p.b_id)
+  ),
+  ev as (
+    -- someone is interested in me, it is not mutual, and not withdrawn: never who
+    select 'interest'::text as kind, null::uuid as peer, i.created_at as at
+      from public.interests i, me
+     where i.to_id = me.id and not i.withdrawn
+       and not exists (select 1 from public.paths p where least(p.a_id, p.b_id) = least(i.from_id, i.to_id)
+                                                     and greatest(p.a_id, p.b_id) = greatest(i.from_id, i.to_id))
+    union all
+    select 'mutual', m.other, m.created_at from mine m where m.status = 'open'
+    union all
+    select 'further', m.other, (select max(c.chosen_at) from public.path_choices c where c.path_id = m.id)
+      from mine m where m.status = 'open'
+       and (select count(*) from public.path_choices c where c.path_id = m.id and c.further) = 2
+    union all
+    select 'wali_approved', m.other, r.answered_at
+      from mine m join public.wali_requests r on r.ref = m.id::text, me
+     where r.seeker_id = me.id and r.status = 'approved' and m.status = 'open'
+    union all
+    select 'families', m.other, c.families_at
+      from mine m join public.conversations c on c.path_id = m.id where c.families_at is not null
+    union all
+    select 'message', m.other, (select max(x.created_at) from public.messages x, me
+                                  where x.path_id = m.id and x.author_id <> me.id and x.deleted_at is null)
+      from mine m join public.conversations c on c.path_id = m.id where c.ended_at is null
+  )
+  select ev.kind, ev.peer, pr.handle, ev.at
+    from ev left join public.profiles pr on pr.id = ev.peer
+   where ev.at is not null and ev.at > now() - interval '30 days'
+   order by ev.at desc
+   limit 50
+$$;
+revoke all on function public.my_notices() from public, anon;
+grant execute on function public.my_notices() to authenticated;
+
 create or replace function public.chat_since(p_path uuid, p_after bigint default 0)
 returns jsonb
 language plpgsql security definer stable set search_path = '' as $$
@@ -250,4 +297,4 @@ revoke all on function public.chat_since(uuid, bigint) from public, anon;
 grant execute on function public.chat_since(uuid, bigint) to authenticated;
 
 notify pgrst, 'reload schema';
-select 'Sukoon step 7 is in place: walis see no names; reply, delete for everyone, the families question, and a copy for your wali.' as result;
+select 'Sukoon step 7 is in place: walis see no names; reply, delete for everyone, the families question, a copy for your wali, and notices.' as result;

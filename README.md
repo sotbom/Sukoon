@@ -1,4 +1,6 @@
-# Sukoon — marriage preparation and intentional matchmaking (prototype 0.8.0)
+# Sukoon — marriage preparation and intentional matchmaking (prototype 0.8.1)
+
+**New in 0.8.1:** walis see no names; reply and delete for everyone; "take this forward to our families?"; a copy for your own wali; notices inside the app. Run `supabase/05_family_notices.sql` first. See [what is new in 0.8.1](docs/WHATS_NEW_0.8.1.md).
 
 **New in 0.8:** the real conversation between two people, opened only when both said yes and each wali condition is met; exclusive mode while it is open; report and block. Run `supabase/04_conversation.sql` first. See [what is new in 0.8](docs/WHATS_NEW_0.8.md).
 

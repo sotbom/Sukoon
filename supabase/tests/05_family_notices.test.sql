@@ -270,3 +270,42 @@ begin
   perform t.ok(not exists (select 1 from public.my_receipts()), 'A can take the copy back');
 end $$;
 rollback;
+
+-- ───────── notices inside the app (D-60) ─────────
+begin;
+do $$
+declare
+  A uuid := gen_random_uuid(); B uuid := gen_random_uuid(); C uuid := gen_random_uuid(); D uuid := gen_random_uuid();
+  pid uuid; k text[];
+begin
+  insert into auth.users (id, email) select g.u, g.u::text from unnest(array[A,B,C,D]) as g(u);
+  insert into public.profiles (id, role, handle, gender, visible) values
+    (A,'seeker','Quiet River','woman',true), (B,'seeker','Steady Cedar','man',true),
+    (C,'seeker','Hidden Oak','man',true), (D,'seeker','Soft Lantern','woman',true);
+
+  perform t.as_user(C); perform public.express_interest(A);
+  perform t.as_user(A);
+  select array_agg(n.kind) into k from public.my_notices() n;
+  perform t.ok(k = array['interest'], 'A is told someone is interested');
+  perform t.ok((select n.peer is null and n.handle is null from public.my_notices() n where n.kind = 'interest'), 'but never who');
+  perform t.as_user(C);
+  perform t.ok(not exists (select 1 from public.my_notices()), 'the one who is interested is told nothing');
+  perform public.withdraw_interest(A);
+  perform t.as_user(A);
+  perform t.ok(not exists (select 1 from public.my_notices() n where n.kind = 'interest'), 'a withdrawn interest is no longer a notice');
+
+  pid := t.ready_pair(A, B);   -- mutual, seven lights, both said "take it further", both go on without a wali
+  perform t.as_user(A);
+  select array_agg(n.kind order by n.kind) into k from public.my_notices() n;
+  perform t.ok(k @> array['mutual','further'] and not k @> array['interest'], 'mutual and "take it further" become notices; a mutual interest is not "someone"');
+  perform t.ok((select n.handle = 'Steady Cedar' from public.my_notices() n where n.kind = 'mutual'), 'once mutual, the chosen name is given');
+  perform public.start_conversation(pid);
+  perform t.as_user(B); perform public.send_chat(pid, 'Salaam', null, null);
+  perform t.as_user(A);
+  perform t.ok(exists (select 1 from public.my_notices() n where n.kind = 'message' and n.handle = 'Steady Cedar'), 'a message from B is a notice for A');
+  perform t.as_user(B);
+  perform t.ok(not exists (select 1 from public.my_notices() n where n.kind = 'message'), 'my own message is not a notice for me');
+  perform t.as_user(D);
+  perform t.ok(not exists (select 1 from public.my_notices()), 'an outsider is told nothing');
+end $$;
+rollback;

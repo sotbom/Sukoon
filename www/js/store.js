@@ -35,6 +35,7 @@ const fresh = () => ({
   notes: {},        // candidateId -> { chapterId -> { text, done } }
   demo: { unlockAll: false, dayOffset: 0 },
   flags: {},        // one-off UI hints already shown
+  notices: { list: [], seenAt: 0, toasted: {} }, // the Notices list (notices.js); seenAt = when the list was last opened
 });
 
 function load(given) {
@@ -49,6 +50,9 @@ function load(given) {
         if (!merged[key] || typeof merged[key] !== 'object' || Array.isArray(merged[key])) merged[key] = {};
       }
       if (!Array.isArray(merged.journal)) merged.journal=[];
+      const nt = merged.notices && typeof merged.notices === 'object' && !Array.isArray(merged.notices) ? merged.notices : {};
+      merged.notices = { list: Array.isArray(nt.list) ? nt.list : [], seenAt: Number(nt.seenAt) || 0,
+        toasted: nt.toasted && typeof nt.toasted === 'object' && !Array.isArray(nt.toasted) ? nt.toasted : {} };
       const lv = merged.live && typeof merged.live === 'object' && !Array.isArray(merged.live) ? merged.live : {};
       merged.live = { ...defaults.live, ...lv };
       if (!merged.live.peers || typeof merged.live.peers !== 'object' || Array.isArray(merged.live.peers)) merged.live.peers = {};

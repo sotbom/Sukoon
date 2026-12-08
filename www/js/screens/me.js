@@ -13,6 +13,7 @@ import { taarufCount, taarufLabel } from './taaruf.js';
 import { soundOn, setSound } from '../sound.js';
 import { waliSheet, noWaliSheet } from './together.js';
 import { canVault, hasVault, vaultId, removeVault, settled } from '../vault.js';
+import * as Notices from '../notices.js';
 import * as Live from '../live.js';
 import { visibleSheet } from './explore.js';
 
@@ -58,6 +59,10 @@ export function Me() {
         h('div', { class: 'stats' }, stats.map(([n, l]) => h('div', {}, h('b', {}, n), h('span', {}, l)))),
         h('p', { class: 'muted small' }, 'Only you see this. It counts effort, not worth.')),
       h('div', { class: 'rows' },
+        h('button', { class: 'row', onclick: () => go('#notices') },
+          h('span', { class: 'row-ic' + (Notices.unread() ? ' on' : ''), html: icon('star', 18) }),
+          h('span', { class: 'row-main' }, h('b', {}, Notices.unread() ? `Notices (${Notices.unread()} new)` : 'Notices'), h('small', {}, 'Interest, replies, your wali and your daily review')),
+          h('span', { class: 'row-go', html: icon('next', 18) })),
         h('button', { class: 'row', onclick: () => go('#taaruf') },
           h('span', { class: 'row-ic on', html: icon('star', 18) }),
           h('span', { class: 'row-main' }, h('b', {}, S.taaruf.done ? 'Tell me about you, again' : 'Tell me about you'), h('small', {}, `${taarufCount()} of ${TAARUF.length} answered. A short conversation that writes your card.`)),
