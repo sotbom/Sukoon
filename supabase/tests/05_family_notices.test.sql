@@ -1,11 +1,49 @@
 -- Checks for 05_family_notices.sql, run against the local stand-in database (see harness.sh).
 --   psql -v ON_ERROR_STOP=1 -d sukoon_t -f this file
+-- The helpers are the same as in 04_conversation.test.sql.
 create schema if not exists t;
 grant usage on schema t to public;
 create or replace function t.as_user(u uuid) returns void language plpgsql as $$
 begin execute 'reset role'; perform set_config('request.jwt.claim.sub', coalesce(u::text, ''), true); execute 'set local role authenticated'; end $$;
+create or replace function t.as_admin() returns void language plpgsql as $$
+begin execute 'reset role'; end $$;
 create or replace function t.ok(c boolean, msg text) returns void language plpgsql as $$
 begin if c is not true then raise exception 'FAIL: %', msg; end if; raise notice 'PASS  %', msg; end $$;
+create or replace function t.err(stmt text, pat text, msg text) returns void language plpgsql as $$
+declare m text; begin
+  begin execute stmt; exception when others then m := sqlerrm; end;
+  if m is null then raise exception 'FAIL: % (it succeeded)', msg; end if;
+  if m not ilike '%' || pat || '%' then raise exception 'FAIL: % (wrong error: %)', msg, m; end if;
+  raise notice 'PASS  %', msg;
+end $$;
+-- Two visible seekers meet and write all seven lights. Returns the path. Nobody has said "take it further" yet.
+create or replace function t.lit_pair(x uuid, y uuid) returns uuid language plpgsql as $$
+declare pid uuid; l text;
+begin
+  perform t.as_user(x); perform public.express_interest(y);
+  perform t.as_user(y); pid := (public.express_interest(x)->>'path_id')::uuid;
+  foreach l in array array['niyyah','aaina','guftagu','sulh','ghar','deen','ufuq'] loop
+    perform t.as_user(x); perform public.seal_light(pid, l, 'x on ' || l);
+    perform t.as_user(y); perform public.seal_light(pid, l, 'y on ' || l);
+  end loop;
+  return pid;
+end $$;
+-- Both say yes and both go on without a wali: the path is ready for a conversation.
+create or replace function t.ready_pair(x uuid, y uuid) returns uuid language plpgsql as $$
+declare pid uuid; u uuid;
+begin
+  pid := t.lit_pair(x, y);
+  foreach u in array array[x, y] loop
+    perform t.as_user(u); perform public.choose_further(pid, true);
+  end loop;
+  foreach u in array array[x, y] loop
+    perform t.as_user(u);
+    perform public.declare_no_wali('none', 'My father has passed away and I have no male relative.');
+    perform public.proceed_without_wali(pid);
+  end loop;
+  return pid;
+end $$;
+grant execute on all functions in schema t to public;
 
 begin;
 do $$
@@ -62,5 +100,62 @@ end $$;
 \ir ../05_family_notices.sql
 do $$ begin
   perform t.ok(not exists (select 1 from public.wali_requests where about <> 'a potential spouse'), 'running the script again cleans old names');
+end $$;
+rollback;
+
+-- ───────── reply and delete for everyone (D-57) ─────────
+begin;
+do $$
+declare
+  A uuid := gen_random_uuid(); B uuid := gen_random_uuid(); C uuid := gen_random_uuid(); D uuid := gen_random_uuid();
+  pid uuid; pid2 uuid; m1 bigint; m2 bigint; m3 bigint; o jsonb; r jsonb;
+begin
+  insert into auth.users (id, email) select g.u, g.u::text from unnest(array[A,B,C,D]) as g(u);
+  insert into public.profiles (id, role, handle, gender, visible) values
+    (A,'seeker','Quiet River','woman',true), (B,'seeker','Steady Cedar','man',true),
+    (C,'seeker','Soft Lantern','woman',true), (D,'seeker','Tall Pine','man',true);
+  pid := t.ready_pair(A, B);
+  pid2 := t.ready_pair(C, D);
+  perform t.as_user(A); perform public.start_conversation(pid);
+  perform t.as_user(C); perform public.start_conversation(pid2);
+
+  perform t.as_user(A); m1 := (public.send_chat(pid, 'Assalamu alaikum', null, null)->>'id')::bigint;
+  perform t.as_user(B); o := public.send_chat(pid, 'Wa alaikum assalam', 'niyyah', m1); m2 := (o->>'id')::bigint;
+  perform t.ok((o->>'reply_to')::bigint = m1, 'a reply points to the message it answers');
+  perform t.as_user(C); m3 := (public.send_chat(pid2, 'Another pair', null, null)->>'id')::bigint;
+
+  perform t.as_user(B);
+  perform t.err(format('select public.send_chat(%L, %L, null, %s)', pid, 'x', m3), 'cannot be replied to', 'a reply cannot point into another conversation');
+  perform t.err(format('select public.send_chat(%L, %L, null, %s)', pid, '', m1), 'between 1 and 2000', 'the rules of send_message still hold');
+
+  perform t.as_user(A);
+  r := public.chat_since(pid, 0);
+  perform t.ok(jsonb_array_length(r->'messages') = 2 and (r->'messages'->1->>'reply_to')::bigint = m1
+               and (r->'messages'->0->>'mine')::boolean and not (r->'messages'->1->>'mine')::boolean, 'chat_since gives both messages with reply_to and mine');
+  perform t.as_user(C);
+  perform t.err(format('select public.chat_since(%L, 0)', pid), 'not yours', 'an outsider cannot read the chat');
+  perform t.err(format('select public.delete_message(%s)', m1), 'only delete your own', 'an outsider cannot delete a message');
+
+  perform t.as_user(B);
+  perform t.err(format('select public.delete_message(%s)', m1), 'only delete your own', 'a person cannot delete the other''s message');
+  perform t.as_user(A);
+  perform public.delete_message(m1);
+  perform public.delete_message(m1);   -- twice is harmless
+  perform t.as_user(B);
+  r := public.chat_since(pid, 0);
+  perform t.ok(r->'messages'->0->>'body' = '' and (r->'messages'->0->>'deleted')::boolean, 'the other person sees it deleted, with no text');
+  perform t.ok(r->'deleted' = jsonb_build_array(m1), 'the deleted ids reach the other phone, even for older messages');
+  r := public.chat_since(pid, m2);
+  perform t.ok(jsonb_array_length(r->'messages') = 0 and r->'deleted' = jsonb_build_array(m1), 'a later poll still carries the deleted ids');
+  execute 'reset role';
+  perform t.ok((select body = '' and topic is null from public.messages where id = m1), 'the text is erased on the server');
+  perform t.ok((select reply_to = m1 from public.messages where id = m2), 'a reply keeps pointing to the deleted message');
+
+  perform t.as_user(B);
+  perform t.err(format('select public.send_chat(%L, %L, null, %s)', pid, 'x', m1), 'cannot be replied to', 'a deleted message cannot be replied to');
+  perform public.end_conversation(pid);
+  perform t.err(format('select public.delete_message(%s)', m2), 'not open', 'nothing can be deleted after the conversation ended');
+  perform t.as_user(A);
+  perform t.err('select * from public.messages', 'permission denied', 'messages still cannot be read directly');
 end $$;
 rollback;

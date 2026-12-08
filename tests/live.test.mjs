@@ -10,7 +10,7 @@ localStorage.setItem('sukoon.state.v1', JSON.stringify({ onboarded: true, profil
 
 const { S } = await import('../www/js/store.js');
 const P = await import('../www/js/shared-path.js');
-const { peerFrom, idFor, convFrom, messageFrom } = await import('../www/js/live.js');
+const { peerFrom, idFor, convFrom, messageFrom, applyDeleted } = await import('../www/js/live.js');
 const { compare, personById, PEOPLE } = await import('../www/js/content/people.js');
 const { SECTIONS, wardLabel, OTHER_PERSON } = await import('../www/js/content/together.js');
 
@@ -235,4 +235,18 @@ test('a wali is shown a relation, never a name (D-53)', () => {
   assert.equal(wardLabel('Another guardian', 'woman'), 'The person you stand beside');
   assert.equal(wardLabel('Father', null), 'The person you stand beside');
   assert.equal(OTHER_PERSON, 'a potential spouse');
+});
+
+test('a reply keeps the id it answers; a deleted message keeps its place with no text (D-57)', () => {
+  const r = messageFrom({ id: 5, mine: true, body: 'yes', topic: 'deen', reply_to: '3', deleted: false });
+  assert.equal(r.replyTo, 3); assert.equal(r.deleted, false); assert.equal(r.text, 'yes');
+  const d = messageFrom({ id: 6, mine: false, body: 'still here?', topic: 'deen', reply_to: null, deleted: true });
+  assert.equal(d.text, ''); assert.equal(d.topic, null); assert.equal(d.deleted, true); assert.equal(d.replyTo, null);
+  assert.equal(messageFrom({ id: 7, body: 'x', reply_to: 'abc' }).replyTo, null, 'a broken reply id is ignored');
+  assert.equal(messageFrom({ id: 8, body: 'x', deleted: 'yes' }).deleted, false, 'only a real true means deleted');
+  const list = [{ id: 1, text: 'a', topic: 'deen', deleted: false }, { id: 2, text: 'b', deleted: false }];
+  const out = applyDeleted(list, [2, 99]);
+  assert.deepEqual(out.map((m) => [m.id, m.text, m.deleted]), [[1, 'a', false], [2, '', true]]);
+  assert.equal(applyDeleted(out, [2]), null, 'nothing new: no change');
+  assert.equal(applyDeleted(list, []), null);
 });

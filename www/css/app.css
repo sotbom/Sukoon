@@ -822,6 +822,15 @@ details.tg-row > :not(summary) { margin-top: 12px; }
 .ch-msg time { display: block; margin-top: 3px; font: 10.500px var(--sans); text-align: right; opacity: .6; }
 .ch-msg.me { align-self: flex-end; border-bottom-right-radius: 6px; background: var(--ink); color: #fff; }
 .ch-msg.them { align-self: flex-start; border-bottom-left-radius: 6px; background: #fff; }
+.ch-msg[tabindex] { cursor: pointer; }
+.ch-msg.gone p { font-style: italic; opacity: .65; }
+.ch-quote { margin: 0 0 6px; padding: 5px 9px; border-left: 3px solid currentColor; border-radius: 8px; background: rgba(127, 127, 127, .14); font: 13px/1.35 var(--sans); }
+.ch-quote b { display: block; font-size: 11px; opacity: .75; }
+.ch-quote span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .85; }
+.ch-replybar { display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: rgba(255, 255, 255, .92); border-top: 1px solid rgba(60, 50, 120, .12); font: 13px/1.35 var(--sans); }
+.ch-replybar span { flex: 1; min-width: 0; }
+.ch-replybar small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .7; }
+.ch-replybar[hidden] { display: none; }
 .ch-msg.new, .ch-sys.new, .ch-guide.new { animation: msgIn .45s var(--ease) both; }
 @keyframes msgIn { from { opacity: 0; transform: translateY(10px) scale(.96); } }
 .ch-sys { align-self: center; padding: 5px 12px; border-radius: 999px; background: rgba(255, 255, 255, .72); font-size: 11.500px; color: var(--ink-2); }
