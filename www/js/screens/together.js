@@ -756,7 +756,8 @@ function LiveChat(p) {
   const id = p.id;
   const st0 = P.path(id);
   if (!P.liveChatOpen(id) && !(st0.lchat || []).length) { go('#mutual-' + id, true); return h('section', { class: 'screen' }); }
-  let timer = null, dead = false, shown = 0, topic = null, sending = false;
+  let timer = null, dead = false, topic = null, sending = false, replyTo = null;
+  const nodes = new Map();   // message id -> [bubble, deleted when painted]
 
   const list = h('div', { class: 'ch-list', role: 'log', 'aria-live': 'polite', style: { '--tile': starTile('#ffffff', 0.85) } });
   const input = h('textarea', { rows: 1, maxlength: 2000, placeholder: 'Write a message', 'aria-label': 'Message' });
@@ -764,12 +765,44 @@ function LiveChat(p) {
   const pins = h('div', { class: 'ch-pins' });
   const count = h('small', {});
   const ended = h('div', { class: 'ch-done', hidden: true });
+  const replyBar = h('div', { class: 'ch-replybar', hidden: true });
   const compose = h('footer', { class: 'ch-compose' }, input, sendBtn);
+  const msgById = (mid) => (P.path(id).lchat || []).find((m) => m.id === mid);
+  const snippet = (m) => (!m ? 'An earlier message' : m.deleted ? 'This message was deleted.' : m.text.length > 90 ? m.text.slice(0, 90) + '…' : m.text);
+  const setReply = (m) => {
+    replyTo = m ? m.id : null;
+    replyBar.hidden = !m;
+    replyBar.replaceChildren(...(m ? [
+      h('span', {}, h('b', {}, m.mine ? 'Replying to yourself' : `Replying to ${p.handle}`), h('small', {}, snippet(m))),
+      h('button', { class: 'btn-link', 'aria-label': 'Cancel the reply', onclick: () => setReply(null) }, 'Cancel')] : []));
+    if (m) input.focus();
+  };
 
-  const bubble = (m) => h('div', { class: 'ch-msg ' + (m.mine ? 'me' : 'them') },
-    m.topic && h('small', { class: 'ch-topic' }, lightById(m.topic)?.name || ''),
-    h('p', {}, m.text),
-    h('time', {}, new Date(m.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })));
+  // Tap a message to reply to it, or (your own) to delete it for everyone.
+  const options = (m) => {
+    if (m.deleted || !P.liveChatOpen(id)) return;
+    sheet((close) => h('div', { class: 'sheet-body' },
+      h('p', { class: 'muted small' }, snippet(m)),
+      h('div', { class: 'stack' },
+        h('button', { class: 'btn btn-quiet', onclick: () => { close(); setReply(m); } }, 'Reply'),
+        m.mine && h('button', { class: 'btn btn-danger', onclick: async () => {
+          close();
+          if (!(await confirmSheet({ title: 'Delete for everyone?', body: `It is removed for both of you. ${p.handle} will see “This message was deleted.”`, yes: 'Delete for everyone', no: 'Keep it', danger: true }))) return;
+          try { await Live.deleteMessage(p, m.id); } catch (e) { return toast(e.message || 'That did not work. Try again.', 4500); }
+          if (replyTo === m.id) setReply(null);
+          paint(false);
+        } }, 'Delete for everyone'))));
+  };
+  const bubble = (m) => {
+    const quoted = m.replyTo && msgById(m.replyTo);
+    return h('div', { class: 'ch-msg ' + (m.mine ? 'me' : 'them') + (m.deleted ? ' gone' : ''), tabindex: m.deleted ? null : 0,
+      'aria-label': m.deleted ? null : 'Message. Press for reply' + (m.mine ? ' or delete' : ''),
+      onclick: () => options(m), onkeydown: (e) => { if (e.key === 'Enter') options(m); } },
+      m.replyTo && !m.deleted && h('blockquote', { class: 'ch-quote' }, h('b', {}, quoted?.mine ? 'You' : quoted ? p.handle : ''), h('span', {}, snippet(quoted))),
+      m.topic && h('small', { class: 'ch-topic' }, lightById(m.topic)?.name || ''),
+      h('p', {}, m.deleted ? 'This message was deleted.' : m.text),
+      h('time', {}, new Date(m.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })));
+  };
   const paintPins = () => {
     const conv = P.path(id).conv || {};
     pins.replaceChildren(...SECTIONS.map((s) => {
@@ -784,6 +817,7 @@ function LiveChat(p) {
     const c = P.path(id).conv;
     const open = c?.state === 'open';
     compose.hidden = !open;
+    if (!open) { replyBar.hidden = true; replyTo = null; }
     ended.hidden = open;
     if (!open && !ended.childNodes.length) ended.append(
       h('p', {}, c?.endReason === 'blocked' ? `You blocked ${p.handle}. The conversation has ended.` : 'This conversation has ended.'),
@@ -794,14 +828,20 @@ function LiveChat(p) {
 
   function paint(first) {
     const msgs = P.path(id).lchat || [];
-    for (const m of msgs.slice(shown)) {
+    let added = false;
+    for (const m of msgs) {
+      const had = nodes.get(m.id);
+      if (had && had[1] === !!m.deleted) continue;
       const node = bubble(m);
-      if (!first) node.classList.add('new');
-      list.append(node);
+      if (had) {
+        had[0].replaceWith(node);
+        // replies that quote it now say it was deleted
+        for (const r of msgs) if (r.replyTo === m.id && nodes.has(r.id)) { const n2 = bubble(r); nodes.get(r.id)[0].replaceWith(n2); nodes.set(r.id, [n2, !!r.deleted]); }
+      } else { if (!first) node.classList.add('new'); list.append(node); added = true; }
+      nodes.set(m.id, [node, !!m.deleted]);
     }
-    shown = msgs.length;
     paintPins(); paintState();
-    toBottom(!first);
+    if (added || first) toBottom(!first);
   }
   async function poll() {
     if (dead) return;
@@ -816,9 +856,9 @@ function LiveChat(p) {
     const text = input.value.trim();
     if (!text || sending) return;
     sending = true; grow();
-    try { await Live.sendChat(p, text, topic); }
+    try { await Live.sendChat(p, text, topic, replyTo); }
     catch (e) { sending = false; grow(); return toast(e.message || 'Your message was not sent. Try again.', 4500); }
-    sending = false; topic = null;
+    sending = false; topic = null; setReply(null);
     sfx.send(); haptic();
     input.value = ''; grow();
     paint(false);
@@ -861,7 +901,7 @@ function LiveChat(p) {
     h('div', { class: 'ch-pinbar' },
       h('div', { class: 'ch-pinhead' }, h('em', {}, 'Seven lights to talk through'), count),
       pins),
-    list, ended, compose);
+    list, ended, replyBar, compose);
 
   el.onShown = () => { paint(true); timer = setTimeout(poll, 300); };
   el.onHide = () => { dead = true; clearTimeout(timer); };

@@ -195,7 +195,25 @@ export function convFrom(c) {
   };
 }
 // One message from the server -> what the chat screen shows. Another person's words are text only.
-export const messageFrom = (m) => ({ id: Number(m.id) || 0, mine: m.mine === true, text: para(m.body, 2000), topic: TOPIC_IDS.includes(m.topic) ? m.topic : null, at: Date.parse(m.created_at) || Date.now() });
+// A deleted message keeps its place but has no text; `replyTo` is the id of the message it answers.
+export const messageFrom = (m) => {
+  const deleted = m.deleted === true;
+  return { id: Number(m.id) || 0, mine: m.mine === true, text: deleted ? '' : para(m.body, 2000), topic: !deleted && TOPIC_IDS.includes(m.topic) ? m.topic : null,
+    replyTo: Number(m.reply_to) > 0 ? Number(m.reply_to) : null, deleted, at: Date.parse(m.created_at) || Date.now() };
+};
+// Mark the messages the server says were deleted. Returns the new list, or null when nothing changed.
+export function applyDeleted(list, ids) {
+  const gone = new Set((Array.isArray(ids) ? ids : []).map(Number).filter((n) => n > 0));
+  if (!gone.size || !Array.isArray(list)) return null;
+  let changed = false;
+  const out = list.map((m) => (gone.has(m.id) && !m.deleted ? ((changed = true), { ...m, text: '', topic: null, deleted: true }) : m));
+  return changed ? out : null;
+}
+// Messages after `after`, and every deleted id. Falls back to the 0.8 call if script 05 has not been run yet.
+async function fetchChat(pathId, after) {
+  try { const r = await Srv.chatSince(pathId, after); return { rows: r.messages || [], deleted: r.deleted || [] }; }
+  catch (e) { if (e?.kind !== 'missing') throw e; return { rows: await Srv.messagesSince(pathId, after), deleted: [] }; }
+}
 
 const pulling = {};
 // Bring the conversation up to date: where it stands, and any messages newer than the last one on this phone.
@@ -206,18 +224,20 @@ export function pullChat(p) {
   pulling[p.id] = (async () => {
     try {
       const st = P.path(p.id), after = st.lastMsgId || 0;
-      const [conv, rows] = await Promise.all([Srv.conversationState(p.pathId), Srv.messagesSince(p.pathId, after)]);
-      const fresh = rows.map(messageFrom).filter((m) => m.id > after && m.text);
+      const [conv, got] = await Promise.all([Srv.conversationState(p.pathId), fetchChat(p.pathId, after)]);
+      const fresh = got.rows.map(messageFrom).filter((m) => m.id > after && (m.text || m.deleted));
       const c = convFrom(conv);
       const patch = { conv: c };
-      if (fresh.length) { patch.lchat = [...(st.lchat || []), ...fresh].slice(-2000); patch.lastMsgId = fresh[fresh.length - 1].id; }
+      const marked = applyDeleted(st.lchat, got.deleted);
+      if (fresh.length || marked) patch.lchat = [...(marked || st.lchat || []), ...fresh].slice(-2000);
+      if (fresh.length) patch.lastMsgId = fresh[fresh.length - 1].id;
       if (c && (c.state === 'ended' || c.state === 'closed')) { patch.closed = true; patch.closedByMe = c.endedByMe; }
       const before = JSON.stringify([st.conv, st.lastMsgId]);
       P.mirror(p.id, patch);
       if (c?.state === 'open') S.live.visible = false;
       if (c?.state === 'ended' && c.endedByMe) S.people[p.id] = 'ended';
       save();
-      return { changed: !!fresh.length || JSON.stringify([patch.conv, patch.lastMsgId ?? st.lastMsgId]) !== before, fromThem: fresh.filter((m) => !m.mine).length };
+      return { changed: !!fresh.length || !!marked || JSON.stringify([patch.conv, patch.lastMsgId ?? st.lastMsgId]) !== before, fromThem: fresh.filter((m) => !m.mine).length };
     } finally { delete pulling[p.id]; }
   })();
   return pulling[p.id];
@@ -230,9 +250,17 @@ export async function startChat(p) {
   save();
   return c;
 }
-export async function sendChat(p, text, topic) {
-  await Srv.sendMessage(p.pathId, text, topic);
+export async function sendChat(p, text, topic, replyTo) {
+  try { await Srv.sendChat(p.pathId, text, topic, replyTo); }
+  catch (e) { if (e?.kind !== 'missing' || replyTo) throw e; await Srv.sendMessage(p.pathId, text, topic); }
   return pullChat(p);
+}
+// Delete one of my own messages for both of us. There is no "delete for me only" (D-57).
+export async function deleteMessage(p, msgId) {
+  await Srv.deleteMessage(msgId);
+  const marked = applyDeleted(P.path(p.id).lchat, [msgId]);
+  if (marked) { P.mirror(p.id, { lchat: marked }); save(); }
+  return pullChat(p).catch(() => ({ changed: true, fromThem: 0 }));
 }
 export async function markTopic(p, topic, done) {
   const c = convFrom(await Srv.markTopic(p.pathId, topic, done));

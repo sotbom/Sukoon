@@ -196,3 +196,15 @@ export const markTopic = (pathId, topic, done) => rpc6('mark_topic', { p_path: p
 export const endConversation = (pathId) => rpc6('end_conversation', { p_path: pathId });
 export const blockPerson = (pathId) => rpc6('block_person', { p_path: pathId });
 export const reportPerson = (pathId, category, note) => rpc6('report_person', { p_path: pathId, p_category: category, p_note: note || null });
+// v0.8.1 (supabase/05_family_notices.sql): reply to one message, delete for everyone, and a poll that carries deletions.
+const rpc7 = async (name, body = {}) => {
+  const r = await rest('rpc/' + name, { method: 'POST', body });
+  if (!r.ok) {
+    if (r.status === 404) throw new ServerError('missing', 'The server does not know this yet. Has step 7 (05_family_notices.sql) been run in Supabase?');
+    throw said(r, 'That did not work (' + r.status + ').');
+  }
+  return r.json;
+};
+export const sendChat = (pathId, body, topic, replyTo) => rpc7('send_chat', { p_path: pathId, p_body: body, p_topic: topic || null, p_reply_to: replyTo || null });
+export const deleteMessage = (id) => rpc7('delete_message', { p_id: id });
+export const chatSince = (pathId, after) => rpc7('chat_since', { p_path: pathId, p_after: after || 0 }).then((x) => x || { messages: [], deleted: [] });
