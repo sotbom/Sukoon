@@ -36,7 +36,8 @@ updated: 2026-12-08
 2. Reply to a single message; delete a message for everyone (not only for oneself) (D-57). **Tested** (script 05).
 3. When all seven lights are talked through: each person is asked "take this forward to our families?". If both say yes, both walis are told (D-58). **Tested** (script 05).
 4. Chat receipt: a person may share their own chat with their own wali. The wali screen does not mention this until something is shared (D-59). **Tested** (script 05).
-5. In-app notices: someone is interested (no name, D-54), mutual interest, wali approval, mutual commit, new message, daily review cards. Planned.
+5. In-app notices: someone is interested (no name, D-54), mutual interest, wali approval, mutual commit, new message, daily review cards (D-60). **Tested** (script 05).
+6. **Owner:** merge PRs 6 to 9 in order, run script 05 once, install the 0.8.1 APK on two phones and a wali phone, and walk: reply, delete, the families question, a copy for the wali, and the notices.
 
 **v0.8.2: real photos.** Each person uploads their own photo; demo photos removed; a face shows only when both agree. Planned.
 

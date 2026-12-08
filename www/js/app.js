@@ -18,6 +18,8 @@ import { Journal, Entry } from './screens/journal.js';
 import { Photos } from './screens/photos.js';
 import { Profile, ProspectPreview } from './screens/profile.js';
 import { Me, Card, About } from './screens/me.js';
+import { NoticesScreen } from './screens/notices.js';
+import * as Notices from './notices.js';
 
 const TABS = [
   ['journey', 'Path', 'lantern'],
@@ -26,7 +28,7 @@ const TABS = [
   ['journal', 'Journal', 'journal'],
   ['me', 'Me', 'me'],
 ];
-const ROUTES = { journey: Journey, review: Review, explore: Explore, journal: Journal, me: Me, lesson: Lesson, person: Person, mutual: Mutual, entry: Entry, card: Card, about: About, taaruf: Taaruf, wali: Wali, chat: Chat, decide: Decide, profile: Profile, preview: ProspectPreview, photos: Photos };
+const ROUTES = { journey: Journey, review: Review, explore: Explore, journal: Journal, me: Me, lesson: Lesson, person: Person, mutual: Mutual, entry: Entry, card: Card, about: About, taaruf: Taaruf, wali: Wali, chat: Chat, decide: Decide, profile: Profile, preview: ProspectPreview, photos: Photos, notices: NoticesScreen };
 const isTab = (name) => TABS.some((t) => t[0] === name);
 
 const view = $('#view');
@@ -43,7 +45,7 @@ function parse() {
 
 function paintTabs(name) {
   tabs.replaceChildren(...TABS.map(([id, label, ic]) => {
-    const due = id === 'review' ? dueCards().length : 0;
+    const due = id === 'review' ? dueCards().length : 0, fresh = id === 'me' ? Notices.unread() : 0;
     return h('button', {
       class: 'tab' + (id === name ? ' on' : ''), 'aria-current': id === name ? 'page' : null,
       onclick: () => go('#' + id, true),
@@ -51,7 +53,8 @@ function paintTabs(name) {
       h('span', { class: 'tab-ic', html: icon(ic, 23) }),
       h('span', { class: 'tab-l' }, label),
       id === 'explore' && !exploreOpen() && h('span', { class: 'tab-lock', html: icon('lock', 10) }),
-      due > 0 && id !== name && h('span', { class: 'tab-dot', 'aria-label': `${due} cards to review` }));
+      due > 0 && id !== name && h('span', { class: 'tab-dot', 'aria-label': `${due} cards to review` }),
+      fresh > 0 && h('span', { class: 'tab-dot', 'aria-label': `${fresh} new notices` }));
   }));
 }
 
@@ -175,7 +178,19 @@ function initWeb() {
 
 document.documentElement.classList.toggle('still', !!S.settings.calm || window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 useVault({ has: hasVault, locked: vaultLocked, seal, destroy: destroyVault });
-document.addEventListener('visibilitychange', () => { if (document.hidden) syncProfile(); });
+// Notices inside the app (D-60): checked on opening, every minute while open, and on coming back to the app.
+async function checkNotices() {
+  if (vaultLocked() || !S.onboarded || S.role !== 'seeker') return;
+  let fresh = [];
+  try { fresh = await Notices.pull(); } catch { return; /* offline: next time */ }
+  const here = location.hash;
+  const show = fresh.filter((n) => n.href !== here && currentName !== 'notices');
+  if (show.length) toast(show.length > 1 ? `${show.length} new notices. See Me › Notices.` : show[0].text, 4200);
+  if (!tabs.hidden) paintTabs(currentName);
+}
+setInterval(checkNotices, 60000);
+setTimeout(checkNotices, 1500);
+document.addEventListener('visibilitychange', () => { if (document.hidden) syncProfile(); else checkNotices(); });
 initSound();
 noteRoute(location.hash);
 render();

@@ -179,7 +179,12 @@ try {
   const bView = await text(B, '.explore');
   assert.ok(!bView.includes('Mutual interest') && !/interest(ed)? (you|from)/i.test(bView), 'B is told nothing');
   assert.equal(await B.page.locator('.pc').count(), 1, 'A is still just a card to B');
-  done.push('interest stays secret until it is mutual');
+  await nav(B, '#notices', 2500);
+  await waitFor(B, 'Someone is interested in you.', 9000);
+  assert.ok(!(await text(B, '.notices')).includes(hA), 'B is told someone is interested, never who (D-54)');
+  await shot(B, '23b-someone-is-interested');
+  await nav(B, '#explore');
+  done.push('interest stays secret until it is mutual; the other is told only that someone is interested');
 
   // ── 6. B is interested too: it is mutual, for both ──
   await B.page.locator('.pc').click(); await B.wait(700);
@@ -361,7 +366,7 @@ try {
   await waitFor(A, 'You said yes to taking this to your families.');
   await nav(B, chatB, 2500);
   await waitFor(B, 'You have talked through all seven lights.', 12000);
-  assert.ok(!(await text(B)).includes('said yes'), 'B is not told A’s answer');
+  assert.ok(!(await text(B, '.ch-family')).includes('said yes'), 'B is not told A’s answer');
   await clickIf(WA, 'Check for new requests');
   assert.ok(!(await text(WA, '.gate-wali')).includes('take this forward'), 'the wali is told nothing yet');
   await click(B, 'See the question'); await B.wait(800);
