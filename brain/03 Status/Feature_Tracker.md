@@ -2,7 +2,7 @@
 title: Feature Tracker
 type: status
 baseline: v0.7.0
-updated: 2026-12-07
+updated: 2026-12-08
 ---
 
 # Feature Tracker (v0.7.0 baseline)
@@ -73,7 +73,7 @@ All v0.6 and v0.7 features for real people are **Tested and not Verified**. The 
 | Wali role and home screen | Verified | n/a | 0.4 / 0.5 | Role switching: owner report, 15 Nov. |
 | Invitation code the seeker passes on; WhatsApp share and copy | Tested | real people | 0.6 | The bug "no code shown" was fixed in 0.6. **The owner has not re-tested it.** |
 | Wali accepts by code, sees wards, approves or declines | Tested | real people | 0.6 | |
-| Wali sees only the names the seeker chose | Tested | real people | 0.6 | Source: database design and SQL tests. |
+| Wali sees no names: "Your son asks your approval to talk with a potential spouse" (D-53) | Tested | real people | 0.8.1 | Script 05 (8 SQL checks) and the two-phone walk. Was "only the names the seeker chose" (0.6). **Not yet run on the real server.** |
 | Seeker's "Check now" brings the answer | Tested | real people | 0.6 | |
 | Wali approval for **real paths** (request `ref` = path id) | Tested | real people | 0.7 | |
 | No-wali declaration (situation, reason, 3 pledges) | Tested | real people | 0.4 local; 0.7 server | The reason is readable only by the author and the admin. |
@@ -110,6 +110,8 @@ The rule "a wali cannot read the conversation" is a restriction, not a feature. 
 | Chat screen: WhatsApp-style, 7 pinned topics, suggestions, notes, "talked through" | Tested | sample people | 0.3 | The real-people version is the next row. |
 | Conversation between two real people: opens only after both yes and each wali condition; messages both ways; 7 pinned topics; "talked through" per person; either can end it; ends if a wali declines later | Tested | real people | 0.8 | Script 04 (65 SQL checks) and the two-phone browser walk. Polling every 5 s. **Not yet run on the real server.** |
 | Encrypted conversation | Planned | real people | – | Blueprint Phase 3. |
+| Reply to a single message; delete a message for everyone | Planned | real people | v0.8.1 (D-56). |
+| In-app notices: someone is interested (no name, D-54), mutual interest, wali approval, mutual commit, new message, daily review | Planned | real people | v0.8.1 (D-56). |
 | Final question; both walis informed; families screen | Tested | sample people | 0.3 | Not real. |
 | Real transcript sharing with both people's consent | Planned | real people | – | |
 | Mutual photo reveal | Tested | sample people | 0.2 | |
@@ -123,7 +125,7 @@ The rule "a wali cannot read the conversation" is a restriction, not a feature. 
 | Admin screen (read no-wali reasons, reports, bans) | Planned | real people | Today the admin is the owner, in the Supabase dashboard. |
 | Moderation and incident process | Planned | n/a | People, not code. |
 | Retention and deletion policy and jobs | Partially Implemented | real people | Exists (0.8): `purge_ended_conversations()` deletes messages 30 days after a conversation ends; the admin runs or schedules it. Missing: policy text, account deletion, other data. |
-| Push or live updates | Planned | real people | |
+| Push or live updates | Planned | real people | v0.8.3, built by GitHub Actions (D-55). A new message shows only "Someone messaged you" (D-56). |
 | Analytics | Planned | n/a | **Deliberately none.** Listed for completeness. This row is not a gap. |
 | Play Store listing, private release signing key | Planned | n/a | The debug key is public. |
 | iPhone | Partially Implemented | n/a | Exists: a web link. Missing: an App Store build. |
@@ -132,24 +134,24 @@ The rule "a wali cannot read the conversation" is a restriction, not a feature. 
 
 | Item | Status | Notes |
 |---|---|---|
-| GitHub Actions: APK and web workflows | Partially Implemented | v0.3.0 was built there and worked (owner report, 18 Nov). Not used since 0.4. Not used until v1.0. |
+| GitHub Actions: APK and web workflows | Partially Implemented | v0.3.0 was built there and worked (owner report, 18 Nov). Not used since 0.4. Used again from v0.8.3 (D-55). |
 | Repacked APKs (0.3 to 0.7) delivered in chat | Partially Implemented | Checked by script. The 0.7.0 APK is not installed on any device. |
-| Unit tests (43 of 43), SQL tests (109 + 65 checks), two-phone browser walk, smoke and path browser tests | Tested | Run in Claude's workspace, 7 Dec (v0.8.0). |
+| Unit tests (44 of 44), SQL tests (109 + 65 + 8 checks), two-phone browser walk, smoke and path browser tests | Tested | Run in Claude's workspace, 8 Dec (v0.8.1 part 1). |
 | Tests against the real Supabase | Planned | The owner runs these by hand. |
 | Tests in CI | Partially Implemented | Exists: `npm test` only. |
 
 ## Summary count (v0.7.0, counted by script on 19 Nov)
 
-The tables contain 69 rows. One row ("Wali reads chat") moved to [[Client_Requirements]] on 19 Nov, because it is a restriction and not a feature.
+The tables contain 71 rows (2 added 8 Dec). One row ("Wali reads chat") moved to [[Client_Requirements]] on 19 Nov, because it is a restriction and not a feature.
 
 | Label | Rows |
 |---|---|
 | Verified | 7 |
 | Tested | 35 |
 | Partially Implemented | 8 |
-| Planned | 18 |
+| Planned | 20 |
 | Blocked | 1 |
 | In Progress | 0 |
 | Implemented | 0 |
 
-Meaning: 5 rows have an owner report. 34 rows passed automated tests only. 30 rows are missing or incomplete (Planned, Partially Implemented, Blocked).
+Meaning: 5 rows have an owner report. 34 rows passed automated tests only. 32 rows are missing or incomplete (Planned, Partially Implemented, Blocked).

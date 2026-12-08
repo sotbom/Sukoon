@@ -10,7 +10,7 @@ import { h, icon, toast, sheet, confirmSheet, go, back, refresh, haptic, fmtDate
 import { S, save, reflectionByKey, entryText } from '../store.js';
 import { lightById } from '../content/journey.js';
 import { personById, optionLabel } from '../content/people.js';
-import { SECTIONS, sectionById, GUIDE, WALI_RELATIONS } from '../content/together.js';
+import { SECTIONS, sectionById, GUIDE, WALI_RELATIONS, OTHER_PERSON } from '../content/together.js';
 import * as P from '../shared-path.js';
 import * as Live from '../live.js';
 import { PAL, rosette, lantern, letter, starTile } from '../art.js';
@@ -244,7 +244,7 @@ async function syncWali(p) {
   const link = await Srv.createInvite(S.wali?.relation);
   S.waliLink = { id: link.id, code: link.code, status: link.status, wali_id: link.wali_id };
   if (link.status === 'accepted') {
-    const req = await Srv.askApproval(link, p.pathId || p.id, p.handle), now = P.path(p.id).waliStatus;
+    const req = await Srv.askApproval(link, p.pathId || p.id, OTHER_PERSON), now = P.path(p.id).waliStatus;
     if (req.status !== 'pending' && req.status !== now) P.waliRespond(p.id, req.status);
   }
   save();

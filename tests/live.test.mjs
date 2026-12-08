@@ -12,7 +12,7 @@ const { S } = await import('../www/js/store.js');
 const P = await import('../www/js/shared-path.js');
 const { peerFrom, idFor, convFrom, messageFrom } = await import('../www/js/live.js');
 const { compare, personById, PEOPLE } = await import('../www/js/content/people.js');
-const { SECTIONS } = await import('../www/js/content/together.js');
+const { SECTIONS, wardLabel, OTHER_PERSON } = await import('../www/js/content/together.js');
 
 const UID = '11111111-2222-3333-4444-555555555555';
 
@@ -223,4 +223,16 @@ test('a message from the other person is text, cleaned and limited', () => {
   assert.equal(m.topic, null, 'an unknown topic is dropped');
   assert.equal(messageFrom({ id: 1, mine: 'yes', body: 'hi', topic: 'deen' }).mine, false, 'only a real true is "mine"');
   assert.equal(messageFrom({ id: 1, mine: true, body: 'hi', topic: 'deen' }).topic, 'deen');
+});
+
+test('a wali is shown a relation, never a name (D-53)', () => {
+  assert.equal(wardLabel('Father', 'man'), 'Your son');
+  assert.equal(wardLabel('Mother', 'woman'), 'Your daughter');
+  assert.equal(wardLabel('Elder sister', 'man'), 'Your brother');
+  assert.equal(wardLabel('Brother', 'woman'), 'Your sister');
+  assert.equal(wardLabel('Grandfather', 'woman'), 'Your granddaughter');
+  assert.equal(wardLabel('Uncle', 'man'), 'Your nephew');
+  assert.equal(wardLabel('Another guardian', 'woman'), 'The person you stand beside');
+  assert.equal(wardLabel('Father', null), 'The person you stand beside');
+  assert.equal(OTHER_PERSON, 'a potential spouse');
 });

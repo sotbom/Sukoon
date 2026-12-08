@@ -272,7 +272,9 @@ try {
   assert.equal(ref, (await sql('select id from public.paths')), 'the request is about this path');
   await click(WA, 'Check for new requests'); await WA.wait(1500);
   const waliSees = await text(WA, '.gate-wali');
-  assert.ok(waliSees.includes(`${hA} asks your approval to talk with ${hB}`), 'the wali is told who, by chosen name only');
+  assert.ok(waliSees.includes('Your daughter asks your approval to talk with a potential spouse'), 'the wali is told by relation, not by name (D-53)');
+  assert.ok(!waliSees.includes(hA) && !waliSees.includes(hB), 'neither chosen name reaches the wali');
+  assert.equal(await sql("select count(*) from public.wali_requests where about <> 'a potential spouse'"), '0', 'no name is stored in the request');
   assert.ok(!waliSees.includes('answer for'), 'and cannot read the lights');
   await click(WA, 'I approve this conversation'); await WA.wait(1500);
   await click(A, 'Check now'); await A.wait(2000);

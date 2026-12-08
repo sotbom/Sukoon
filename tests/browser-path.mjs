@@ -400,7 +400,7 @@ try {
   assert.equal(fake.req, null, 'no request is sent before the wali has accepted');
   fake.accepted = true;
   await p3.getByRole('button', { name: 'Check now' }).click(); await p3.waitForTimeout(900);
-  assert.deepEqual({ about: fake.req.about, ref: fake.req.ref, wali_id: fake.req.wali_id, link_id: fake.req.link_id }, { about: 'Steady Cedar', ref: 'm1', wali_id: 'uid-wali', link_id: 'link-1' });
+  assert.deepEqual({ about: fake.req.about, ref: fake.req.ref, wali_id: fake.req.wali_id, link_id: fake.req.link_id }, { about: 'a potential spouse', ref: 'm1', wali_id: 'uid-wali', link_id: 'link-1' });
   assert.ok((await p3.locator('#stage').innerText()).includes('Abbu has joined'));
   fake.approved = true;
   await p3.getByRole('button', { name: 'Check now' }).click(); await p3.waitForTimeout(1000);
