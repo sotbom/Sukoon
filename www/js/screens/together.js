@@ -17,7 +17,7 @@ import { PAL, rosette, lantern, letter, starTile } from '../art.js';
 import { guide, spoken, sparks, clouds } from '../guide.js';
 import { sfx } from '../sound.js';
 import { privateBadge } from './lesson.js';
-import { photoRevealCard } from './photos.js';
+import { livePhotoCard } from './photos.js';
 
 const palVars = (color) => { const p = PAL[color]; return { '--c': p.c, '--soft': p.soft, '--deep': p.deep }; };
 let justLit = null; // section id revealed a moment ago, for the one-time animation
@@ -466,7 +466,7 @@ export function Mutual({ id }) {
         h('div', { class: 'tg-dots big' }, SECTIONS.map((s) => h('i', { class: P.litIds(id).includes(s.id) ? 'on' : '', style: { '--c': PAL[lightById(s.id).color].c } })))),
       stage === 'lights' && P.mySealedCount(id) === 0 && guide(GUIDE.start),
       stage === 'lights' || fresh ? [lightsBlock, card] : [card, lightsBlock],
-      !p.live && photoRevealCard(p),
+      p.live && p.pathId && stage !== 'closed' && livePhotoCard(p),
       stage !== 'families' && stage !== 'closed' && h('div', { class: 'mu-exit' },
         h('p', { class: 'muted small' }, 'Deciding this is not right, kindly and early, is a good outcome.'),
         h('button', { class: 'btn btn-quiet', onclick: async () => {

@@ -284,3 +284,16 @@ test('notices: interest never says who; names only once mutual (D-54, D-60)', as
   assert.equal(r.text, '3 cards are waiting for today’s review.'); assert.equal(r.href, '#review');
   assert.equal(reviewNotice(1, Date.parse(at)).key, r.key, 'one review notice a day');
 });
+
+test('a photo from the server is used only as a JPEG data URL, and only when revealed (D-61)', async () => {
+  const { safePhoto, photoStateFrom } = await import('../www/js/photo.js');
+  const ok = 'data:image/jpeg;base64,/9j/AAAA';
+  assert.equal(safePhoto(ok), ok);
+  assert.equal(safePhoto('javascript:alert(1)'), null);
+  assert.equal(safePhoto('data:image/svg+xml;base64,PHN2Zz4='), null);
+  assert.equal(safePhoto(ok + '"><img'), null);
+  assert.deepEqual(photoStateFrom({ has_mine: true, mine_agreed: true, revealed: false, their_photo: ok }), { hasMine: true, mineAgreed: true, revealed: false, theirPhoto: null });
+  assert.equal(photoStateFrom({ revealed: true, their_photo: ok }).theirPhoto, ok);
+  assert.equal(photoStateFrom({ revealed: true, their_photo: 'http://x/y.jpg' }).revealed, false);
+  assert.equal(photoStateFrom(null), null);
+});

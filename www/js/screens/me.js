@@ -67,7 +67,7 @@ export function Me() {
           h('span', { class: 'row-ic on', html: icon('star', 18) }),
           h('span', { class: 'row-main' }, h('b', {}, S.taaruf.done ? 'Tell me about you, again' : 'Tell me about you'), h('small', {}, `${taarufCount()} of ${TAARUF.length} answered. A short conversation that writes your card.`)),
           h('span', { class: 'row-go', html: icon('next', 18) })),
-        ...[['#profile','pen','My introduction & requirements','Write your own words and choose what to share'],['#preview','eye','See myself as a prospect','Your exact discovery preview'],['#photos','photo','My demo photo','Choose a sample face; hidden until mutual permission']].map(([route,ic,title,desc]) => h('button',{class:'row',onclick:()=>go(route)},h('span',{class:'row-ic',html:icon(ic,18)}),h('span',{class:'row-main'},h('b',{},title),h('small',{},desc)),h('span',{class:'row-go',html:icon('next',18)}))),
+        ...[['#profile','pen','My introduction & requirements','Write your own words and choose what to share'],['#preview','eye','See myself as a prospect','Your exact discovery preview'],['#photos','photo','My photo','Your own photo; shown only when you and one person both agree']].map(([route,ic,title,desc]) => h('button',{class:'row',onclick:()=>go(route)},h('span',{class:'row-ic',html:icon(ic,18)}),h('span',{class:'row-main'},h('b',{},title),h('small',{},desc)),h('span',{class:'row-go',html:icon('next',18)}))),
         h('button', { class: 'row', onclick: () => go('#card') },
           h('span', { class: 'row-ic', html: icon('eye', 18) }),
           h('span', { class: 'row-main' }, h('b', {}, 'My discovery card'), h('small', {}, 'What a stranger would see, and nothing more')),

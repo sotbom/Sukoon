@@ -213,4 +213,18 @@ export const shareReceipt = (pathId) => rpc7('share_receipt', { p_path: pathId }
 export const unshareReceipt = (pathId) => rpc7('unshare_receipt', { p_path: pathId });
 export const myReceipts = () => rpc7('my_receipts', {}).then((x) => x || []);
 export const myNotices = () => rpc7('my_notices', {}).then((x) => x || []);
+// v0.8.2 (supabase/06_photos.sql): real photos, shown only when both agree.
+const rpc8 = async (name, body = {}) => {
+  const r = await rest('rpc/' + name, { method: 'POST', body });
+  if (!r.ok) {
+    if (r.status === 404) throw new ServerError('missing', 'The server does not know this yet. Has step 8 (06_photos.sql) been run in Supabase?');
+    throw said(r, 'That did not work (' + r.status + ').');
+  }
+  return r.json;
+};
+export const setMyPhoto = (data) => rpc8('set_my_photo', { p_data: data });
+export const clearMyPhoto = () => rpc8('clear_my_photo', {});
+export const myPhoto = () => rpc8('my_photo', {});
+export const photoState = (pathId) => rpc8('photo_state', { p_path: pathId });
+export const revealPhoto = (pathId, yes) => rpc8('reveal_photo', { p_path: pathId, p_yes: !!yes });
 export const chatSince = (pathId, after) => rpc7('chat_since', { p_path: pathId, p_after: after || 0 }).then((x) => x || { messages: [], deleted: [] });

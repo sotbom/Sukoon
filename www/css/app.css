@@ -537,6 +537,9 @@ textarea:focus { border-color: var(--c); box-shadow: 0 0 0 4px var(--soft); }
 .photo-choice.picked {border-color:var(--brass);background:var(--mist-2);}
 .photo-choice img {width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:15px;}
 .photo-choice span {font-size:12px;}
+.my-photo {display:grid;justify-items:center;gap:12px;margin:20px 0;}
+.my-photo img {width:200px;height:200px;object-fit:cover;border-radius:24px;box-shadow:0 10px 24px -14px rgba(60,50,120,.6);}
+.reveal-pair img {width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:18px;}
 .photo-locked {display:grid;justify-items:center;text-align:center;gap:10px;padding:26px 15px;margin:18px 0;border:1px dashed var(--line);border-radius:24px;background:var(--mist);}
 .photo-reveal>.pill {margin:7px 0 13px;}
 .photo-reveal>.btn {margin-top:12px;}
