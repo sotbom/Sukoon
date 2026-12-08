@@ -159,3 +159,60 @@ begin
   perform t.err('select * from public.messages', 'permission denied', 'messages still cannot be read directly');
 end $$;
 rollback;
+
+-- ───────── "Take this forward to our families?" (D-58) ─────────
+begin;
+do $$
+declare
+  A uuid := gen_random_uuid(); B uuid := gen_random_uuid(); W uuid := gen_random_uuid(); X uuid := gen_random_uuid();
+  pid uuid; f jsonb; l text; n int;
+begin
+  insert into auth.users (id, email) select g.u, g.u::text from unnest(array[A,B,W,X]) as g(u);
+  insert into public.profiles (id, role, handle, gender, visible) values
+    (A,'seeker','Quiet River','woman',true), (B,'seeker','Steady Cedar','man',true),
+    (W,'wali','Abbu',null,false), (X,'wali','Other wali',null,false);
+  pid := t.ready_pair(A, B);
+  execute 'reset role';
+  insert into public.wali_links (seeker_id, code, relation, wali_id, status, accepted_at) values (A, 'WALICODE07', 'Father', W, 'accepted', now());
+  perform t.as_user(A); perform public.start_conversation(pid);
+
+  perform t.as_user(A);
+  perform t.err(format('select public.choose_family(%L, true)', pid), 'all seven', 'the question waits until I marked all seven lights');
+  foreach l in array array['niyyah','aaina','guftagu','sulh','ghar','deen','ufuq'] loop perform public.mark_topic(pid, l, true); end loop;
+  f := public.chat_since(pid, 0)->'family';
+  perform t.ok((f->>'ready')::boolean and not (f->>'mine')::boolean and not (f->>'both')::boolean, 'after seven marks the question is ready for me');
+  f := public.choose_family(pid, true);
+  perform t.ok((f->>'mine')::boolean and not (f->>'both')::boolean, 'my yes is recorded, both not yet');
+
+  perform t.as_user(B);
+  f := public.chat_since(pid, 0)->'family';
+  perform t.ok(not (f->>'mine')::boolean and not (f->>'both')::boolean and not (f->>'ready')::boolean, 'B is not told A''s answer');
+  perform t.as_user(W);
+  perform t.ok(not exists (select 1 from public.ward_news()), 'the wali is told nothing yet');
+
+  perform t.as_user(A); f := public.choose_family(pid, false);
+  perform t.ok(not (f->>'mine')::boolean, 'a yes can be taken back before both said yes');
+  perform public.choose_family(pid, true);
+
+  perform t.as_user(B);
+  foreach l in array array['niyyah','aaina','guftagu','sulh','ghar','deen','ufuq'] loop perform public.mark_topic(pid, l, true); end loop;
+  f := public.choose_family(pid, true);
+  perform t.ok((f->>'both')::boolean and (f->>'at') is not null, 'both said yes: it is recorded for both');
+  perform t.as_user(A);
+  perform t.ok((public.chat_since(pid, 0)->'family'->>'both')::boolean, 'A sees that both said yes');
+  f := public.choose_family(pid, false);
+  perform t.ok((f->>'both')::boolean, 'after both said yes it cannot be taken back');
+
+  perform t.as_user(W);
+  select count(*) into n from public.ward_news() w where w.kind = 'families';
+  perform t.ok(n = 1, 'A''s wali is told both wish to take it to the families');
+  perform t.ok((select to_jsonb(nw) from (select * from public.ward_news()) nw) ?& array['link_id','kind','at']
+               and not ((select to_jsonb(nw) from (select * from public.ward_news()) nw) ? 'handle'), 'the wali gets no name and no message');
+  perform t.as_user(X);
+  perform t.ok(not exists (select 1 from public.ward_news()), 'another wali is told nothing');
+  perform t.err('select * from public.family_choices', 'permission denied', 'answers cannot be read directly');
+
+  perform t.as_user(B); perform public.end_conversation(pid);
+  perform t.err(format('select public.choose_family(%L, true)', pid), 'not open', 'no answer after the conversation ended');
+end $$;
+rollback;

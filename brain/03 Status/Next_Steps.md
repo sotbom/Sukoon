@@ -34,7 +34,7 @@ updated: 2026-12-08
 **v0.8.1 (repacked APK, no new Android code)**
 1. Walis see no names: "Your son asks your approval to talk with a potential spouse" (D-53). **Tested** (script 05).
 2. Reply to a single message; delete a message for everyone (not only for oneself) (D-57). **Tested** (script 05).
-3. When all seven lights are talked through: each person is asked "take this forward to our families?". If both say yes, both walis are told. Planned.
+3. When all seven lights are talked through: each person is asked "take this forward to our families?". If both say yes, both walis are told (D-58). **Tested** (script 05).
 4. Chat receipt: a person may share their own chat with their own wali. The wali screen does not mention this until something is shared. Planned.
 5. In-app notices: someone is interested (no name, D-54), mutual interest, wali approval, mutual commit, new message, daily review cards. Planned.
 

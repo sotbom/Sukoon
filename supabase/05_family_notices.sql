@@ -15,6 +15,11 @@
 --   delete_message()  delete my own message for everyone, while the conversation is open
 --   chat_since()    new messages after an id (with reply_to and deleted), and the ids of every deleted message,
 --                   so a deletion also reaches the other phone
+--   family_choices  "Take this forward to our families?" Each person answers once they have marked all seven
+--                   topics talked through. The answer is private; when both say yes, conversations.families_at
+--                   is set and both walis are told (D-58). A "yes" can be taken back until both said yes.
+--   choose_family() the person's answer
+--   ward_news()     for a wali: that their person and a potential spouse both wish to take it to the families
 -- Functions from 04 are not changed, so 04 can still be run again. Run 05 after 04.
 
 -- 1. my_wards() without the name. The result columns change, so the old function is dropped first.
@@ -93,6 +98,71 @@ end $$;
 revoke all on function public.delete_message(bigint) from public, anon;
 grant execute on function public.delete_message(bigint) to authenticated;
 
+-- 4. "Take this forward to our families?" (D-58)
+alter table public.conversations add column if not exists families_at timestamptz;
+create table if not exists public.family_choices (
+  path_id  uuid not null references public.conversations (path_id) on delete cascade,
+  user_id  uuid not null references public.profiles (id) on delete cascade,
+  chose_at timestamptz not null default now(),
+  primary key (path_id, user_id)
+);
+alter table public.family_choices enable row level security;
+revoke all on public.family_choices from anon, authenticated;
+
+-- What one person may know: their own answer, and whether both said yes. Never the other's answer alone.
+create or replace function public._family(p_path uuid, p_me uuid) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object(
+    'mine', exists (select 1 from public.family_choices f where f.path_id = p_path and f.user_id = p_me),
+    'both', c.families_at is not null,
+    'at', c.families_at,
+    'ready', (select count(distinct t.topic) from public.topic_marks t where t.path_id = p_path and t.user_id = p_me) = 7)
+  from public.conversations c where c.path_id = p_path
+$$;
+revoke all on function public._family(uuid, uuid) from public, anon, authenticated;
+
+create or replace function public.choose_family(p_path uuid, p_yes boolean)
+returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := (select auth.uid()); pth public.paths; c public.conversations; n int;
+begin
+  if me is null then raise exception 'Sign in first.'; end if;
+  pth := public._my_path(p_path);
+  if pth.id is null then raise exception 'That introduction is not yours.'; end if;
+  perform public._recheck(p_path);
+  select * into c from public.conversations x where x.path_id = p_path for update;
+  if c.path_id is null or c.ended_at is not null then raise exception 'This conversation is not open.'; end if;
+  if c.families_at is not null then return public._family(p_path, me); end if;   -- both already said yes: final
+  if (select count(distinct t.topic) from public.topic_marks t where t.path_id = p_path and t.user_id = me) < 7 then
+    raise exception 'Mark all seven lights as talked through first.';
+  end if;
+  if p_yes then
+    insert into public.family_choices (path_id, user_id) values (p_path, me) on conflict do nothing;
+    select count(*) into n from public.family_choices f where f.path_id = p_path and f.user_id in (pth.a_id, pth.b_id);
+    if n = 2 then update public.conversations set families_at = now() where path_id = p_path; end if;
+  else
+    delete from public.family_choices f where f.path_id = p_path and f.user_id = me;
+  end if;
+  return public._family(p_path, me);
+end $$;
+revoke all on function public.choose_family(uuid, boolean) from public, anon;
+grant execute on function public.choose_family(uuid, boolean) to authenticated;
+
+-- For a wali: the people they stand beside whose conversation reached "both wish to take it to the families".
+-- No names, no messages: only the link (so the app says "Your son"), and when.
+create or replace function public.ward_news()
+returns table (link_id uuid, kind text, at timestamptz)
+language sql security definer stable set search_path = '' as $$
+  select l.id, 'families'::text, c.families_at
+    from public.wali_links l
+    join public.paths p on l.seeker_id in (p.a_id, p.b_id)
+    join public.conversations c on c.path_id = p.id
+   where l.wali_id = (select auth.uid()) and l.status = 'accepted' and c.families_at is not null
+   order by c.families_at desc
+$$;
+revoke all on function public.ward_news() from public, anon;
+grant execute on function public.ward_news() to authenticated;
+
 create or replace function public.chat_since(p_path uuid, p_after bigint default 0)
 returns jsonb
 language plpgsql security definer stable set search_path = '' as $$
@@ -107,10 +177,11 @@ begin
         'reply_to', m.reply_to, 'deleted', m.deleted_at is not null, 'created_at', m.created_at) order by m.id)
       from (select * from public.messages m where m.path_id = p_path and m.id > coalesce(p_after, 0) order by m.id limit 500) m), '[]'::jsonb),
     'deleted', coalesce((select jsonb_agg(m.id order by m.id) from public.messages m
-                          where m.path_id = p_path and m.deleted_at is not null), '[]'::jsonb));
+                          where m.path_id = p_path and m.deleted_at is not null), '[]'::jsonb),
+    'family', public._family(p_path, me));
 end $$;
 revoke all on function public.chat_since(uuid, bigint) from public, anon;
 grant execute on function public.chat_since(uuid, bigint) to authenticated;
 
 notify pgrst, 'reload schema';
-select 'Sukoon step 7 is in place: walis see no names; reply and delete for everyone.' as result;
+select 'Sukoon step 7 is in place: walis see no names; reply, delete for everyone, and the families question.' as result;
