@@ -20,6 +20,7 @@ Source: owner report, 15 Nov: the owner ran script 01. Unknown: scripts 02 and 0
 | `02_wali_requests.sql` | `wali_requests`, `my_wards()`, `answer_wali_request()` | 01 |
 | `03_paths.sql` | `profiles.visible`, `interests`, `paths`, `light_answers`, `path_choices`, `no_wali_declarations`, `path_waivers`, 12 functions, 3 constraints | 01 and 02 |
 | `04_conversation.sql` | `conversations`, `messages`, `topic_marks`, `blocks`, `reports`; triggers for exclusive mode and for ending a conversation when its path closes; 8 functions for the app, `purge_ended_conversations()` for the admin | 01, 02 and 03. **If 03 is run again, run 04 again after it** |
+| `05_family_notices.sql` | v0.8.1, part 1: `my_wards()` returns relation and gender instead of the chosen name; trigger `wali_requests_no_name` stores "a potential spouse" in every request and cleans old rows (D-53) | 01 to 04 |
 | `step2-check.html` | not a migration: a browser page the owner used to check sign-up and RLS | – |
 
 Each script ends with a one-row success message ("Sukoon step N is in place…"). Script 03 ends with `notify pgrst, 'reload schema'` so the Data API sees new functions at once.
@@ -34,6 +35,7 @@ Three numbers name the same work. Use the script file name first. Rule: say "scr
 | `02_wali_requests.sql` | step 4 ("Sukoon step 4 is in place: wali requests are ready.") | 0.6 |
 | `03_paths.sql` | step 5 ("Sukoon step 5 is in place: Explore, interest, the seven lights and “take it further” are ready.") | 0.7 |
 | `04_conversation.sql` | step 6 ("Sukoon step 6 is in place: the conversation, block, report and exclusive mode are ready.") | 0.8 |
+| `05_family_notices.sql` | step 7 ("Sukoon step 7 is in place: walis see no names.") | 0.8.1 (the 0.8.0 app also works with it) |
 
 If a result says `relation public.wali_requests does not exist`, script 02 was not run. Run 02 first, then 03.
 
@@ -165,6 +167,8 @@ stateDiagram-v2
 | Wali links/requests, no-wali declarations | Private notes, "talked through" ticks, sample-person chats |
 
 ## 6b. Test coverage (Tested, local database only)
+
+`supabase/tests/05_family_notices.test.sql`: 8 checks: `my_wards()` has no name, a request sent with a name is stored without it, an update cannot put a name back, and running the script again cleans old rows.
 
 `supabase/tests/04_conversation.test.sql`: 65 checks covering no direct access, the opening conditions (both yes, each wali condition), outsiders and walis kept out, exclusive mode, messages and topics, a wali declining later, report, block, ending, and the purge.
 

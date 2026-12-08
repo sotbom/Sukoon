@@ -2,7 +2,7 @@
 title: Decision Log
 type: history
 baseline: v0.7.0
-updated: 2026-12-07
+updated: 2026-12-08
 ---
 
 # Decision Log
@@ -41,6 +41,10 @@ Format: **ID · date · decided by · decision · reason · status**. "Owner" = 
 | D-50 | 7 Dec | **The real conversation comes before the rest of the safety work, with report and block built into it; it is v0.8.** Delete account, sign out, admin view and the rest follow. Owner choice on a decision card | Chat is where bad behaviour happens, so report and block come with it; testers are friends until v1.0 |
 | D-51 | 7 Dec | **Conversation defaults:** messages readable on the server during the pilot (end-to-end encryption after v1.0); in exclusive mode other paths are **paused, not closed**, and "busy" is shown to nobody; messages of an ended conversation are purged after **30 days**. Proposed by Claude; owner said "go" to the plan that listed them | Answers follow-up questions 1 and 2 in [[Next_Steps]] and remaining question 3 for messages |
 | D-52 | 7 Dec | **Claude's build choices for 0.8 (to confirm):** the conversation opens when either person presses "Open the conversation" (with a warning about exclusive mode), for both; it never reopens; ending or blocking closes the path; the reason for an end is told only to the one who ended it; a wali declining later ends it with nobody named; after it ends, each person must switch "Visible" on again | Keep each rule in the database and avoid telling anyone more than they need |
+| D-53 | 8 Dec | **A wali is shown no names.** The request reads "Your son asks your approval to talk with a potential spouse", worded from the wali's relation and the person's gender. The database stores no name in a request and `my_wards()` no longer returns the chosen name. Owner request, 8 Dec. **Replaces the "only chosen names" part of D-09.** | Minimal personal data; the wali needs the relation, not the name |
+| D-54 | 8 Dec | **A person is told "Someone is interested in you", with no name and no card.** Who it was stays secret until the interest is mutual. Owner choice on a decision card | Keeps D-30 (interest secret until mutual) while giving the explicit notice the owner asked for |
+| D-55 | 8 Dec | **From v0.8.3 the APK is built by GitHub Actions**, because notifications while the app is closed need new Android code that the repack tool cannot add. Owner choice on a decision card. **Replaces the owner answer of 18 Nov "no GitHub Actions until v1.0.0".** | Needs the least setup from the owner |
+| D-56 | 8 Dec | **V1.0 grows by v0.8.1 to v0.8.3** (owner request, 8 Dec): walis see no names; in-app notices; reply and delete for everyone; the "take it to our families?" step that informs both walis; a chat receipt a person may share with their own wali (walis are not told the option exists); real photos with mutual reveal (no demo photos); notifications while the app is closed, where a new message shows only "Someone messaged you". Claude's reading, to confirm: the other person is told at the start of the chat that either of them may share a copy with their own wali | Owner's own list of missing features |
 | D-42 | 19 Nov | **Feature status labels:** Planned, In Progress, Partially Implemented, Implemented, Tested, Verified, Blocked. The old label "Deferred" is replaced by **Blocked**, with the blocker named. Owner answer: "Yes use Blocked instead of Deferred" | The owner's Technical Writing Standard has no "Deferred". See [[Glossary]] section 1 |
 | D-43 | 19 Nov | The owner's **Technical Writing Standard** becomes part of the vault: [[Technical_Writing_Standard]]. Owner answer: "Yes" | The same writing rules for every document and every session |
 | D-44 | 19 Nov | The owner approved the review report [[Documentation_Review_Report_2026-11-18]] as follows: groups A, B, C, D and F applied; from group E only L-03 and L-09; group G not applied. **This is Claude's reading of an answer that listed the groups without edits. The owner should confirm.** Text marked [you decide] in [[Client_Requirements]] and [[Release_Checklist]] needs an answer | Owner message, 19 Nov |
@@ -57,14 +61,14 @@ Format: **ID · date · decided by · decision · reason · status**. "Owner" = 
 | D-06 | 14 Nov | For a man, "wali" is worded as "the elder who will speak for your family" | Cultural fit | Unknown: the owner has not confirmed it |
 | D-07 | 15 Nov | Sign-in ID is paired with a **placeholder email address** that cannot receive mail; Confirm email off | Supabase needs an email-shaped value; keeps the owner's "no email" rule | Active, confirmed working |
 | D-08 | 15 Nov | **Rules between people live in database functions** (security definer), with Row Level Security; the app never decides a rule | A modified app cannot break the rules | Active |
-| D-09 | 15 Nov | Wali never sees cards or messages; only chosen names | Consistent with D-13 | Active |
+| D-09 | 15 Nov | Wali never sees cards or messages; only chosen names | Consistent with D-13 | Names part superseded by D-53 |
 | D-30 | 16 Nov | **Interest is secret; withdrawing still counts** toward the 5-per-24-hours limit | Stop "press and retract" to probe people | Active |
 | D-31 | 16 Nov | **Lights are written in order, once, never edited**; the other's answer returns only when both sealed | Blueprint "simultaneous reveal" without trust in the app | Active |
 | D-32 | 16 Nov | "Take it further?" private until both say yes; a "no" closes for both with no reason | Blueprint exits-are-successes | Active |
 | D-33 | 16 Nov | A **closed pair never reappears** in Explore | Simplicity; avoids stalking by re-showing | **Confirmed by owner 18 Nov (D-28)** |
 | D-34 | 16 Nov | Appearing in Explore needs **three ticks** (18+/free to marry; real people; card kept on the server, can withdraw); **nothing visible by default** | Consent, honesty | Active |
 | D-35 | 16 Nov | **Sample people hidden for accounts** unless switched on | So real testing is not mixed with fiction | Active |
-| D-36 | 16 Nov | **Polling, not push**, in v0.7 | Simplicity; free plan | Revisit in v0.9 |
+| D-36 | 16 Nov | **Polling, not push**, in v0.7 | Simplicity; free plan | Push planned for v0.8.3 (D-55, D-56) |
 | D-37 | 16 Nov | Another person's text is **cleaned and shown only as text**; database rejects markup characters in names | Security | Active |
 | D-38 | 16 Nov | The real conversation and the final question are **not built in v0.7**; the path ends with "You are both ready" | Keep each step small and testable | Active |
 | D-39 | 16 Nov | The card includes **raw choices (`prefs`)** for items the person switched on, so comparisons work between real people | Needed for plain-language comparison | Active |

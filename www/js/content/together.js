@@ -187,3 +187,18 @@ export const WALI_RELATIONS = {
   woman: ['Father', 'Brother', 'Grandfather', 'Uncle', 'Another guardian'],
   man: ['Father', 'Mother', 'Elder brother', 'Elder sister', 'Uncle', 'Another elder'],
 };
+
+// What a wali calls the person they stand beside (D-53): "your son", never their name.
+// `relation` is the wali's relation to the person (from WALI_RELATIONS), `gender` the person's.
+const WARD = {
+  father: ['son', 'daughter'], mother: ['son', 'daughter'],
+  brother: ['brother', 'sister'], 'elder brother': ['brother', 'sister'], 'elder sister': ['brother', 'sister'],
+  grandfather: ['grandson', 'granddaughter'], uncle: ['nephew', 'niece'],
+};
+export function wardLabel(relation, gender) {
+  const pair = WARD[String(relation || '').trim().toLowerCase()];
+  if (!pair || (gender !== 'man' && gender !== 'woman')) return 'The person you stand beside';
+  return 'Your ' + pair[gender === 'man' ? 0 : 1];
+}
+// The only words a wali is shown about the other person.
+export const OTHER_PERSON = 'a potential spouse';

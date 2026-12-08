@@ -4,7 +4,7 @@
 import { h, icon, haptic, toast, confirmSheet } from '../dom.js';
 import { S, save, adopt, resetAll } from '../store.js';
 import { BRAND } from '../content/brand.js';
-import { GUIDE } from '../content/together.js';
+import { GUIDE, wardLabel, OTHER_PERSON } from '../content/together.js';
 import { lantern, rosette, spot } from '../art.js';
 import { guide, clouds } from '../guide.js';
 import { sfx } from '../sound.js';
@@ -75,12 +75,12 @@ export function WaliHome(onSwitch) {
       list.textContent = '';
       if (!wards.length) return say('muted', 'No one is linked to you yet. Enter the code they sent you.');
       for (const w of wards) {
-        const mine = reqs.filter((r) => r.link_id === w.link_id), who = w.handle || 'The person you stand beside';
+        const mine = reqs.filter((r) => r.link_id === w.link_id), who = wardLabel(w.relation, w.gender);
         list.append(h('div', { class: 'mu-card' },
-          h('h2', {}, who), h('p', { class: 'muted small' }, `You are their wali${w.relation ? ' (' + w.relation.toLowerCase() + ')' : ''}. You cannot read their messages; they may send you a copy.`),
+          h('h2', {}, who), h('p', { class: 'muted small' }, 'You are their wali. You cannot read their messages, and their names are not shown here.'),
           !mine.length && h('p', { class: 'muted small' }, 'No requests yet.'),
           mine.map((r) => h('div', { class: 'wreq' },
-            h('p', { class: 'prose-s' }, `${who} asks your approval to talk with ${r.about}.`),
+            h('p', { class: 'prose-s' }, `${who} asks your approval to talk with ${OTHER_PERSON}.`),
             r.status === 'pending'
               ? [h('button', { class: 'btn btn-primary', onclick: () => answer(r.id, 'approved') }, 'I approve this conversation'), h('button', { class: 'btn btn-quiet', onclick: () => answer(r.id, 'declined') }, 'I do not approve')]
               : [h('p', { class: 'muted small' }, r.status === 'approved' ? 'You approved this conversation.' : 'You did not approve this conversation.'),
@@ -96,8 +96,8 @@ export function WaliHome(onSwitch) {
   };
   const sample = h('div', { class: 'mu-card', hidden: true },
     h('h2', {}, 'A sample request'),
-    h('p', { class: 'prose-s' }, 'Quiet Jasmine, your daughter, has walked seven lights with Steady Cedar: seven written answers each, opened together. Both wish to talk further.'),
-    h('ul', { class: 'bullets' }, ['You approve a conversation, not a marriage.', 'You cannot read their messages. She may send you a copy whenever she chooses.', 'You are told if both of them wish to move toward marriage, and you can withdraw approval at any time.'].map((t) => h('li', {}, t))));
+    h('p', { class: 'prose-s' }, 'Your daughter asks your approval to talk with a potential spouse. They have walked seven lights together: seven written answers each, opened together. Both wish to talk further.'),
+    h('ul', { class: 'bullets' }, ['You approve a conversation, not a marriage.', 'You cannot read their messages.', 'You are told if both of them wish to move toward marriage, and you can withdraw approval at any time.'].map((t) => h('li', {}, t))));
   load();
   return shell('gate-wali',
     h('div', { class: 'gate-hero' }, h('span', { class: 'gate-lan', html: lantern('sage', true) }),

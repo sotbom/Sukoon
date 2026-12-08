@@ -2,7 +2,7 @@
 title: Next Steps and Roadmap to v1.0
 type: status
 baseline: v0.7.0
-updated: 2026-12-07
+updated: 2026-12-08
 ---
 
 # Next Steps
@@ -29,6 +29,18 @@ updated: 2026-12-07
 3. Report and block inside the conversation. **Tested.**
 4. Purge of ended conversations after 30 days. **Tested** (the admin runs or schedules it).
 5. **Owner:** run script 04 in Supabase, install the 0.8.0 APK on two phones, and walk the conversation (open, write both ways, end; then a second pair: report and block).
+
+### v0.8.1 to v0.8.3: owner's new items (added 8 Dec, D-56)
+**v0.8.1 (repacked APK, no new Android code)**
+1. Walis see no names: "Your son asks your approval to talk with a potential spouse" (D-53). **Tested** (script 05).
+2. Reply to a single message; delete a message for everyone (not only for oneself). Planned.
+3. When all seven lights are talked through: each person is asked "take this forward to our families?". If both say yes, both walis are told. Planned.
+4. Chat receipt: a person may share their own chat with their own wali. The wali screen does not mention this until something is shared. Planned.
+5. In-app notices: someone is interested (no name, D-54), mutual interest, wali approval, mutual commit, new message, daily review cards. Planned.
+
+**v0.8.2: real photos.** Each person uploads their own photo; demo photos removed; a face shows only when both agree. Planned.
+
+**v0.8.3: notifications while the app is closed.** Firebase push, built by GitHub Actions (D-55). A new message shows only "Someone messaged you", with no name and no text. Planned.
 
 ### v0.9: "Safe enough for family testers" (was v0.8)
 1. Self-service **delete my account**; **sign out**; hide card when erasing; fix the forgotten-password orphan (B-02, B-03). **[you decide]** Suggested expected result for delete: after the person confirms, the system deletes the row in `auth.users`, the dependent rows go by cascade (see [[Database_Documentation]] section 2), and the person cannot sign in again.
