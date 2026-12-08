@@ -10,7 +10,7 @@ localStorage.setItem('sukoon.state.v1', JSON.stringify({ onboarded: true, profil
 
 const { S } = await import('../www/js/store.js');
 const P = await import('../www/js/shared-path.js');
-const { peerFrom, idFor, convFrom, messageFrom, applyDeleted, familyFrom } = await import('../www/js/live.js');
+const { peerFrom, idFor, convFrom, messageFrom, applyDeleted, familyFrom, receiptFrom, receiptLinesFrom } = await import('../www/js/live.js');
 const { compare, personById, PEOPLE } = await import('../www/js/content/people.js');
 const { SECTIONS, wardLabel, OTHER_PERSON } = await import('../www/js/content/together.js');
 
@@ -256,4 +256,14 @@ test('the families answer: only my own answer and whether both said yes (D-58)',
   assert.equal(familyFrom({ mine: 'yes', both: 1 }).mine, false, 'only a real true counts');
   assert.equal(familyFrom({ both: true, at: '2026-12-08T10:00:00Z' }).at, Date.parse('2026-12-08T10:00:00Z'));
   assert.equal(familyFrom(null), null);
+});
+
+test('a copy for the wali is text only (D-59)', () => {
+  assert.deepEqual(receiptFrom({ shared_at: '2026-12-08T10:00:00Z' }), { at: Date.parse('2026-12-08T10:00:00Z') });
+  assert.equal(receiptFrom(null), null); assert.equal(receiptFrom({ shared_at: 'x' }), null);
+  const lines = receiptLinesFrom([{ mine: true, body: '<b>hi</b>', at: '2026-12-08T10:00:00Z' }, { mine: 'yes', body: '' }, { body: 'ok' }]);
+  assert.equal(lines.length, 2, 'empty lines are dropped');
+  assert.equal(lines[0].text, '<b>hi</b>', 'kept as text; the screen shows it as text only');
+  assert.equal(lines[1].mine, false);
+  assert.deepEqual(receiptLinesFrom('nope'), []);
 });

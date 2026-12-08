@@ -216,3 +216,57 @@ begin
   perform t.err(format('select public.choose_family(%L, true)', pid), 'not open', 'no answer after the conversation ended');
 end $$;
 rollback;
+
+-- ───────── a copy of the conversation for my own wali (D-59) ─────────
+begin;
+do $$
+declare
+  A uuid := gen_random_uuid(); B uuid := gen_random_uuid(); W uuid := gen_random_uuid(); V uuid := gen_random_uuid();
+  pid uuid; m1 bigint; m2 bigint; m3 bigint; r record; n int;
+begin
+  insert into auth.users (id, email) select g.u, g.u::text from unnest(array[A,B,W,V]) as g(u);
+  insert into public.profiles (id, role, handle, gender, visible) values
+    (A,'seeker','Quiet River','woman',true), (B,'seeker','Steady Cedar','man',true),
+    (W,'wali','Abbu',null,false), (V,'wali','Other',null,false);
+  pid := t.ready_pair(A, B);
+  execute 'reset role';
+  insert into public.wali_links (seeker_id, code, relation, wali_id, status, accepted_at) values (A, 'WALICODE08', 'Father', W, 'accepted', now());
+  insert into public.wali_links (seeker_id, code, relation) values (B, 'WALICODE09', 'Father');   -- B's wali never accepted
+  perform t.as_user(A); perform public.start_conversation(pid);
+  perform t.err(format('select public.share_receipt(%L)', pid), 'no messages', 'nothing to share before a message');
+  m1 := (public.send_chat(pid, 'Hello from A', null, null)->>'id')::bigint;
+  perform t.as_user(B); m2 := (public.send_chat(pid, 'Hello from B', null, null)->>'id')::bigint;
+
+  perform t.as_user(W);
+  perform t.ok(not exists (select 1 from public.my_receipts()), 'the wali sees nothing until a copy is shared');
+  perform t.as_user(B);
+  perform t.err(format('select public.share_receipt(%L)', pid), 'no wali who has accepted', 'a person whose wali has not accepted cannot share');
+  perform t.as_user(V);
+  perform t.err(format('select public.share_receipt(%L)', pid), 'not yours', 'an outsider cannot share');
+
+  perform t.as_user(A);
+  perform t.ok((public.share_receipt(pid)->>'shared')::boolean, 'A shares a copy with her own wali');
+  perform t.ok((public.chat_since(pid, 0)->'receipt') is not null, 'A sees that she shared it');
+  perform t.as_user(B);
+  perform t.ok((public.chat_since(pid, 0)->'receipt') = 'null'::jsonb, 'B''s own state shows no copy of his');
+  m3 := (public.send_chat(pid, 'Written after the copy', null, null)->>'id')::bigint;
+
+  perform t.as_user(W);
+  select * into r from public.my_receipts();
+  perform t.ok(jsonb_array_length(r.lines) = 2, 'the wali reads the messages up to the moment of sharing');
+  perform t.ok((r.lines->0->>'mine')::boolean and not (r.lines->1->>'mine')::boolean, 'the wali can tell which lines her person wrote');
+  perform t.ok(not (r.lines::text ilike '%Quiet River%' or r.lines::text ilike '%Steady Cedar%'), 'no names in the copy');
+  perform t.as_user(V);
+  perform t.ok(not exists (select 1 from public.my_receipts()), 'another wali sees nothing');
+
+  perform t.as_user(A); perform public.delete_message(m1);
+  perform t.as_user(W);
+  select * into r from public.my_receipts();
+  perform t.ok(jsonb_array_length(r.lines) = 1 and r.lines->0->>'body' = 'Hello from B', 'a message deleted for everyone leaves the copy too');
+  perform t.err('select * from public.chat_receipts', 'permission denied', 'copies cannot be read directly');
+
+  perform t.as_user(A); perform public.unshare_receipt(pid);
+  perform t.as_user(W);
+  perform t.ok(not exists (select 1 from public.my_receipts()), 'A can take the copy back');
+end $$;
+rollback;

@@ -209,4 +209,7 @@ export const sendChat = (pathId, body, topic, replyTo) => rpc7('send_chat', { p_
 export const deleteMessage = (id) => rpc7('delete_message', { p_id: id });
 export const chooseFamily = (pathId, yes) => rpc7('choose_family', { p_path: pathId, p_yes: !!yes });
 export const wardNews = () => rpc7('ward_news', {}).then((x) => x || []);
+export const shareReceipt = (pathId) => rpc7('share_receipt', { p_path: pathId });
+export const unshareReceipt = (pathId) => rpc7('unshare_receipt', { p_path: pathId });
+export const myReceipts = () => rpc7('my_receipts', {}).then((x) => x || []);
 export const chatSince = (pathId, after) => rpc7('chat_since', { p_path: pathId, p_after: after || 0 }).then((x) => x || { messages: [], deleted: [] });
