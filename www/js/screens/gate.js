@@ -1,7 +1,8 @@
 // The doors before the path (0.4): who is holding the phone, the wali's home, creating the sign-in ID and
 // password, and the lock screen. There is no server yet, so the ID signs in to nothing: it is created here
 // so the flow, the wording and the on-device encryption can be tried now.
-import { h, icon, haptic, toast, confirmSheet } from '../dom.js';
+import { h, icon, haptic, toast, confirmSheet, sheet } from '../dom.js';
+import { receiptLinesFrom } from '../live.js';
 import { S, save, adopt, resetAll } from '../store.js';
 import { BRAND } from '../content/brand.js';
 import { GUIDE, wardLabel, OTHER_PERSON } from '../content/together.js';
@@ -9,7 +10,7 @@ import { lantern, rosette, spot } from '../art.js';
 import { guide, clouds } from '../guide.js';
 import { sfx } from '../sound.js';
 import { canVault, createVault, unlock, newId, vaultId, destroyVault } from '../vault.js';
-import { signUp, signIn, pullProfile, pushProfile, syncProfile, ServerError, signedIn, acceptInvite, myWards, waliRequests, answerRequest, wardNews } from '../server.js';
+import { signUp, signIn, pullProfile, pushProfile, syncProfile, ServerError, signedIn, acceptInvite, myWards, waliRequests, answerRequest, wardNews, myReceipts } from '../server.js';
 
 const shell = (cls, ...kids) => h('section', { class: 'screen gate ' + cls }, clouds(), h('div', { class: 'scroll gate-body' }, kids));
 
@@ -57,6 +58,16 @@ export function SignIn(onDone, onBack) {
     h('button', { class: 'btn-link', onclick: onBack }, 'Back'));
 }
 
+// A copy shared by the person a wali stands beside (D-59): text only, no names.
+function readCopy(who, copy) {
+  const lines = receiptLinesFrom(copy.lines);
+  sheet(() => h('div', { class: 'sheet-body copy' },
+    h('p', { class: 'muted small' }, `${who} chose to share this with you. Please keep it private.`),
+    !lines.length && h('p', { class: 'muted' }, 'There is nothing left to read in this copy.'),
+    h('div', { class: 'copy-lines' }, lines.map((l) => h('div', { class: 'copy-line' + (l.mine ? ' mine' : '') },
+      h('b', {}, l.mine ? who : 'A potential spouse'), h('p', {}, l.text))))), { title: 'A shared conversation' });
+}
+
 // ── 2. The wali's home ──
 export function WaliHome(onSwitch) {
   const live = signedIn();
@@ -73,6 +84,7 @@ export function WaliHome(onSwitch) {
     try {
       const wards = await myWards(), reqs = await waliRequests();
       const news = await wardNews().catch(() => []);   // needs script 05; older servers simply have no news
+      const copies = await myReceipts().catch(() => []);
       list.textContent = '';
       if (!wards.length) return say('muted', 'No one is linked to you yet. Enter the code they sent you.');
       for (const w of wards) {
@@ -82,6 +94,10 @@ export function WaliHome(onSwitch) {
           news.filter((n) => n.link_id === w.link_id && n.kind === 'families').map((n) => h('div', { class: 'wreq news' },
             h('p', { class: 'prose-s' }, `${who} and ${OTHER_PERSON} both wish to take this forward to the families.`),
             h('p', { class: 'muted small' }, `Told on ${new Date(n.at).toLocaleDateString()}. Please speak with them about the next step.`))),
+          copies.filter((c) => c.link_id === w.link_id).map((c) => h('div', { class: 'wreq news' },
+            h('p', { class: 'prose-s' }, `${who} shared a copy of a conversation with you.`),
+            h('p', { class: 'muted small' }, `Shared on ${new Date(c.shared_at).toLocaleDateString()}. No names are shown.`),
+            h('button', { class: 'btn btn-quiet', onclick: () => readCopy(who, c) }, 'Read the copy'))),
           !mine.length && h('p', { class: 'muted small' }, 'No requests yet.'),
           mine.map((r) => h('div', { class: 'wreq' },
             h('p', { class: 'prose-s' }, `${who} asks your approval to talk with ${OTHER_PERSON}.`),

@@ -892,8 +892,22 @@ function LiveChat(p) {
 
   const afterEnd = () => { clearTimeout(timer); paint(false); };
   const menu = () => sheet((close) => h('div', { class: 'sheet-body' },
-    h('p', { class: 'muted small' }, 'A wali cannot read this conversation. Only the two of you can.'),
+    h('p', { class: 'muted small' }, P.path(id).receipt
+      ? `You shared a copy with your wali on ${fmtDate(P.path(id).receipt.at)}. They see no names.`
+      : 'A wali cannot read this conversation, unless you share a copy with your own wali.'),
     h('div', { class: 'stack' },
+      h('button', { class: 'btn btn-quiet', onclick: async () => {
+        close();
+        const again = !!P.path(id).receipt;
+        if (!(await confirmSheet({ title: again ? 'Update the copy for your wali?' : 'Share a copy with your wali?', body: `Your wali will be able to read this conversation up to now, without names: your words as yours, ${p.handle}’s as “a potential spouse”. Messages deleted for everyone stay hidden. You can take the copy back at any time.`, yes: again ? 'Update the copy' : 'Share a copy' }))) return;
+        try { await Live.shareReceipt(p); } catch (e) { return toast(e.message || 'That did not work. Try again.', 4500); }
+        haptic('success'); toast('Your wali can now read a copy');
+      } }, P.path(id).receipt ? 'Update the copy for my wali' : 'Share a copy with my wali'),
+      P.path(id).receipt && h('button', { class: 'btn btn-quiet', onclick: async () => {
+        close();
+        try { await Live.unshareReceipt(p); } catch (e) { return toast(e.message || 'That did not work. Try again.', 4500); }
+        toast('The copy has been taken back');
+      } }, 'Take back the copy'),
       h('button', { class: 'btn btn-quiet', onclick: async () => {
         close();
         if (!(await confirmSheet({ title: 'End this conversation?', body: `${p.handle} will be told, simply and kindly, that it has ended. No reason is passed on, and it does not reopen.`, yes: 'End the conversation', no: 'Stay' }))) return;
@@ -910,7 +924,7 @@ function LiveChat(p) {
 
   const intro = [
     h('div', { class: 'ch-sys' }, basis(p, P.path(id))),
-    h('div', { class: 'ch-sys' }, 'A wali cannot read this. Either of you may end it at any time.'),
+    h('div', { class: 'ch-sys' }, 'A wali cannot read this. Either of you may share a copy with your own wali, and either of you may end it at any time.'),
     guide(GUIDE.chat, 'ch-guide'),
   ];
   list.append(...intro);
@@ -920,7 +934,7 @@ function LiveChat(p) {
       h('button', { class: 'icon-btn', 'aria-label': 'Back', onclick: () => back('#mutual-' + id), html: icon('back') }),
       h('span', { class: 'ch-av', html: rosette(p.handle) }),
       h('span', { class: 'ch-who' }, h('b', {}, p.handle), h('small', {}, 'Real conversation')),
-      h('button', { class: 'icon-btn ch-share', 'aria-label': 'End, report or block', onclick: menu, html: icon('shield', 20) })),
+      h('button', { class: 'icon-btn ch-share', 'aria-label': 'Share with my wali, end, report or block', onclick: menu, html: icon('shield', 20) })),
     h('div', { class: 'ch-pinbar' },
       h('div', { class: 'ch-pinhead' }, h('em', {}, 'Seven lights to talk through'), count),
       pins),

@@ -212,10 +212,12 @@ export function applyDeleted(list, ids) {
 // "Take this forward to our families?" (D-58): my own answer, whether both said yes, and whether I may answer yet.
 export const familyFrom = (f) => (f && typeof f === 'object'
   ? { mine: f.mine === true, both: f.both === true, ready: f.ready === true, at: Date.parse(f.at) || null } : null);
+// Whether I have shared a copy of this conversation with my own wali (D-59), and when.
+export const receiptFrom = (r) => (r && typeof r === 'object' && Date.parse(r.shared_at) ? { at: Date.parse(r.shared_at) } : null);
 // Messages after `after`, and every deleted id. Falls back to the 0.8 call if script 05 has not been run yet.
 async function fetchChat(pathId, after) {
-  try { const r = await Srv.chatSince(pathId, after); return { rows: r.messages || [], deleted: r.deleted || [], family: familyFrom(r.family) }; }
-  catch (e) { if (e?.kind !== 'missing') throw e; return { rows: await Srv.messagesSince(pathId, after), deleted: [], family: null }; }
+  try { const r = await Srv.chatSince(pathId, after); return { rows: r.messages || [], deleted: r.deleted || [], family: familyFrom(r.family), receipt: receiptFrom(r.receipt) }; }
+  catch (e) { if (e?.kind !== 'missing') throw e; return { rows: await Srv.messagesSince(pathId, after), deleted: [], family: null, receipt: null }; }
 }
 
 const pulling = {};
@@ -230,7 +232,7 @@ export function pullChat(p) {
       const [conv, got] = await Promise.all([Srv.conversationState(p.pathId), fetchChat(p.pathId, after)]);
       const fresh = got.rows.map(messageFrom).filter((m) => m.id > after && (m.text || m.deleted));
       const c = convFrom(conv);
-      const patch = { conv: c, family: got.family };
+      const patch = { conv: c, family: got.family, receipt: got.receipt };
       const marked = applyDeleted(st.lchat, got.deleted);
       if (fresh.length || marked) patch.lchat = [...(marked || st.lchat || []), ...fresh].slice(-2000);
       if (fresh.length) patch.lastMsgId = fresh[fresh.length - 1].id;
@@ -265,6 +267,17 @@ export async function deleteMessage(p, msgId) {
   if (marked) { P.mirror(p.id, { lchat: marked }); save(); }
   return pullChat(p).catch(() => ({ changed: true, fromThem: 0 }));
 }
+export async function shareReceipt(p) {
+  const r = await Srv.shareReceipt(p.pathId);
+  P.mirror(p.id, { receipt: receiptFrom(r) || { at: Date.now() } }); save();
+}
+export async function unshareReceipt(p) {
+  await Srv.unshareReceipt(p.pathId);
+  P.mirror(p.id, { receipt: null }); save();
+}
+// For a wali: each copy shared with them, as lines of text. `mine` = written by the person they stand beside.
+export const receiptLinesFrom = (lines) => (Array.isArray(lines) ? lines : []).slice(0, 2000)
+  .map((l) => ({ mine: l?.mine === true, text: para(l?.body, 2000), at: Date.parse(l?.at) || null })).filter((l) => l.text);
 export async function chooseFamily(p, yes) {
   const f = familyFrom(await Srv.chooseFamily(p.pathId, yes));
   P.mirror(p.id, { family: f }); save();

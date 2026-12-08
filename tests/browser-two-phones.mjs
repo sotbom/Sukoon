@@ -376,8 +376,25 @@ try {
   await shot(WA, '36c-wali-families');
   done.push('“take this forward to our families?” stays private until both say yes; then the wali is told, without names');
 
+  // ── 13c. A copy for A's own wali (0.8.1, D-59): only when she shares it; no names; deleted lines stay hidden ──
+  assert.ok(!(await text(WA, '.gate-wali')).includes('copy'), 'the wali is not told a copy is possible');
+  await A.page.getByRole('button', { name: 'Share with my wali, end, report or block', exact: true }).click(); await A.wait(500);
+  await click(A, 'Share a copy with my wali', A.page.locator('.sheet')); await A.wait(500);
+  await click(A, 'Share a copy', A.page.locator('.sheet')); await A.wait(1500);
+  assert.equal(await sql('select count(*) from public.chat_receipts'), '1', 'the copy is recorded on the server');
+  await clickIf(WA, 'Check for new requests');
+  assert.ok((await text(WA, '.gate-wali')).includes('Your daughter shared a copy of a conversation with you.'));
+  await click(WA, 'Read the copy'); await WA.wait(600);
+  const copy = await text(WA, '.sheet');
+  assert.ok(copy.includes('Then let us begin with niyyah.') && copy.includes('A potential spouse') && copy.includes('Your daughter'), 'the wali reads the lines, by role');
+  assert.ok(!copy.includes(hA) && !copy.includes(hB), 'no names in the copy');
+  assert.ok(!copy.includes('Sent by mistake'), 'a message deleted for everyone is not in the copy');
+  await shot(WA, '36d-wali-copy');
+  await WA.page.locator('.sheet-wrap').click({ position: { x: 5, y: 5 } }); await WA.wait(400);
+  done.push('a person may share a copy with their own wali; it has no names and leaves out deleted messages');
+
   // ── 14. Report and block: the conversation ends; the other is told only that it ended ──
-  await B.page.getByRole('button', { name: 'End, report or block', exact: true }).click(); await B.wait(500);
+  await B.page.getByRole('button', { name: 'Share with my wali, end, report or block', exact: true }).click(); await B.wait(500);
   await click(B, `Report ${hA}`); await B.wait(500);
   await B.page.getByText('Disrespectful or hurtful').click();
   await B.page.getByLabel('What happened').fill('Only a test.');

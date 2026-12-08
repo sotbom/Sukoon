@@ -78,7 +78,8 @@ All v0.6 and v0.7 features for real people are **Tested and not Verified**. The 
 | Wali approval for **real paths** (request `ref` = path id) | Tested | real people | 0.7 | |
 | No-wali declaration (situation, reason, 3 pledges) | Tested | real people | 0.4 local; 0.7 server | The reason is readable only by the author and the admin. |
 | Other side told THAT there is no wali, never why | Tested | real people | 0.7 | |
-| Transcript "send a copy to my wali" | Tested | sample people | 0.4 | The real version is not built. |
+| Transcript "send a copy to my wali" | Tested | sample people | 0.4 | Sample version. |
+| A copy of the real conversation for my own wali, no names (D-59) | Tested | real people | 0.8.1 | Script 05 (14 SQL checks) and the two-phone walk. **Not yet run on the real server.** |
 | Check that a wali is truly a relative | Planned | n/a | – | Cannot be checked today. |
 
 The rule "a wali cannot read the conversation" is a restriction, not a feature. See [[Client_Requirements]] section C.
@@ -137,18 +138,18 @@ The rule "a wali cannot read the conversation" is a restriction, not a feature. 
 |---|---|---|
 | GitHub Actions: APK and web workflows | Partially Implemented | v0.3.0 was built there and worked (owner report, 18 Nov). Not used since 0.4. Used again from v0.8.3 (D-55). |
 | Repacked APKs (0.3 to 0.7) delivered in chat | Partially Implemented | Checked by script. The 0.7.0 APK is not installed on any device. |
-| Unit tests (46 of 46), SQL tests (109 + 65 + 37 checks), two-phone browser walk, smoke and path browser tests | Tested | Run in Claude's workspace, 8 Dec (v0.8.1 part 3). |
+| Unit tests (47 of 47), SQL tests (109 + 65 + 51 checks), two-phone browser walk, smoke and path browser tests | Tested | Run in Claude's workspace, 8 Dec (v0.8.1 part 4). |
 | Tests against the real Supabase | Planned | The owner runs these by hand. |
 | Tests in CI | Partially Implemented | Exists: `npm test` only. |
 
 ## Summary count (v0.7.0, counted by script on 19 Nov)
 
-The tables contain 72 rows (3 added 8 Dec). One row ("Wali reads chat") moved to [[Client_Requirements]] on 19 Nov, because it is a restriction and not a feature.
+The tables contain 73 rows (4 added 8 Dec). One row ("Wali reads chat") moved to [[Client_Requirements]] on 19 Nov, because it is a restriction and not a feature.
 
 | Label | Rows |
 |---|---|
 | Verified | 7 |
-| Tested | 37 |
+| Tested | 38 |
 | Partially Implemented | 8 |
 | Planned | 19 |
 | Blocked | 1 |

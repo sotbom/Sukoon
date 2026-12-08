@@ -20,6 +20,10 @@
 --                   is set and both walis are told (D-58). A "yes" can be taken back until both said yes.
 --   choose_family() the person's answer
 --   ward_news()     for a wali: that their person and a potential spouse both wish to take it to the families
+--   chat_receipts   a person shares a copy of their conversation with their own wali (D-59). It is not a frozen
+--                   file: the wali reads the messages up to the moment of sharing, minus any deleted for everyone,
+--                   and nothing once the messages are purged. No names: "Your son" and "a potential spouse".
+--   share_receipt() / unshare_receipt() / my_receipts() (the wali's side)
 -- Functions from 04 are not changed, so 04 can still be run again. Run 05 after 04.
 
 -- 1. my_wards() without the name. The result columns change, so the old function is dropped first.
@@ -163,6 +167,67 @@ $$;
 revoke all on function public.ward_news() from public, anon;
 grant execute on function public.ward_news() to authenticated;
 
+-- 5. A copy of the conversation for my own wali (D-59)
+create table if not exists public.chat_receipts (
+  path_id   uuid not null references public.conversations (path_id) on delete cascade,
+  seeker_id uuid not null references public.profiles (id) on delete cascade,
+  link_id   uuid not null references public.wali_links (id) on delete cascade,
+  upto_id   bigint not null,
+  shared_at timestamptz not null default now(),
+  primary key (path_id, seeker_id)
+);
+alter table public.chat_receipts enable row level security;
+revoke all on public.chat_receipts from anon, authenticated;
+
+-- Share (or bring up to date) a copy with the wali who accepted my invitation.
+create or replace function public.share_receipt(p_path uuid)
+returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := (select auth.uid()); pth public.paths; lnk public.wali_links; upto bigint;
+begin
+  if me is null then raise exception 'Sign in first.'; end if;
+  pth := public._my_path(p_path);
+  if pth.id is null then raise exception 'That introduction is not yours.'; end if;
+  if not exists (select 1 from public.conversations c where c.path_id = p_path) then raise exception 'There is no conversation to share yet.'; end if;
+  select * into lnk from public.wali_links l where l.seeker_id = me and l.status = 'accepted' and l.wali_id is not null;
+  if lnk.id is null then raise exception 'You have no wali who has accepted your invitation.'; end if;
+  select max(m.id) into upto from public.messages m where m.path_id = p_path;
+  if upto is null then raise exception 'There are no messages to share yet.'; end if;
+  insert into public.chat_receipts (path_id, seeker_id, link_id, upto_id) values (p_path, me, lnk.id, upto)
+  on conflict (path_id, seeker_id) do update set link_id = excluded.link_id, upto_id = excluded.upto_id, shared_at = now();
+  return jsonb_build_object('shared', true, 'shared_at', now());
+end $$;
+revoke all on function public.share_receipt(uuid) from public, anon;
+grant execute on function public.share_receipt(uuid) to authenticated;
+
+create or replace function public.unshare_receipt(p_path uuid)
+returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := (select auth.uid());
+begin
+  if me is null then raise exception 'Sign in first.'; end if;
+  delete from public.chat_receipts r where r.path_id = p_path and r.seeker_id = me;
+  return jsonb_build_object('shared', false);
+end $$;
+revoke all on function public.unshare_receipt(uuid) from public, anon;
+grant execute on function public.unshare_receipt(uuid) to authenticated;
+
+-- For a wali: each copy shared with them. `mine` = written by the person they stand beside. No names.
+create or replace function public.my_receipts()
+returns table (link_id uuid, shared_at timestamptz, lines jsonb)
+language sql security definer stable set search_path = '' as $$
+  select r.link_id, r.shared_at,
+         coalesce((select jsonb_agg(jsonb_build_object('mine', m.author_id = r.seeker_id, 'body', m.body, 'at', m.created_at) order by m.id)
+                     from public.messages m
+                    where m.path_id = r.path_id and m.id <= r.upto_id and m.deleted_at is null), '[]'::jsonb)
+    from public.chat_receipts r
+    join public.wali_links l on l.id = r.link_id and l.seeker_id = r.seeker_id and l.status = 'accepted'
+   where l.wali_id = (select auth.uid())
+   order by r.shared_at desc
+$$;
+revoke all on function public.my_receipts() from public, anon;
+grant execute on function public.my_receipts() to authenticated;
+
 create or replace function public.chat_since(p_path uuid, p_after bigint default 0)
 returns jsonb
 language plpgsql security definer stable set search_path = '' as $$
@@ -178,10 +243,11 @@ begin
       from (select * from public.messages m where m.path_id = p_path and m.id > coalesce(p_after, 0) order by m.id limit 500) m), '[]'::jsonb),
     'deleted', coalesce((select jsonb_agg(m.id order by m.id) from public.messages m
                           where m.path_id = p_path and m.deleted_at is not null), '[]'::jsonb),
-    'family', public._family(p_path, me));
+    'family', public._family(p_path, me),
+    'receipt', (select jsonb_build_object('shared_at', r.shared_at) from public.chat_receipts r where r.path_id = p_path and r.seeker_id = me));
 end $$;
 revoke all on function public.chat_since(uuid, bigint) from public, anon;
 grant execute on function public.chat_since(uuid, bigint) to authenticated;
 
 notify pgrst, 'reload schema';
-select 'Sukoon step 7 is in place: walis see no names; reply, delete for everyone, and the families question.' as result;
+select 'Sukoon step 7 is in place: walis see no names; reply, delete for everyone, the families question, and a copy for your wali.' as result;
