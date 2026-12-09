@@ -1,7 +1,7 @@
 // The doors before the path (0.4): who is holding the phone, the wali's home, creating the sign-in ID and
 // password, and the lock screen. There is no server yet, so the ID signs in to nothing: it is created here
 // so the flow, the wording and the on-device encryption can be tried now.
-import { h, icon, haptic, toast, confirmSheet, sheet } from '../dom.js';
+import { h, icon, haptic, toast, confirmSheet, sheet, cornerBack } from '../dom.js';
 import { receiptLinesFrom } from '../live.js';
 import * as Push from '../push.js';
 import { S, save, adopt, resetAll } from '../store.js';
@@ -14,6 +14,7 @@ import { canVault, createVault, unlock, newId, vaultId, destroyVault } from '../
 import { signUp, signIn, reconnect, pullProfile, pushProfile, syncProfile, ServerError, signedIn, acceptInvite, myWards, waliRequests, answerRequest, wardNews, myReceipts } from '../server.js';
 
 const shell = (cls, ...kids) => h('section', { class: 'screen gate ' + cls }, clouds(), h('div', { class: 'scroll gate-body' }, kids));
+const withBack = (el, onBack) => { if (onBack) el.prepend(cornerBack(() => { haptic(); onBack(); })); return el; };
 
 // ── 1. Who is holding this phone? ──
 export function RoleChoice(onChosen, onSignIn) {
@@ -70,7 +71,7 @@ function readCopy(who, copy) {
 }
 
 // ── 2. The wali's home ──
-export function WaliHome(onSwitch) {
+export function WaliHome(onSwitch, onBack) {
   const live = signedIn();
   // Not signed in to the server: with an account, sign in again with the app's password; without one, make it.
   const again = !live && S.account?.id && h('div', { class: 'mu-card' },
@@ -107,7 +108,7 @@ export function WaliHome(onSwitch) {
       for (const w of wards) {
         const mine = reqs.filter((r) => r.link_id === w.link_id), who = wardLabel(w.relation, w.gender);
         list.append(h('div', { class: 'mu-card' },
-          h('h2', {}, who), h('p', { class: 'muted small' }, 'You are their wali. You cannot read their messages, and their names are not shown here.'),
+          h('h2', {}, who), h('p', { class: 'muted small' }, 'You are their wali. Be patient with them: good things take time, and your du’a carries them further than you know.'),
           news.filter((n) => n.link_id === w.link_id && n.kind === 'families').map((n) => h('div', { class: 'wreq news' },
             h('p', { class: 'prose-s' }, `${who} and ${OTHER_PERSON} both wish to take this forward to the families.`),
             h('p', { class: 'muted small' }, `Told on ${new Date(n.at).toLocaleDateString()}. Please speak with them about the next step.`))),
@@ -134,9 +135,9 @@ export function WaliHome(onSwitch) {
   const sample = h('div', { class: 'mu-card', hidden: true },
     h('h2', {}, 'A sample request'),
     h('p', { class: 'prose-s' }, 'Your daughter asks your approval to talk with a potential spouse. They have walked seven lights together: seven written answers each, opened together. Both wish to talk further.'),
-    h('ul', { class: 'bullets' }, ['You approve a conversation, not a marriage.', 'You cannot read their messages.', 'You are told if both of them wish to move toward marriage, and you can withdraw approval at any time.'].map((t) => h('li', {}, t))));
+    h('ul', { class: 'bullets' }, ['You approve a conversation, not a marriage.', 'Be patient: let them come to know each other at their own pace, and keep them in your du’a.', 'You are told if both of them wish to move toward marriage, and you can withdraw approval at any time.'].map((t) => h('li', {}, t))));
   load();
-  return shell('gate-wali',
+  return withBack(shell('gate-wali',
     h('div', { class: 'gate-hero' }, h('span', { class: 'gate-lan', html: lantern('sage', true) }),
       h('em', {}, `${BRAND.name} for families`), h('h1', {}, 'You have been asked to stand beside someone.')),
     guide(GUIDE.forWali),
@@ -152,11 +153,11 @@ export function WaliHome(onSwitch) {
     list,
     !live && h('button', { class: 'btn btn-quiet', onclick: () => { sample.hidden = false; sample.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 'Prototype: see a sample request'),
     sample,
-    !live && h('button', { class: 'btn-link', onclick: () => { S.role = 'seeker'; save(); onSwitch(); } }, 'I am here to look for a match instead'));
+    !live && !S.account && h('button', { class: 'btn-link', onclick: () => { S.role = 'seeker'; save(); onSwitch(); } }, 'I am here to look for a match instead')), onBack);
 }
 
 // ── 3. Your sign-in ID and password ──
-export function CreateKey(onDone, role = 'seeker') {
+export function CreateKey(onDone, role = 'seeker', onBack) {
   const id = newId();
   const p1 = h('input', { type: 'password', autocomplete: 'new-password', placeholder: 'At least 8 characters', 'aria-label': 'Password' });
   const p2 = h('input', { type: 'password', autocomplete: 'new-password', placeholder: 'Once more', 'aria-label': 'Repeat password' });
@@ -179,7 +180,7 @@ export function CreateKey(onDone, role = 'seeker') {
       onDone();
     } catch { go.disabled = false; go.textContent = 'Lock my app'; toast('This device could not lock the app. You can try again from Me.'); }
   };
-  return shell('gate-key',
+  return withBack(shell('gate-key',
     h('div', { class: 'gate-hero' }, h('span', { class: 'gate-art', html: spot('arches', 'lilac') }),
       h('em', {}, 'One last thing'), h('h1', {}, 'Your key to this app')),
     h('p', { class: 'prose-s' }, 'We do not ask for your email or phone number. You sign in with an ID that says nothing about you, and a password only you know.'),
@@ -190,7 +191,7 @@ export function CreateKey(onDone, role = 'seeker') {
       h('label', { class: 'pledge' }, sure, h('span', {}, 'I understand: this password also locks everything the app keeps on this phone. If I forget it, that data cannot be recovered by anyone.')),
       go),
     h('button', { class: 'btn-link', onclick: () => { S.keyAsked = true; save(); onDone(); } }, 'Not now'),
-    h('p', { class: 'hint', html: icon('info', 14) + '<span>This creates your account on the server (needs a connection) and locks this phone. Only your chosen name and the card you share are sent.</span>' }));
+    h('p', { class: 'hint', html: icon('info', 14) + '<span>This creates your account on the server (needs a connection) and locks this phone. Only your chosen name and the card you share are sent.</span>' })), onBack);
 }
 
 // ── 4. Locked ──

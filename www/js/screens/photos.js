@@ -2,6 +2,8 @@
 import { h, icon, back, go, refresh, confirmSheet, toast } from '../dom.js';
 import { active } from '../live.js';
 import * as Photo from '../photo.js';
+import { guide } from '../guide.js';
+import { GUIDE } from '../content/together.js';
 
 // Me › My photo
 export function Photos() {
@@ -47,7 +49,8 @@ export function Photos() {
 export function livePhotoCard(p) {
   const block = h('div', { class: 'mu-card photo-reveal' },
     h('h2', {}, 'Reveal faces, together'),
-    h('p', { class: 'muted' }, 'A separate choice for this introduction. Neither face is shown until you both agree.'));
+    h('p', { class: 'muted' }, 'A separate choice for this introduction. Neither face is shown until you both agree.'),
+    guide(GUIDE.photos));
   const body = h('div', { 'aria-live': 'polite' }, h('p', { class: 'muted small' }, 'Loading…'));
   block.append(body);
   const paint = (st) => {

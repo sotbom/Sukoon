@@ -176,15 +176,21 @@ try {
   await nav(A, '#explore');
   assert.ok((await text(A, '.explore')).includes('Interest you have sent'), 'A sees her own interest');
   await nav(B, '#explore');
+  await B.page.locator('.pc.pc-glow').waitFor({ timeout: 9000 });
   const bView = await text(B, '.explore');
-  assert.ok(!bView.includes('Mutual interest') && !/interest(ed)? (you|from)/i.test(bView), 'B is told nothing');
-  assert.equal(await B.page.locator('.pc').count(), 1, 'A is still just a card to B');
+  assert.ok(!bView.includes('Mutual interest'), 'nothing is mutual yet');
+  assert.equal(await B.page.locator('.pc.pc-glow').count(), 1, 'A glows for B until B answers (D-65)');
+  assert.ok(bView.includes('Someone is interested in you') && bView.includes('Interested in you'), 'and B is told, inside the app');
+  await shot(B, '23a-glowing-in-explore');
+  await nav(A, '#explore');
+  assert.equal(await A.page.locator('.pc-glow').count(), 0, 'A does not glow for herself');
+  await nav(B, '#explore');
   await nav(B, '#notices', 2500);
   await waitFor(B, 'Someone is interested in you.', 9000);
-  assert.ok(!(await text(B, '.notices')).includes(hA), 'B is told someone is interested, never who (D-54)');
+  assert.ok(!(await text(B, '.notices')).includes(hA), 'the notice itself names nobody (D-54)');
   await shot(B, '23b-someone-is-interested');
   await nav(B, '#explore');
-  done.push('interest stays secret until it is mutual; the other is told only that someone is interested');
+  done.push('interest opens nothing until it is mutual; the one who is interested glows in Explore until answered (D-65), and the notice names nobody');
 
   // ── 6. B is interested too: it is mutual, for both ──
   await B.page.locator('.pc').click(); await B.wait(700);
@@ -450,6 +456,14 @@ try {
   done.push('each person adds their own photo; faces appear only when both agree, and one withdrawal hides them');
   await nav(B, chatB, 2000);
 
+  // ── 14a. Ending asks for an optional reason, and whether to share it; "Stay" changes nothing (0.8.5) ──
+  await B.page.getByRole('button', { name: 'Share with my wali, end, report or block', exact: true }).click(); await B.wait(500);
+  await click(B, 'End the conversation'); await B.wait(500);
+  assert.ok(await B.page.getByLabel('Why you are ending it (optional)').isVisible(), 'a reason is asked for, and optional');
+  assert.ok(await B.page.getByRole('checkbox', { name: `Let ${hA} read this` }).isChecked(), 'sharing it is a visible choice');
+  await shot(B, '36b-parting-sheet');
+  await click(B, 'Stay'); await B.wait(600);
+  assert.equal(await sql('select count(*) from public.conversations where ended_at is null'), '1', 'Stay keeps it open');
   // ── 14. Report and block: the conversation ends; the other is told only that it ended ──
   await B.page.getByRole('button', { name: 'Share with my wali, end, report or block', exact: true }).click(); await B.wait(500);
   await click(B, `Report ${hA}`); await B.wait(500);
@@ -464,7 +478,9 @@ try {
   await shot(B, '37-blocked');
   await nav(A, pathA);
   const rest = await text(A);
-  assert.ok(rest.includes('has come to rest') && rest.includes('The conversation has ended'), 'A is told it has come to rest');
+  assert.ok(rest.includes('has come to rest') && rest.includes(`${hB} has ended the conversation`), 'A is told, in a banner, that B ended it');
+  assert.ok(rest.includes('Perhaps you dislike a thing and it is good for you'), 'with words of hope');
+  assert.ok(!rest.includes('No reason') && !rest.includes('left these words'), 'no words were left, and no "no reason" line');
   assert.ok(!/block|report/i.test(rest), 'never that she was blocked or reported');
   await shot(A, '38-come-to-rest');
   await click(A, 'Return to Explore'); await A.wait(1500);

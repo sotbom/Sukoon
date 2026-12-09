@@ -11,6 +11,7 @@ import * as Srv from '../server.js';
 import { discoveryData } from '../profile-data.js';
 import { taarufCount } from './taaruf.js';
 import { guide } from '../guide.js';
+import { GUIDE } from '../content/together.js';
 import { sfx } from '../sound.js';
 import { rosette, sceneGate, letter } from '../art.js';
 
@@ -26,12 +27,16 @@ function settleReplies() {
   return n;
 }
 
+// Is this person interested in me, and have I not answered yet? (D-65: shown in the app, never on the lock screen)
+const admires = (p) => !!p?.live && (S.live.admirers || []).includes(p.id) && !S.people[p.id];
 function personCard(p) {
   const c = compare(S.answers, p);
   const about = p.about || p.stage || p.said?.[0]?.text || '';
-  return h('button', { class: 'pc', onclick: () => go('#person-' + p.id) },
+  const glow = admires(p);
+  return h('button', { class: 'pc' + (glow ? ' pc-glow' : ''), onclick: () => go('#person-' + p.id) },
     h('span', { class: 'pc-arch', html: rosette(p.handle) }),
     h('span', { class: 'pc-main' },
+      glow && h('span', { class: 'pc-admires' }, 'Interested in you'),
       h('b', { class: 'pc-name' }, p.handle),
       h('small', {}, meta(p)),
       about && h('span', { class: 'pc-about' }, about),
@@ -83,7 +88,7 @@ function mutualSheet(p) {
     h('div', { class: 'mu-pair', html: rosette(S.profile.handle) + '<i></i>' + rosette(p.handle) }),
     h('h3', {}, 'It is mutual'),
     h('p', { class: 'muted' }, `${p.handle} is interested too. Next you walk the seven lights together: one question each, answered by both and opened together.`),
-    guide('Hearts move quickly here. Let your questions move slowly.'),
+    guide(GUIDE.mutual),
     h('button', { class: 'btn btn-primary', onclick: () => { close(); go('#mutual-' + p.id); } }, 'Open your shared path'),
     h('button', { class: 'btn btn-quiet', onclick: () => { close(); refresh(); } }, 'Later')));
 }
@@ -110,7 +115,8 @@ export function Explore() {
   const peers = S.live.peers;
   const realMutual = live ? Object.values(peers).filter((p) => S.people[p.id] === 'mutual') : [];
   const talking = live ? realMutual.find((p) => S.shared[p.id]?.conv?.state === 'open') : null; // exclusive mode (0.8)
-  const realToday = live && S.live.visible ? S.live.listed.map((id) => peers[id]).filter((p) => p && !S.people[p.id]) : [];
+  const realAdmirers = live && S.live.visible ? (S.live.admirers || []).map((id) => peers[id]).filter(admires) : [];
+  const realToday = live && S.live.visible ? S.live.listed.map((id) => peers[id]).filter((p) => p && !S.people[p.id] && !admires(p)) : [];
   const realSent = live ? S.live.sent.map((id) => peers[id]).filter((p) => p && S.people[p.id] === 'sent') : [];
   const mutual = [...realMutual, ...(samples ? PEOPLE.filter((p) => S.people[p.id] === 'mutual') : [])];
   const sent = samples ? PEOPLE.filter((p) => S.people[p.id] === 'sent') : [];
@@ -148,6 +154,10 @@ export function Explore() {
         h('p', {}, 'You are not in Explore yet, so you cannot see anyone, and nobody can see you. Appearing is your choice, and you can step out again whenever you like.'),
         h('button', { class: 'btn btn-primary', onclick: () => visibleSheet(() => refresh()) }, 'Appear in Explore')),
       mutual.length === 0 && (todays.length > 0 || realToday.length > 0) && guide('Read slowly. Each of these is a person, not a profile. You are looking for someone you could talk to for forty years.'),
+      realAdmirers.length > 0 && h('div', { class: 'block glow-block' },
+        h('h2', { class: 'block-h' }, realAdmirers.length > 1 ? 'They are interested in you' : 'Someone is interested in you'),
+        guide(GUIDE.admired),
+        h('div', { class: 'pcs' }, realAdmirers.map(personCard))),
       mutual.length > 0 && h('div', { class: 'block' },
         h('h2', { class: 'block-h' }, 'Mutual interest'),
         h('div', { class: 'rows' }, mutual.map((p) => personRow(p, stageLabel(p.id), '#mutual-')))),
@@ -161,8 +171,9 @@ export function Explore() {
             h('button', { class: 'btn-link', onclick: () => check({ force: true, quiet: false }) }, 'Look again'))),
       realSent.length > 0 && h('div', { class: 'block' },
         h('h2', { class: 'block-h' }, 'Interest you have sent'),
-        h('p', { class: 'muted small' }, 'Each person sees it only if they are interested too.'),
-        h('div', { class: 'rows' }, realSent.map((p) => personRow(p, meta(p) || 'Waiting', '#person-')))),
+        h('p', { class: 'muted small' }, live ? 'Each one sees that you are interested, and answers when they are ready. A no is never shown to you as a no.' : 'Each person sees it only if they are interested too.'),
+        h('div', { class: 'rows' }, realSent.map((p) => personRow(p, meta(p) || 'Waiting', '#person-'))),
+        guide(GUIDE.interestSent)),
       samples && h('div', { class: 'block' },
         h('h2', { class: 'block-h' }, live ? 'Fictional samples' : 'Today'),
         live && h('p', { class: 'muted small' }, 'These are made up, for trying the app alone. They are not real people.'),
@@ -174,7 +185,7 @@ export function Explore() {
             h('button', { class: 'btn-link', onclick: () => { S.demo.dayOffset = (S.demo.dayOffset || 0) + 1; save(); refresh(); } }, 'Prototype only: jump to tomorrow'))),
       samples && sent.length > 0 && h('div', { class: 'block' },
         h('h2', { class: 'block-h' }, 'Sample interest you have sent'),
-        h('p', { class: 'muted small' }, 'Each person sees it only if they are interested too.'),
+        h('p', { class: 'muted small' }, live ? 'Each one sees that you are interested, and answers when they are ready. A no is never shown to you as a no.' : 'Each person sees it only if they are interested too.'),
         h('div', { class: 'rows' }, sent.map((p) => personRow(p, meta(p), '#person-')))),
       live && S.live.visible && h('div', { class: 'block' },
         h('button', { class: 'btn btn-quiet', onclick: async () => {
@@ -209,7 +220,7 @@ export function Person({ id }) {
   let bar;
   if (status === 'mutual') bar = [h('button', { class: 'btn btn-primary', onclick: () => go('#mutual-' + p.id) }, 'Open your shared path')];
   else if (status === 'sent') bar = [
-    h('p', { class: 'bar-note' }, 'Interest sent. They see it only if they are interested too.'),
+    h('p', { class: 'bar-note' }, real ? 'Interest sent. They see it in Explore, and answer when they are ready.' : 'Interest sent. They see it only if they are interested too.'),
     h('button', { class: 'btn btn-quiet', onclick: async () => {
       if (real) { try { await Live.withdraw(p); toast('Interest withdrawn'); refresh(); } catch (e) { toast(e.message); } return; }
       set(null, 'Interest withdrawn'); refresh();
@@ -248,12 +259,14 @@ export function Person({ id }) {
       h('button', { class: 'icon-btn', 'aria-label': 'Back', onclick: () => back('#explore'), html: icon('back') }),
       h('span', { class: 'top-title' }, 'Introduction')),
     h('div', { class: 'scroll' },
-      h('div', { class: 'p-hero' },
+      h('div', { class: 'p-hero' + (admires(p) ? ' p-glow' : '') },
         h('span', { class: 'p-arch', html: rosette(p.handle) }),
+        admires(p) && h('p', { class: 'p-admires' }, `${p.handle} is interested in you`),
         h('h1', {}, p.handle),
         h('p', { class: 'p-meta' }, meta(p)),
         p.stage && h('p', { class: 'p-stage' }, p.stage),
         h('div', { class: 'tags' }, (p.langs || []).map((l) => h('span', { class: 'tag' }, l)), p.family && h('span', { class: 'tag' }, optionLabel('family_now', p.family)))),
+      admires(p) && guide(GUIDE.answerInterest),
       p.about && h('div', { class: 'block' }, h('h2', { class: 'block-h' }, 'In their words'), h('p', { class: 'quote' }, p.about)),
       prose('The life they hope for', p.hopes),
       real && prose('What matters most to them', p.essentials),

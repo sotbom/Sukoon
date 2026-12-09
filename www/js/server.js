@@ -261,3 +261,19 @@ const rpc9 = async (name, body = {}) => {
 export const savePushToken = (token) => rpc9('save_push_token', { p_token: token });
 export const forgetPushToken = (token) => rpc9('forget_push_token', { p_token: token });
 export const chatSince = (pathId, after) => rpc7('chat_since', { p_path: pathId, p_after: after || 0 }).then((x) => x || { messages: [], deleted: [] });
+
+// v0.8.5 (supabase/08_interest_and_parting.sql): who is interested in me glows in Explore; parting words.
+const rpc10 = async (name, body = {}) => {
+  const r = await rest('rpc/' + name, { method: 'POST', body });
+  if (!r.ok) {
+    if (r.status === 404) throw new ServerError('missing', 'The server does not know this yet. Has step 10 (08_interest_and_parting.sql) been run in Supabase?');
+    throw said(r, 'That did not work (' + r.status + ').');
+  }
+  return r.json;
+};
+// Explore with "admires"; falls back to the older discover() until step 10 has been run.
+export const explorePeople = () => rpc10('explore_people').then((x) => x || []).catch((e) => { if (e.kind === 'missing') return discover(); throw e; });
+// Ending with an optional reason; falls back to a plain ending (no reason) until step 10 has been run.
+export const endConversationKindly = (pathId, reason, share) => rpc10('end_conversation_kindly', { p_path: pathId, p_reason: reason || null, p_share: !!share })
+  .catch((e) => { if (e.kind === 'missing') return endConversation(pathId); throw e; });
+export const parting = (pathId) => rpc10('parting', { p_path: pathId }).catch((e) => { if (e.kind === 'missing') return null; throw e; });

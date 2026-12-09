@@ -10,7 +10,7 @@ import { h, icon, toast, sheet, confirmSheet, go, back, refresh, haptic, fmtDate
 import { S, save, reflectionByKey, entryText } from '../store.js';
 import { lightById } from '../content/journey.js';
 import { personById, optionLabel } from '../content/people.js';
-import { SECTIONS, sectionById, GUIDE, WALI_RELATIONS, OTHER_PERSON } from '../content/together.js';
+import { SECTIONS, sectionById, GUIDE, WALI_RELATIONS, OTHER_PERSON, PARTING_HOPE } from '../content/together.js';
 import * as P from '../shared-path.js';
 import * as Live from '../live.js';
 import { PAL, rosette, lantern, letter, starTile } from '../art.js';
@@ -30,8 +30,8 @@ const basis = (p, st) => (alone(st) && st.peerWali === 'none' ? 'Neither of you 
   : st.peerWali === 'none' ? `${S.wali.name} approved. ${p.handle} has no wali here.`
   : 'Both walis approved.');
 // What stepping back means, in words that fit the person: a real one is told kindly, a sample is not.
-const stepNote = (p) => (p.live ? 'They will be told, simply and kindly, that this has come to rest. No reason is passed on, and nobody is rated.'
-  : 'This is a fictional introduction; no one will be notified. In the real service they would be told simply and kindly, with no reason given.');
+const stepNote = (p) => (p.live ? 'They will be told, simply and kindly, that this has come to rest. Nobody is rated.'
+  : 'This is a fictional introduction; no one will be notified. In the real service they would be told simply and kindly.');
 // "Check now": ask the server where this path stands.
 async function checkNow(p) {
   try { const changed = await Live.syncPath(p.id, { force: true }); refresh(); if (!changed) toast('Nothing new yet'); }
@@ -437,8 +437,10 @@ function stageCard(p, later) {
   return card('closed',
     h('h2', {}, 'This introduction has come to rest'),
     guide(GUIDE.ended),
-    h('p', { class: 'muted' }, p.live && st.conv?.state === 'ended' ? 'The conversation has ended. No reason is passed on, and nobody is rated.'
-      : st.peerWali === 'declined' ? 'Their wali did not approve. No reason is passed on, and nobody is rated.' : `${p.handle} has stepped back. No reason is passed on, and nobody is rated.`),
+    p.live && st.conv?.state === 'ended' && !st.conv?.endedByMe ? endedBanner(p, st.conv, st.parting, true)
+      : h('p', { class: 'muted' }, p.live && st.conv?.state === 'ended' ? 'The conversation has ended. Nobody is rated here.'
+        : st.peerWali === 'declined' ? 'Their wali did not approve. Nobody is rated here, and your path goes on.' : `${p.handle} has stepped back. Nobody is rated here, and your path goes on.`),
+    !(p.live && st.conv?.state === 'ended' && !st.conv?.endedByMe) && h('ul', { class: 'parting-hope' }, PARTING_HOPE.slice(0, 2).map((t) => h('li', {}, t))),
     h('button', { class: 'btn btn-primary', onclick: () => { P.endIntroduction(id); back('#explore'); } }, 'Return to Explore'));
 }
 
@@ -536,7 +538,7 @@ export function Wali({ id }) {
             h('summary', {}, `${ward} sent you their conversation`),
             h('p', { class: 'small muted' }, `${t.messages.length} messages, as it stood on ${new Date(t.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}. Anything written later is not here unless ${ward} sends it again.`),
             t.messages.map((m) => h('p', { class: 'wa-line' }, h('b', {}, (m.from === 'me' ? ward : p.handle) + ': '), m.text)))
-          : h('p', { class: 'prose-s' }, `You cannot read their messages. ${ward} may send you the conversation whenever they choose.`);
+          : h('p', { class: 'prose-s' }, `Be patient with ${ward} while they get to know each other. Ask gently how it is going, and keep them in your du’a.`);
       })(),
       guide('Approval is not a signature at the door. Stay near, ask how it is going, and listen for what is not being said.'),
       h('div', { class: 'stack wa-actions' },
@@ -752,6 +754,39 @@ function reportSheet(p, onBlocked) {
   }, { title: `Report ${p.handle}` });
 }
 
+// Ending a conversation (0.8.5): a reason is optional, and the writer decides whether the other may read it.
+// Resolves { reason, share } to end it, or null to stay.
+function partingSheet(p) {
+  return new Promise((resolve) => {
+    let chosen = null;
+    const why = h('textarea', { rows: 3, maxlength: 400, placeholder: 'Optional. A few kind, honest words.', 'aria-label': 'Why you are ending it (optional)' });
+    const share = h('input', { type: 'checkbox', class: 'switch', checked: true, 'aria-label': `Let ${p.handle} read this` });
+    sheet((close) => h('div', { class: 'sheet-body parting-sheet' },
+      h('p', { class: 'muted small' }, `The conversation ends for both of you, and it does not reopen. ${p.handle} is told kindly.`),
+      guide(GUIDE.parting),
+      h('label', { class: 'field' }, h('span', {}, 'Would you like to say why?'), why),
+      h('label', { class: 'row talk-row' }, h('span', { class: 'row-main' }, h('b', {}, `Let ${p.handle} read this`), h('small', {}, 'If you switch this off, only you can see what you wrote.')), share),
+      h('button', { class: 'btn btn-primary', onclick: () => { chosen = { reason: why.value.trim(), share: share.checked }; close(); } }, 'End the conversation'),
+      h('button', { class: 'btn btn-quiet', onclick: () => close() }, 'Stay')),
+    { title: 'End this conversation?', onDismiss: () => resolve(chosen) });
+  });
+}
+// What each person sees once it has ended (0.8.5). The other person gets their words, if shared, and hope.
+function endedBanner(p, c, w, bare = false) {
+  const words = w?.reason && h('blockquote', { class: 'parting-words' }, w.reason);
+  if (c?.endedByMe) return h('div', { class: 'parting-mine' },
+    h('p', {}, c.endReason === 'blocked' ? `You blocked ${p.handle}. The conversation has ended.` : 'You ended this conversation, gently.'),
+    words && h('p', { class: 'muted small' }, w.shared ? `${p.handle} can read what you wrote:` : 'What you wrote, kept only for you:'), words,
+    h('button', { class: 'btn btn-quiet', onclick: () => go('#explore', true) }, 'Return to Explore'));
+  return h('div', { class: 'parting-banner', role: 'status' },
+    h('span', { class: 'parting-lan', html: lantern('lilac', true) }),
+    h('h3', {}, `${p.handle} has ended the conversation`),
+    words ? [h('p', { class: 'muted small' }, 'They left these words for you:'), words] : h('p', { class: 'muted small' }, 'It has come to rest, with respect on both sides.'),
+    h('ul', { class: 'parting-hope' }, PARTING_HOPE.map((t) => h('li', {}, t))),
+    !bare && guide(GUIDE.ended),
+    !bare && h('button', { class: 'btn btn-primary', onclick: () => go('#explore', true) }, 'Return to Explore'));
+}
+
 function LiveChat(p) {
   const id = p.id;
   const st0 = P.path(id);
@@ -842,9 +877,8 @@ function LiveChat(p) {
     paintFamily();
     if (!open) { replyBar.hidden = true; replyTo = null; }
     ended.hidden = open;
-    if (!open && !ended.childNodes.length) ended.append(
-      h('p', {}, c?.endReason === 'blocked' ? `You blocked ${p.handle}. The conversation has ended.` : 'This conversation has ended.'),
-      h('button', { class: 'btn btn-quiet', onclick: () => go('#explore', true) }, 'Return to Explore'));
+    const w = P.path(id).parting, key = JSON.stringify([c?.state, c?.endedByMe, w]);
+    if (!open && ended.dataset.key !== key) { ended.dataset.key = key; ended.replaceChildren(endedBanner(p, c, w)); }
   };
   const grow = () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 120) + 'px'; sendBtn.disabled = sending || !input.value.trim(); };
   const toBottom = (smooth) => list.scrollTo({ top: list.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
@@ -910,8 +944,9 @@ function LiveChat(p) {
       } }, 'Take back the copy'),
       h('button', { class: 'btn btn-quiet', onclick: async () => {
         close();
-        if (!(await confirmSheet({ title: 'End this conversation?', body: `${p.handle} will be told, simply and kindly, that it has ended. No reason is passed on, and it does not reopen.`, yes: 'End the conversation', no: 'Stay' }))) return;
-        try { await Live.endChat(p); } catch (e) { return toast(e.message || 'That did not work. Try again.', 4500); }
+        const parting = await partingSheet(p);
+        if (!parting) return;
+        try { await Live.endChat(p, parting.reason, parting.share); } catch (e) { return toast(e.message || 'That did not work. Try again.', 4500); }
         sfx.gentle(); toast('The conversation has ended'); afterEnd();
       } }, 'End the conversation'),
       h('button', { class: 'btn btn-quiet', onclick: () => { close(); reportSheet(p, afterEnd); } }, `Report ${p.handle}`),
@@ -971,8 +1006,9 @@ function LiveDecide(p) {
         h('button', { class: 'btn btn-primary', onclick: answer }, 'Yes, I do'),
         h('button', { class: 'btn btn-quiet', onclick: () => { toast('There is no clock here. Come back when you are sure.'); back('#chat-' + id); } }, 'I need more time'),
         h('button', { class: 'btn-link', onclick: async () => {
-          if (!(await confirmSheet({ title: 'Part with respect?', body: `The conversation ends. ${p.handle} is told, simply and kindly, that it has ended. No reason is passed on, and it does not reopen.`, yes: 'Part with respect', no: 'Stay' }))) return;
-          try { await Live.endChat(p); } catch (e) { return toast(e.message || 'That did not work. Try again.', 4500); }
+          const parting = await partingSheet(p);
+          if (!parting) return;
+          try { await Live.endChat(p, parting.reason, parting.share); } catch (e) { return toast(e.message || 'That did not work. Try again.', 4500); }
           sfx.gentle(); toast('You have stepped back'); go('#explore', true);
         } }, 'No. I would like to part with respect'))));
 }
@@ -995,7 +1031,7 @@ export function Decide({ id }) {
         h('button', { class: 'btn btn-primary', onclick: () => { if (P.decide(id, 'yes')) { haptic('success'); sfx.bowl(); go('#mutual-' + id, true); } } }, 'Yes, I do'),
         h('button', { class: 'btn btn-quiet', onclick: () => { toast('There is no clock here. Come back when you are sure.'); back('#mutual-' + id); } }, 'I need more time'),
         h('button', { class: 'btn-link', onclick: async () => {
-          if (!(await confirmSheet({ title: 'Part with respect?', body: 'This is a fictional introduction; no one will be notified. In the real service they would be told kindly, with no reason given, and nobody is rated.', yes: 'Part with respect', no: 'Stay' }))) return;
+          if (!(await confirmSheet({ title: 'Part with respect?', body: 'This is a fictional introduction; no one will be notified. In the real service they would be told kindly, with your words if you chose to share them.', yes: 'Part with respect', no: 'Stay' }))) return;
           P.endIntroduction(id); sfx.gentle(); toast('You have stepped back'); go('#explore', true);
         } }, 'No. I would like to part with respect'))));
 }

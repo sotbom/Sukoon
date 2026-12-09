@@ -25,3 +25,13 @@ test('only an INSERT into push_outbox with a whole-number id is accepted', () =>
   assert.equal(rowId({ type: 'INSERT', table: 'push_outbox', record: { id: '7; drop' } }), null);
   assert.equal(rowId(null), null);
 });
+test('it pops up over the screen with a sound, on the channel the app makes (0.8.5)', async () => {
+  const [m] = buildMessages({ kind: 'interest', text: { title: 'Sukoon', body: 'Someone is interested in you' }, tokens: [token] });
+  const n = m.message.android.notification;
+  assert.equal(m.message.android.priority, 'high');
+  assert.equal(n.default_sound, true);
+  assert.equal(n.notification_priority, 'PRIORITY_HIGH');
+  const src = await (await import('node:fs/promises')).readFile(new URL('../www/js/push.js', import.meta.url), 'utf8');
+  assert.match(src, new RegExp(`CHANNEL = '${n.channel_id}'`), 'the app makes the same channel');
+  assert.match(src, /importance: 5/, 'with high importance');
+});

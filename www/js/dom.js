@@ -147,6 +147,8 @@ export function noteRoute(hash) {
 export const canGoBack = () => stack.length > 1;
 // Redraw the current screen in place (after a change of state), keeping the scroll position.
 export const refresh = () => window.dispatchEvent(new Event('app:refresh'));
+// The back arrow in the top corner of the first screens, where there is no history to go back through (0.8.5).
+export const cornerBack = (onclick) => h('button', { class: 'icon-btn corner-back', 'aria-label': 'Back', onclick, html: icon('back') });
 export function back(fallback = '#journey') {
   if (canGoBack()) history.back(); else go(fallback, true);
 }

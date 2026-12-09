@@ -1,6 +1,6 @@
-# Sukoon — marriage preparation and intentional matchmaking (prototype 0.8.4)
+# Sukoon — marriage preparation and intentional matchmaking (prototype 0.8.5)
 
-**New in 0.8.4:** a phone that lost its server sign-in signs in again when unlocked, and the wali screen offers "Sign in again". See [what is new in 0.8.4](docs/WHATS_NEW_0.8.4.md). Before that, 0.8.3 added notifications while the app is closed ([PUSH_SETUP.md](docs/PUSH_SETUP.md)).
+**New in 0.8.5:** a way back from every first screen; kinder endings with an optional reason; the person interested in you glows in Explore; a word of guidance at each step; notifications with sound that pop up. Database step 10. See [what is new in 0.8.5](docs/WHATS_NEW_0.8.5.md).
 
 **New in 0.8.2:** real photos, added by each person, shown only when both agree; demo photos removed. Run `supabase/06_photos.sql` first. See [what is new in 0.8.2](docs/WHATS_NEW_0.8.2.md).
 

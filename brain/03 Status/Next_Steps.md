@@ -45,6 +45,8 @@ updated: 2026-12-08
 
 **v0.8.4: fix for a lost sign-in (D-64).** A wali phone could not enter a code. **Implemented**. **Owner:** merge, build the APK with Actions, then re-test the wali code.
 
+**v0.8.5: a way back, kinder endings, a glow, guidance, sound (D-65 to D-67).** **Implemented**. **Owner:** run `supabase/08_interest_and_parting.sql` (step 10), redeploy the `push` function, build the APK, then turn notifications off and on once.
+
 **v0.9 starts with the Admin screen inside the app (D-63):** reports, no-wali reasons, ban and unban, all checked by the database.
 
 ### v0.9: "Safe enough for family testers" (was v0.8)

@@ -25,6 +25,16 @@ export const available = async () => !!(await load());
 export const availableNow = () => !!(window.Capacitor?.isNativePlatform?.() && window.Capacitor?.isPluginAvailable?.('PushNotifications'));
 export const isOn = () => state().on === true;
 
+// One Android channel with high importance: a sound, and a pop-up over the screen like a chat message (0.8.5).
+// Its id must match CHANNEL in supabase/functions/push/index.ts. Android fixes a channel's importance when it is
+// first made, so a change of importance needs a new id.
+export const CHANNEL = 'sukoon_alerts';
+const CHANNEL_SPEC = { id: CHANNEL, name: 'Sukoon', description: 'Interest, answers, your wali, messages and the daily review. No names are shown.', importance: 5, visibility: 1, vibration: true, lights: true };
+async function makeChannel(p) {
+  try { await p.push.createChannel?.(CHANNEL_SPEC); } catch { /* older Android: no channels */ }
+  try { await p.local?.createChannel?.(CHANNEL_SPEC); } catch { /* the same channel; either plugin may make it */ }
+}
+
 const REVIEW_ID = 7001;   // the one daily reminder
 async function scheduleReview(local, on) {
   if (!local) return;
@@ -32,7 +42,7 @@ async function scheduleReview(local, on) {
     await local.cancel({ notifications: [{ id: REVIEW_ID }] });
     if (!on || S.role !== 'seeker') return;
     await local.schedule({ notifications: [{ id: REVIEW_ID, title: 'Sukoon', body: 'Your daily review is waiting',
-      schedule: { on: { hour: 20, minute: 0 }, allowWhileIdle: true }, extra: { kind: 'review' } }] });
+      schedule: { on: { hour: 20, minute: 0 }, allowWhileIdle: true }, channelId: CHANNEL, extra: { kind: 'review' } }] });
   } catch { /* the reminder is optional */ }
 }
 
@@ -61,6 +71,7 @@ export async function turnOn(onOpen) {
   if (perm.receive !== 'granted') perm = await p.push.requestPermissions();
   if (perm.receive !== 'granted') return false;
   if (p.local) { try { const lp = await p.local.checkPermissions(); if (lp.display !== 'granted') await p.local.requestPermissions(); } catch { /* optional */ } }
+  await makeChannel(p);
   await p.push.register();
   state().on = true; save();
   await scheduleReview(p.local, true);
@@ -78,6 +89,6 @@ export async function resume(onOpen) {
   if (!isOn() || !Srv.signedIn()) { await wire(onOpen); return; }
   const p = await wire(onOpen);
   if (!p) return;
-  try { const perm = await p.push.checkPermissions(); if (perm.receive === 'granted') await p.push.register(); } catch { /* next time */ }
+  try { const perm = await p.push.checkPermissions(); if (perm.receive === 'granted') { await makeChannel(p); await p.push.register(); } } catch { /* next time */ }
   await scheduleReview(p.local, true);
 }

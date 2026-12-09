@@ -297,3 +297,18 @@ test('a photo from the server is used only as a JPEG data URL, and only when rev
   assert.equal(photoStateFrom({ revealed: true, their_photo: 'http://x/y.jpg' }).revealed, false);
   assert.equal(photoStateFrom(null), null);
 });
+
+test('parting words: only text, and the share flag only when true (0.8.5)', async () => {
+  const { partingFrom } = await import('../www/js/live.js');
+  assert.deepEqual(partingFrom(null), { reason: null, mine: false, shared: false });
+  assert.deepEqual(partingFrom({ reason: 'Far apart', mine: false, shared: true }), { reason: 'Far apart', mine: false, shared: true });
+  assert.deepEqual(partingFrom({ reason: { html: '<b>' }, mine: 'yes', shared: 1 }), { reason: null, mine: false, shared: false });
+  assert.equal(partingFrom({ reason: 'x'.repeat(900) }).reason.length, 400);
+});
+
+test('notices: someone ended a conversation, by name, leading to the chat (0.8.5)', async () => {
+  const { noticeFrom } = await import('../www/js/notices.js');
+  const e = noticeFrom({ kind: 'ended', peer: UID, handle: 'Graceful Lemon', at: '2026-12-09T10:00:00Z' });
+  assert.ok(e.text.startsWith('Graceful Lemon has ended your conversation'));
+  assert.equal(e.href, '#chat-u-' + UID);
+});

@@ -73,7 +73,7 @@ Writing rules for this vault are in [[Technical_Writing_Standard]]. The terms ar
 
 ## 6. Rules for anyone working on this project
 
-1. **Owner-set rules are not negotiable** without asking (see [[Decision_Log]] and [[Client_Requirements]]): wali mandatory except via a declared reason; wali cannot read the conversation; minimal personal data; no scores; no swipe feed; interest secret until mutual.
+1. **Owner-set rules are not negotiable** without asking (see [[Decision_Log]] and [[Client_Requirements]]): wali mandatory except via a declared reason; wali cannot read the conversation; minimal personal data; no scores; no swipe feed; interest never named on a lock-screen notification (in the app, the one who is interested glows: D-65).
 2. **All rules between two people live in the database** (SQL functions), not in the app. The app only asks and shows. Do not move a rule into the app.
 3. **Never ask for or store** the Supabase secret key or database password.
 4. The owner is new to servers: give **one step at a time, in plain words**, and ask for the exact words of any error.
