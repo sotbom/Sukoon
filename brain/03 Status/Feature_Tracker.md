@@ -57,6 +57,7 @@ All v0.6 and v0.7 features for real people are **Tested and not Verified**. The 
 | ID `SK-XXXX-XXXX` and password create a real account | Verified | n/a | 0.5 | Owner report, 15 Nov. |
 | Password encrypts on-device data; lock screen | Tested | n/a | 0.4 | No recovery, by design. |
 | Sign in on another phone | Verified | n/a | 0.5 | Owner report, 15 Nov. The card returns. The private journal does not. |
+| A lost server sign-in comes back on unlock; wali screen "Sign in again" | Tested | n/a | 0.8.4 | D-64. Owner bug report, 9 Dec. Two-phone walk covers both ways. |
 | Profile row synced to the server | Verified | n/a | 0.5 | Owner report, 15 Nov. |
 | Change password | Planned | n/a | – | |
 | Sign out | Planned | n/a | – | The function exists in `server.js`. No button calls it. |

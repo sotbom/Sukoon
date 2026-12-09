@@ -2,7 +2,7 @@
 // Plain fetch calls to Supabase's sign-in and data endpoints; no library to bundle.
 // The session is kept inside the saved state, so it is encrypted on the phone along with everything else.
 import { SERVER } from './config.js';
-import { S, save } from './store.js';
+import { S, save, flushSave } from './store.js';
 import { discoveryData } from './profile-data.js';
 
 const emailOf = (id) => String(id).trim().toLowerCase() + '@' + SERVER.idDomain;
@@ -44,13 +44,35 @@ export async function signIn(id, password) {
   keep(r.json);
 }
 export function signOut() { S.session = null; save(); }
+// Several calls can find the session expired at once (opening the app runs three or four). They share one
+// refresh, because Supabase rotates the refresh token: a second refresh with the old one can end the session.
+let refreshing = null;
 async function token() {
   if (!signedIn()) throw new ServerError('signedout', 'Not signed in.');
   if (Date.now() < S.session.until) return S.session.access;
-  const r = await call('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: S.session.refresh } });
-  if (!r.ok) { if (r.status === 400 || r.status === 401) signOut(); throw fail(r, 'Your session has ended. Sign in again.'); }
-  keep(r.json);
+  refreshing ||= (async () => {
+    const r = await call('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: S.session.refresh } });
+    if (!r.ok) { if (r.status === 400 || r.status === 401) signOut(); throw fail(r, 'Your session has ended. Sign in again.'); }
+    keep(r.json);
+    flushSave();   // keep the new refresh token even if the app is closed straight away
+  })().finally(() => { refreshing = null; });
+  await refreshing;
   return S.session.access;
+}
+// Signed out on this phone but the account exists (the session ended, or it was made while offline):
+// sign in again with the same password that opens the app. Returns true when signed in.
+export async function reconnect(password) {
+  if (signedIn()) return true;
+  const id = S.account?.id;
+  if (!id || !password) return false;
+  if (S.account.pending) {
+    try { await signUp(id, password); }
+    catch (e) { if (e.kind !== 'taken') throw e; await signIn(id, password); }
+    S.account = { ...S.account, pending: false }; save();
+  } else {
+    await signIn(id, password);
+  }
+  return signedIn();
 }
 
 // The person's own row. Created once with their role; afterwards only name, gender and card can change.

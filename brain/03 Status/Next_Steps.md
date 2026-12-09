@@ -43,6 +43,8 @@ updated: 2026-12-08
 
 **v0.8.3: notifications while the app is closed.** Firebase push, built by GitHub Actions (D-55, D-62). A new message shows only "Someone messaged you". **Implemented** (script 07 and the Edge Function are tested here; delivery needs a real phone). **Owner:** follow `docs/PUSH_SETUP.md` steps 5 to 10.
 
+**v0.8.4: fix for a lost sign-in (D-64).** A wali phone could not enter a code. **Implemented**. **Owner:** merge, build the APK with Actions, then re-test the wali code.
+
 **v0.9 starts with the Admin screen inside the app (D-63):** reports, no-wali reasons, ban and unban, all checked by the database.
 
 ### v0.9: "Safe enough for family testers" (was v0.8)

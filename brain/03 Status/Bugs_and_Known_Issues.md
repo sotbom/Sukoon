@@ -52,6 +52,7 @@ Severity: **S1** must fix before any outside tester · **S2** fix before a wider
 | B-34 | S3 | Demo portraits are stock images with a provenance note; must be replaced before any public release. | Source: code. `docs/DEMO_PHOTO_SOURCES.md` |
 | B-35 | S3 | Playwright and PostgreSQL needed for browser/SQL tests are not declared in `package.json`; another machine cannot run them without setup. | Source: code |
 | B-36 | S3 | Project notes in the Claude Project (`claude/*.md`) and `docs/` overlap and can drift; the vault should become the single source. | Assumption |
+| B-37 | – | **Fixed in 0.8.4 (D-64):** a phone whose server sign-in had ended stayed signed out; unlocking did not sign in again, and a wali saw "Create your key first" with no way out. Found by the owner on 9 Dec. | Source: owner report and code. `gate.js` Lock, `server.js` token() | `reconnect()` on unlock and on the wali screen; shared renewal |
 
 ## D. Verification gaps (not bugs, but risks)
 
