@@ -227,4 +227,15 @@ export const clearMyPhoto = () => rpc8('clear_my_photo', {});
 export const myPhoto = () => rpc8('my_photo', {});
 export const photoState = (pathId) => rpc8('photo_state', { p_path: pathId });
 export const revealPhoto = (pathId, yes) => rpc8('reveal_photo', { p_path: pathId, p_yes: !!yes });
+// v0.8.3 (supabase/07_push.sql): this phone's notification token.
+const rpc9 = async (name, body = {}) => {
+  const r = await rest('rpc/' + name, { method: 'POST', body });
+  if (!r.ok) {
+    if (r.status === 404) throw new ServerError('missing', 'The server does not know this yet. Has step 9 (07_push.sql) been run in Supabase?');
+    throw said(r, 'That did not work (' + r.status + ').');
+  }
+  return r.json;
+};
+export const savePushToken = (token) => rpc9('save_push_token', { p_token: token });
+export const forgetPushToken = (token) => rpc9('forget_push_token', { p_token: token });
 export const chatSince = (pathId, after) => rpc7('chat_since', { p_path: pathId, p_after: after || 0 }).then((x) => x || { messages: [], deleted: [] });

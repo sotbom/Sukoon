@@ -1,4 +1,6 @@
-# Sukoon — marriage preparation and intentional matchmaking (prototype 0.8.2)
+# Sukoon — marriage preparation and intentional matchmaking (prototype 0.8.3)
+
+**New in 0.8.3:** notifications while the app is closed, with no names or message text; a daily review reminder; the APK is built by GitHub Actions. Setup: [PUSH_SETUP.md](docs/PUSH_SETUP.md). See [what is new in 0.8.3](docs/WHATS_NEW_0.8.3.md).
 
 **New in 0.8.2:** real photos, added by each person, shown only when both agree; demo photos removed. Run `supabase/06_photos.sql` first. See [what is new in 0.8.2](docs/WHATS_NEW_0.8.2.md).
 

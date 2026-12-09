@@ -11,7 +11,7 @@ The full project knowledge is in the Obsidian vault `brain/` (the "Project Brain
 - Stack: **plain HTML, CSS and JavaScript** in `www/` (ES modules, **no build step**, no framework).
 - Android: the same `www/` wrapped by **Capacitor 8** (`capacitor.config.json`, app id `app.sukoon.prototype`).
 - Server: **Supabase** (Postgres, sign-in, row-level security). All rules between two people are SQL functions
-  in `supabase/01_foundation.sql` to `06_photos.sql` (run by hand, in order).
+  in `supabase/01_foundation.sql` to `07_push.sql` (run by hand, in order), plus the Edge Function `supabase/functions/push`.
 - Version: `"version"` in `package.json`, and the version text shown on the Me screen.
 
 ## 2. Commands
@@ -20,7 +20,7 @@ The full project knowledge is in the Obsidian vault `brain/` (the "Project Brain
 - Unit tests (no browser, no database): `npm test` (Node 22+, `node --test`)
 - Database tests: `npm run test:sql` (needs a local PostgreSQL 16 on port 55432, socket in `/tmp`; see `supabase/tests/harness.sh`)
 - Browser tests: `npm run test:browser`, `npm run test:two-phones` (need Playwright)
-- APK until v1.0: `tools/apk/repack.py` (see `tools/apk/README.md`). It changes only the web files inside the last APK.
+- APK: from 0.8.3, GitHub Actions › Build Android APK › Run workflow (D-55; Firebase settings come from the `GOOGLE_SERVICES_JSON` secret). `tools/apk/repack.py` can still swap web files only.
 
 ## 3. Critical rules (do not break)
 
@@ -46,7 +46,7 @@ The full project knowledge is in the Obsidian vault `brain/` (the "Project Brain
 |---|---|
 | Start, routing, tabs | `www/js/app.js`, `www/js/dom.js` |
 | Local data and device lock | `www/js/store.js`, `www/js/vault.js` |
-| Server calls | `www/js/server.js` (Supabase), `www/js/live.js` (Explore, paths, wali, chat), `www/js/notices.js` (Notices), `www/js/photo.js` (real photos), `www/js/config.js` |
+| Server calls | `www/js/server.js` (Supabase), `www/js/live.js` (Explore, paths, wali, chat), `www/js/notices.js` (Notices), `www/js/photo.js` (real photos), `www/js/push.js` (notifications), `www/js/config.js` |
 | Screens | `www/js/screens/*.js` (welcome, gate, journey, lesson, review, journal, explore, together, me, …) |
 | Content | `www/js/content/*.js` (lessons, taaruf questions, sample people) |
 | Database | `supabase/*.sql`, tests in `supabase/tests/` |

@@ -41,7 +41,9 @@ updated: 2026-12-08
 
 **v0.8.2: real photos.** Each person uploads their own photo; demo photos removed; a face shows only when both agree (D-61). **Tested** (script 06). **Owner:** merge PR 10 after PRs 6 to 9, run script 06, install the 0.8.2 APK, add a photo on two phones and reveal.
 
-**v0.8.3: notifications while the app is closed.** Firebase push, built by GitHub Actions (D-55). A new message shows only "Someone messaged you", with no name and no text. Planned.
+**v0.8.3: notifications while the app is closed.** Firebase push, built by GitHub Actions (D-55, D-62). A new message shows only "Someone messaged you". **Implemented** (script 07 and the Edge Function are tested here; delivery needs a real phone). **Owner:** follow `docs/PUSH_SETUP.md` steps 5 to 10.
+
+**v0.9 starts with the Admin screen inside the app (D-63):** reports, no-wali reasons, ban and unban, all checked by the database.
 
 ### v0.9: "Safe enough for family testers" (was v0.8)
 1. Self-service **delete my account**; **sign out**; hide card when erasing; fix the forgotten-password orphan (B-02, B-03). **[you decide]** Suggested expected result for delete: after the person confirms, the system deletes the row in `auth.users`, the dependent rows go by cascade (see [[Database_Documentation]] section 2), and the person cannot sign in again.

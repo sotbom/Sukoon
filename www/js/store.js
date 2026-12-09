@@ -35,6 +35,7 @@ const fresh = () => ({
   notes: {},        // candidateId -> { chapterId -> { text, done } }
   demo: { unlockAll: false, dayOffset: 0 },
   flags: {},        // one-off UI hints already shown
+  push: { on: false },   // notifications while the app is closed (push.js); `token` once registered
   notices: { list: [], seenAt: 0, toasted: {} }, // the Notices list (notices.js); seenAt = when the list was last opened
 });
 

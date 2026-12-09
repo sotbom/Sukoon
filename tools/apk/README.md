@@ -2,7 +2,7 @@
 
 **Why this exists:** Claude's workspace has no Android SDK. So Claude does not build the APK with Gradle. It takes an earlier APK, replaces the web files inside it (`assets/public/`), patches the version name, and signs it again with the same debug key. The result installs over the old app, because the signing key is the same.
 
-**Limits:** it can change only web files (`www/`). It cannot change native code, Android resources or plugins. If that is ever needed, use the GitHub Actions build (planned for v1.0).
+**Limits:** it can change only web files (`www/`). It cannot change native code, Android resources or plugins, and it cannot remove files. **From 0.8.3 the APK is built by GitHub Actions** (D-55), because notifications need native plugins.
 
 ## What you need
 1. Python 3 and the `cryptography` package (it was version 50.0.1 in the workspace that made the APKs).

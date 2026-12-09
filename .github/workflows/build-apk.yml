@@ -69,6 +69,21 @@ jobs:
             npx cap add android
           fi
 
+      - name: Add the Firebase settings (for notifications)
+        # GOOGLE_SERVICES_JSON is a repository secret (Settings > Secrets and variables > Actions).
+        # Without it the APK still builds, but notifications while the app is closed do not arrive.
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+            node -e "JSON.parse(require('fs').readFileSync('android/app/google-services.json','utf8'))" \
+              || { echo "::error::GOOGLE_SERVICES_JSON is not valid JSON. Paste the whole google-services.json file."; exit 1; }
+            echo "Firebase settings added."
+          else
+            echo "::warning::No GOOGLE_SERVICES_JSON secret: notifications while the app is closed will not work in this build."
+          fi
+
       - name: Set Android app version
         env:
           BUILD_NUMBER: ${{ github.run_number }}

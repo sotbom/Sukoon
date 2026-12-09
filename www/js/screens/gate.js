@@ -3,6 +3,7 @@
 // so the flow, the wording and the on-device encryption can be tried now.
 import { h, icon, haptic, toast, confirmSheet, sheet } from '../dom.js';
 import { receiptLinesFrom } from '../live.js';
+import * as Push from '../push.js';
 import { S, save, adopt, resetAll } from '../store.js';
 import { BRAND } from '../content/brand.js';
 import { GUIDE, wardLabel, OTHER_PERSON } from '../content/together.js';
@@ -126,6 +127,11 @@ export function WaliHome(onSwitch) {
     h('div', { class: 'wali-form' }, h('label', {}, h('span', {}, 'Invitation code'), code),
       h('button', { class: 'btn btn-primary', onclick: open }, 'Open the invitation')),
     live && h('button', { class: 'btn btn-quiet', onclick: load }, 'Check for new requests'),
+    live && Push.availableNow() && !Push.isOn() && h('button', { class: 'btn btn-quiet', onclick: async (e) => {
+      const ok = await Push.turnOn(() => load()).catch(() => false);
+      toast(ok ? 'You will be told on this phone when there is news. No names are shown.' : 'Notifications were not allowed. You can allow them in Android settings.', 4200);
+      if (ok) e.target.remove();
+    } }, 'Tell me on this phone when there is news'),
     list,
     !live && h('button', { class: 'btn btn-quiet', onclick: () => { sample.hidden = false; sample.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 'Prototype: see a sample request'),
     sample,

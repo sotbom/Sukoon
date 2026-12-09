@@ -1,6 +1,6 @@
 {
   "name": "sukoon-prototype",
-  "version": "0.8.2",
+  "version": "0.8.3",
   "private": true,
   "type": "module",
   "description": "Marriage preparation and intentional matchmaking: learning-first prototype (working title: Sukoon).",
@@ -11,14 +11,16 @@
     "android:open": "cap open android",
     "test": "node --test tests/*.test.mjs",
     "test:browser": "node tests/browser-smoke.mjs && node tests/browser-path.mjs",
-    "test:sql": "./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/03_paths.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/04_conversation.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/06_photos.test.sql",
+    "test:sql": "./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/03_paths.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/04_conversation.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/07_push.test.sql",
     "test:two-phones": "./supabase/tests/harness.sh sukoon_e2e && node tests/browser-two-phones.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.0.0",
     "@capacitor/app": "^8.0.0",
     "@capacitor/core": "^8.0.0",
-    "@capacitor/haptics": "^8.0.0"
+    "@capacitor/haptics": "^8.0.0",
+    "@capacitor/local-notifications": "^8.3.1",
+    "@capacitor/push-notifications": "^8.1.3"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.0.0"

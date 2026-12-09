@@ -1,0 +1,83 @@
+// NOTIFICATIONS WHILE THE APP IS CLOSED (0.8.3, D-62).
+// The server decides who is told what, with fixed words that name nobody (supabase/07_push.sql); Firebase
+// delivers it. This file only asks Android for permission, gives the server this phone's token, and sets the
+// daily review reminder on the phone. In a browser, or in an APK built without the plugins, it does nothing.
+import * as Srv from './server.js';
+import { S, save } from './store.js';
+
+let plugins = null;
+async function load() {
+  if (plugins !== null) return plugins;
+  plugins = false;
+  const cap = window.Capacitor;
+  if (!cap?.isNativePlatform?.()) return plugins;
+  try {
+    const core = await import('./vendor/capacitor-core.js');
+    if (!cap.isPluginAvailable?.('PushNotifications')) return plugins;
+    plugins = { push: core.registerPlugin('PushNotifications'), local: cap.isPluginAvailable?.('LocalNotifications') ? core.registerPlugin('LocalNotifications') : null };
+  } catch { plugins = false; }
+  return plugins;
+}
+const state = () => (S.push && typeof S.push === 'object' ? S.push : (S.push = { on: false }));
+
+export const available = async () => !!(await load());
+// Without waiting: is this the Android app with the notification plugin inside?
+export const availableNow = () => !!(window.Capacitor?.isNativePlatform?.() && window.Capacitor?.isPluginAvailable?.('PushNotifications'));
+export const isOn = () => state().on === true;
+
+const REVIEW_ID = 7001;   // the one daily reminder
+async function scheduleReview(local, on) {
+  if (!local) return;
+  try {
+    await local.cancel({ notifications: [{ id: REVIEW_ID }] });
+    if (!on || S.role !== 'seeker') return;
+    await local.schedule({ notifications: [{ id: REVIEW_ID, title: 'Sukoon', body: 'Your daily review is waiting',
+      schedule: { on: { hour: 20, minute: 0 }, allowWhileIdle: true }, extra: { kind: 'review' } }] });
+  } catch { /* the reminder is optional */ }
+}
+
+let wired = false;
+// Listen for the token and for taps once per app start. `onOpen(kind)` is called when a notification is tapped.
+async function wire(onOpen) {
+  const p = await load();
+  if (!p || wired) return p;
+  wired = true;
+  await p.push.addListener('registration', async (t) => {
+    const token = String(t?.value || '');
+    if (!token) return;
+    try { await Srv.savePushToken(token); state().token = token; save(); } catch { /* tried again at the next start */ }
+  });
+  await p.push.addListener('pushNotificationReceived', () => window.dispatchEvent(new Event('app:push')));
+  await p.push.addListener('pushNotificationActionPerformed', (a) => onOpen?.(String(a?.notification?.data?.kind || '')));
+  if (p.local) await p.local.addListener('localNotificationActionPerformed', () => onOpen?.('review'));
+  return p;
+}
+
+// Ask Android, then register. Resolves true when notifications are on.
+export async function turnOn(onOpen) {
+  const p = await wire(onOpen);
+  if (!p) return false;
+  let perm = await p.push.checkPermissions();
+  if (perm.receive !== 'granted') perm = await p.push.requestPermissions();
+  if (perm.receive !== 'granted') return false;
+  if (p.local) { try { const lp = await p.local.checkPermissions(); if (lp.display !== 'granted') await p.local.requestPermissions(); } catch { /* optional */ } }
+  await p.push.register();
+  state().on = true; save();
+  await scheduleReview(p.local, true);
+  return true;
+}
+export async function turnOff() {
+  const p = await load();
+  const token = state().token;
+  state().on = false; delete state().token; save();
+  if (token) { try { await Srv.forgetPushToken(token); } catch { /* the server drops dead tokens itself */ } }
+  if (p) { try { await p.push.unregister?.(); } catch { /* fine */ } await scheduleReview(p.local, false); }
+}
+// At each start: if notifications were on, register again (the token can change).
+export async function resume(onOpen) {
+  if (!isOn() || !Srv.signedIn()) { await wire(onOpen); return; }
+  const p = await wire(onOpen);
+  if (!p) return;
+  try { const perm = await p.push.checkPermissions(); if (perm.receive === 'granted') await p.push.register(); } catch { /* next time */ }
+  await scheduleReview(p.local, true);
+}

@@ -14,6 +14,7 @@ import { soundOn, setSound } from '../sound.js';
 import { waliSheet, noWaliSheet } from './together.js';
 import { canVault, hasVault, vaultId, removeVault, settled } from '../vault.js';
 import * as Notices from '../notices.js';
+import * as Push from '../push.js';
 import * as Live from '../live.js';
 import { visibleSheet } from './explore.js';
 
@@ -62,6 +63,16 @@ export function Me() {
         h('button', { class: 'row', onclick: () => go('#notices') },
           h('span', { class: 'row-ic' + (Notices.unread() ? ' on' : ''), html: icon('star', 18) }),
           h('span', { class: 'row-main' }, h('b', {}, Notices.unread() ? `Notices (${Notices.unread()} new)` : 'Notices'), h('small', {}, 'Interest, replies, your wali and your daily review')),
+          h('span', { class: 'row-go', html: icon('next', 18) })),
+        Push.availableNow() && Live.active() && h('button', { class: 'row', onclick: async () => {
+          if (Push.isOn()) { await Push.turnOff(); toast('Notifications are off on this phone'); return refresh(); }
+          const ok = await Push.turnOn(() => go('#notices')).catch(() => false);
+          toast(ok ? 'Notifications are on. They never show a name or a message.' : 'Notifications were not allowed. You can allow them in Android settings.', 4200);
+          refresh();
+        } },
+          h('span', { class: 'row-ic' + (Push.isOn() ? ' on' : ''), html: icon('star', 18) }),
+          h('span', { class: 'row-main' }, h('b', {}, Push.isOn() ? 'Notifications are on' : 'Turn on notifications'),
+            h('small', {}, Push.isOn() ? 'Tap to turn them off on this phone' : 'When the app is closed. They never show a name or a message.')),
           h('span', { class: 'row-go', html: icon('next', 18) })),
         h('button', { class: 'row', onclick: () => go('#taaruf') },
           h('span', { class: 'row-ic on', html: icon('star', 18) }),
