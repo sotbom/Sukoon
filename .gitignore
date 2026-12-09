@@ -13,3 +13,4 @@ brain/.obsidian/workspace*.json
 brain/.trash/
 # Private source documents (blueprint, question audit): kept outside the public repo
 docs/source/
+android/app/google-services.json

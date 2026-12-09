@@ -126,7 +126,7 @@ The rule "a wali cannot read the conversation" is a restriction, not a feature. 
 | Admin screen (read no-wali reasons, reports, bans) | Planned | real people | Today the admin is the owner, in the Supabase dashboard. |
 | Moderation and incident process | Planned | n/a | People, not code. |
 | Retention and deletion policy and jobs | Partially Implemented | real people | Exists (0.8): `purge_ended_conversations()` deletes messages 30 days after a conversation ends; the admin runs or schedules it. Missing: policy text, account deletion, other data. |
-| Push or live updates | Planned | real people | v0.8.3, built by GitHub Actions (D-55). A new message shows only "Someone messaged you" (D-56). |
+| Push or live updates | Implemented | real people | 0.8.3: script 07 (22 SQL checks), Edge Function `push` (unit tests), app opt-in, daily review reminder (D-62). **Cannot be tested here**: needs Firebase, a real phone and the Actions build. |
 | Analytics | Planned | n/a | **Deliberately none.** Listed for completeness. This row is not a gap. |
 | Play Store listing, private release signing key | Planned | n/a | The debug key is public. |
 | iPhone | Partially Implemented | n/a | Exists: a web link. Missing: an App Store build. |
@@ -135,9 +135,9 @@ The rule "a wali cannot read the conversation" is a restriction, not a feature. 
 
 | Item | Status | Notes |
 |---|---|---|
-| GitHub Actions: APK and web workflows | Partially Implemented | v0.3.0 was built there and worked (owner report, 18 Nov). Not used since 0.4. Used again from v0.8.3 (D-55). |
+| GitHub Actions: APK and web workflows | Partially Implemented | v0.3.0 was built there and worked (owner report, 18 Nov). From 0.8.3 the APK is built there again (D-55), with the Firebase settings from a secret. Run by hand. |
 | Repacked APKs (0.3 to 0.7) delivered in chat | Partially Implemented | Checked by script. The 0.7.0 APK is not installed on any device. |
-| Unit tests (43 of 43; 6 demo-photo tests removed), SQL tests (109 + 65 + 60 + 21 checks), two-phone browser walk, smoke and path browser tests | Tested | Run in Claude's workspace, 8 Dec (v0.8.2). |
+| Unit tests (46 of 46), SQL tests (109 + 65 + 60 + 21 + 22 checks), two-phone browser walk, smoke and path browser tests | Tested | Run in Claude's workspace, 8 Dec (v0.8.3). |
 | Tests against the real Supabase | Planned | The owner runs these by hand. |
 | Tests in CI | Partially Implemented | Exists: `npm test` only. |
 
@@ -150,9 +150,9 @@ The tables contain 72 rows (4 added and 1 removed on 8 Dec: the sample photo rev
 | Verified | 7 |
 | Tested | 40 |
 | Partially Implemented | 8 |
-| Planned | 16 |
+| Planned | 15 |
 | Blocked | 1 |
 | In Progress | 0 |
-| Implemented | 0 |
+| Implemented | 1 |
 
-Meaning: 5 rows have an owner report. 34 rows passed automated tests only. 28 rows are missing or incomplete (Planned, Partially Implemented, Blocked).
+Meaning: 5 rows have an owner report. 34 rows passed automated tests only. 27 rows are missing or incomplete (Planned, Partially Implemented, Blocked).

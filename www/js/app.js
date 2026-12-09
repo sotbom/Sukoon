@@ -20,6 +20,7 @@ import { Profile, ProspectPreview } from './screens/profile.js';
 import { Me, Card, About } from './screens/me.js';
 import { NoticesScreen } from './screens/notices.js';
 import * as Notices from './notices.js';
+import * as Push from './push.js';
 
 const TABS = [
   ['journey', 'Path', 'lantern'],
@@ -189,6 +190,13 @@ async function checkNotices() {
   if (!tabs.hidden) paintTabs(currentName);
 }
 setInterval(checkNotices, 60000);
+// Notifications while the app is closed (D-62): a tap opens the right place; a push while open refreshes the notices.
+const openFromPush = (kind) => {
+  if (S.role === 'wali') return render();
+  go(kind === 'review' ? '#review' : '#notices');
+};
+window.addEventListener('app:push', () => checkNotices());
+setTimeout(() => { Push.resume(openFromPush).catch(() => {}); }, 2000);
 setTimeout(checkNotices, 1500);
 document.addEventListener('visibilitychange', () => { if (document.hidden) syncProfile(); else checkNotices(); });
 initSound();

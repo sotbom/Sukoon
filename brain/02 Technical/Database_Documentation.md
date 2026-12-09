@@ -22,6 +22,7 @@ Source: owner report, 15 Nov: the owner ran script 01. Unknown: scripts 02 and 0
 | `04_conversation.sql` | `conversations`, `messages`, `topic_marks`, `blocks`, `reports`; triggers for exclusive mode and for ending a conversation when its path closes; 8 functions for the app, `purge_ended_conversations()` for the admin | 01, 02 and 03. **If 03 is run again, run 04 again after it** |
 | `05_family_notices.sql` | v0.8.1, part 1: `my_wards()` returns relation and gender instead of the chosen name; trigger `wali_requests_no_name` stores "a potential spouse" in every request and cleans old rows (D-53). Reply and delete for everyone: `messages.reply_to`, `messages.deleted_at`, constraint `messages_body_or_deleted`; functions `send_chat()`, `delete_message()`, `chat_since()` (D-57). The families question: `conversations.families_at`, table `family_choices`; functions `choose_family()`, `ward_news()` (for a wali); `chat_since()` also returns `family` (D-58). A copy for one's own wali: table `chat_receipts`; functions `share_receipt()`, `unshare_receipt()`, `my_receipts()` (for a wali); `chat_since()` also returns `receipt` (D-59). Notices: `my_notices()` (D-60), worked out from existing tables. Functions of 04 are not changed | 01 to 04. **If 04 is run again, run 05 again after it** |
 | `06_photos.sql` | `photos` (one JPEG per person, as text), `photo_reveals`; functions `set_my_photo()`, `clear_my_photo()`, `my_photo()`, `photo_state()`, `reveal_photo()` (D-61) | 01 to 05 |
+| `07_push.sql` | `push_tokens`, `push_outbox`; `save_push_token()`, `forget_push_token()`; triggers on interests, paths, path_choices, wali_requests, conversations and messages fill the outbox; `push_claim()` and `push_drop_token()` for the Edge Function `push` (service role only) (D-62) | 01 to 06; then deploy `supabase/functions/push` and add the webhook (docs/PUSH_SETUP.md) |
 | `step2-check.html` | not a migration: a browser page the owner used to check sign-up and RLS | – |
 
 Each script ends with a one-row success message ("Sukoon step N is in place…"). Script 03 ends with `notify pgrst, 'reload schema'` so the Data API sees new functions at once.
@@ -38,6 +39,7 @@ Three numbers name the same work. Use the script file name first. Rule: say "scr
 | `04_conversation.sql` | step 6 ("Sukoon step 6 is in place: the conversation, block, report and exclusive mode are ready.") | 0.8 |
 | `05_family_notices.sql` | step 7 ("Sukoon step 7 is in place: walis see no names; reply, delete for everyone, the families question, a copy for your wali, and notices.") | 0.8.1 (the 0.8.0 app also works with it) |
 | `06_photos.sql` | step 8 ("Sukoon step 8 is in place: real photos, shown only when both agree.") | 0.8.2 |
+| `07_push.sql` | step 9 ("Sukoon step 9 is in place: notifications while the app is closed are ready to send.") | 0.8.3 |
 
 If a result says `relation public.wali_requests does not exist`, script 02 was not run. Run 02 first, then 03.
 
@@ -169,6 +171,8 @@ stateDiagram-v2
 | Wali links/requests, no-wali declarations | Private notes, "talked through" ticks, sample-person chats |
 
 ## 6b. Test coverage (Tested, local database only)
+
+`supabase/tests/07_push.test.sql`: 22 checks (it runs the 06 and 05 checks first): no direct access, tokens must look like tokens, who is told on each event, no interest notice when it becomes mutual, fixed nameless words, a row is sent once, at most one message notice in 2 minutes, a phone moving to another account, a gone phone removed.
 
 `supabase/tests/06_photos.test.sql`: 21 checks (it runs the 05 checks first): only a JPEG of limited size, no photo for a wali, never in Explore, outsiders kept out, one agreement reveals nothing and is not told, both agreements reveal both faces, one withdrawal hides both, a changed photo needs a new agreement, a closed introduction shows nothing, and removal.
 
