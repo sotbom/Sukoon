@@ -19,12 +19,13 @@ export function noticeFrom(r) {
   const pid = peer && idFor(peer);
   const make = (text, href) => ({ key: `${r.kind}:${peer || ''}:${at}`, kind: r.kind, text, href, at });
   switch (r.kind) {
-    case 'interest': return make('Someone is interested in you. Who it is stays private unless you are interested too.', '#explore');
+    case 'interest': return make('Someone is interested in you. Look for the one who glows in Explore.', '#explore');
     case 'mutual': return pid && make(`It is mutual: you and ${who} are both interested.`, '#mutual-' + pid);
     case 'further': return pid && make(`You and ${who} both said yes to taking it further.`, '#mutual-' + pid);
     case 'wali_approved': return pid && make(`Your wali approved your conversation with ${who}.`, '#mutual-' + pid);
     case 'families': return pid && make(`You and ${who} both wish to take this forward to your families.`, '#chat-' + pid);
     case 'message': return pid && make(`${who} sent you a message.`, '#chat-' + pid);
+    case 'ended': return pid && make(`${who} has ended your conversation. There are a few words for you.`, '#chat-' + pid);
     default: return null;
   }
 }

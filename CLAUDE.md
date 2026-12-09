@@ -11,7 +11,7 @@ The full project knowledge is in the Obsidian vault `brain/` (the "Project Brain
 - Stack: **plain HTML, CSS and JavaScript** in `www/` (ES modules, **no build step**, no framework).
 - Android: the same `www/` wrapped by **Capacitor 8** (`capacitor.config.json`, app id `app.sukoon.prototype`).
 - Server: **Supabase** (Postgres, sign-in, row-level security). All rules between two people are SQL functions
-  in `supabase/01_foundation.sql` to `07_push.sql` (run by hand, in order), plus the Edge Function `supabase/functions/push`.
+  in `supabase/01_foundation.sql` to `08_interest_and_parting.sql` (run by hand, in order), plus the Edge Function `supabase/functions/push`.
 - Version: `"version"` in `package.json`, and the version text shown on the Me screen.
 
 ## 2. Commands
@@ -26,7 +26,7 @@ The full project knowledge is in the Obsidian vault `brain/` (the "Project Brain
 
 1. **Owner rules are fixed** (see `brain/01 Product/Client_Requirements.md` and `brain/04 History/Decision_Log.md`).
    Ask the owner before you change one: wali mandatory unless a no-wali declaration is made; a wali cannot read
-   the conversation; minimal personal data; no scores; no swipe feed; interest secret until mutual;
+   the conversation; minimal personal data; no scores; no swipe feed; interest never named on a lock-screen notification (in the app, the one who is interested glows: D-65);
    a closed pair never meets again in Explore.
 2. **All rules between two people live in the database** (SQL functions). The app only asks and shows.
    Do not move a rule into the app.

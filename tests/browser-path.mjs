@@ -331,10 +331,23 @@ try {
   await wp.goto(origin); await wp.waitForTimeout(900);
   await wp.getByRole('button', { name: /I am a wali/ }).click(); await wp.waitForTimeout(900);
   assert.equal(await wp.locator('.gate-key').count(), 1, 'a wali is offered an ID and password too');
+  // 0.8.5: a wrong tap is never a trap. Back from the wali's key, and from the first page of the welcome
+  await wp.getByRole('button', { name: 'Back', exact: true }).click(); await wp.waitForTimeout(700);
+  assert.equal(await wp.locator('.gate-role').count(), 1, 'back from the wali key leads to the role choice');
+  await wp.getByRole('button', { name: /I am looking for a match/ }).click(); await wp.waitForTimeout(900);
+  await wp.locator('.w-foot .btn-primary').click(); await wp.waitForTimeout(700);
+  await wp.getByRole('button', { name: 'Back', exact: true }).click(); await wp.waitForTimeout(700);
+  assert.equal(await wp.locator('.w-track').count(), 1, 'back on the second welcome page goes to the first page');
+  await wp.getByRole('button', { name: 'Back', exact: true }).click(); await wp.waitForTimeout(700);
+  assert.equal(await wp.locator('.gate-role').count(), 1, 'back on the first welcome page leads to the role choice');
+  await wp.reload(); await wp.waitForTimeout(900);
+  assert.equal(await wp.locator('.gate-role').count(), 1, 'and it stays there after a restart');
+  await wp.getByRole('button', { name: /I am a wali/ }).click(); await wp.waitForTimeout(900);
   await wp.getByRole('button', { name: 'Not now' }).click(); await wp.waitForTimeout(900);
   assert.ok((await wp.locator('.gate-wali').innerText()).includes('You have been asked to stand beside someone'));
   await wp.getByRole('button', { name: 'Prototype: see a sample request' }).click(); await wp.waitForTimeout(500);
-  assert.ok((await wp.locator('.gate-wali').innerText()).includes('You cannot read their messages'));
+  const waliText = await wp.locator('.gate-wali').innerText();
+  assert.ok(waliText.includes('Be patient') && !waliText.includes('cannot read'), 'the wali is asked for patience, and not told what they cannot read');
   if (process.env.SCREENSHOTS_DIR) await wp.screenshot({ path: resolve(process.env.SCREENSHOTS_DIR, '17-wali-home.png') });
   await wp.getByRole('button', { name: 'I am here to look for a match instead' }).click(); await wp.waitForTimeout(900);
   assert.equal(await wp.locator('.w-track').count(), 1, 'switching role leads to the welcome');

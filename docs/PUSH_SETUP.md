@@ -34,6 +34,14 @@ If a step shows an error, copy its exact words and send them to Claude.
 10. Test with the app closed: send a message from the other phone. The lock screen should show only
     "Sukoon — Someone messaged you". At 8 PM a phone with notifications on shows "Your daily review is waiting".
 
+## 0.8.5: sound and pop-up (do this once after merging 0.8.5)
+
+Notifications now use their own Android channel, "Sukoon", with high importance, so they make a sound and pop up over the screen like a chat message.
+
+1. **Edge Functions › push › Code**: replace all the code with the new `supabase/functions/push/index.ts`, then **Deploy**.
+2. Install the 0.8.5 APK. Open Me and switch notifications **off and on again** once, so the phone makes the new channel.
+3. If a phone still shows no pop-up: Android **Settings › Apps › Sukoon › Notifications › Sukoon** and check that "Pop on screen" and "Sound" are on. Some phones (Xiaomi, Oppo, Vivo) keep these off for new apps.
+
 ## What each notification says (fixed in `supabase/07_push.sql`, no names ever)
 
 | Event | Who | Words |

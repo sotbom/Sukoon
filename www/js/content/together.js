@@ -181,7 +181,23 @@ export const GUIDE = {
   families: 'May Allah place goodness in what comes next. Go gently now: families arrive with their own hopes and fears.',
   ended: 'A kind no protects two hearts. Thank them in your dua, and rest.',
   forWali: 'Before you decide, ask them what they noticed, and what they are unsure of. Your calm is a gift to them now.',
+  // 0.8.5: a word at every turn (owner, 9 Dec)
+  admired: 'Someone read your words and their heart answered. Before you answer, pause: whisper a short dua, and ask Allah for what is good for you.',
+  answerInterest: 'They are waiting for your answer. Read them slowly, as you would wish to be read. A yes opens a gentle path; a "not for me" is kept private, and they are never shown it.',
+  interestSent: 'You have taken a step, and the rest is not in your hands. Put your trust in Allah, and go on with your day.',
+  mutual: '“And among His signs is that He created for you, from yourselves, mates, that you may find tranquillity (sukoon) in them.” (Qur’an 30:21) Walk slowly. This is only the beginning of asking.',
+  photos: 'A face is a trust. Share it only when your heart and your wali are at ease, and lower your gaze in everything else.',
+  waliPatience: 'Your patience is a gift to them. Good things grow slowly; keep them in your dua.',
+  parting: 'Ending gently is an act of mercy. Leave a few kind words if you can: the other person will carry them.',
 };
+
+// Words of hope for the one whose conversation was ended by the other person (0.8.5).
+export const PARTING_HOPE = [
+  '“Perhaps you dislike a thing and it is good for you.” (Qur’an 2:216)',
+  'This says nothing about your worth. Two good people can be meant for different homes.',
+  '“Indeed, with hardship comes ease.” (Qur’an 94:6)',
+  'What is written for you will not pass you by. Rest tonight; your path is still unfolding.',
+];
 
 export const WALI_RELATIONS = {
   woman: ['Father', 'Brother', 'Grandfather', 'Uncle', 'Another guardian'],

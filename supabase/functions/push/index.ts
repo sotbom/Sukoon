@@ -9,6 +9,8 @@
 // (public.push_claim), which marks the row sent, so a forged call can only send a row that is really waiting,
 // and only once. The words are fixed per kind and name nobody.
 
+export const CHANNEL = 'sukoon_alerts';
+
 // One Firebase message per phone. Kept free of imports so it can be tested with Node.
 export function buildMessages(claim: any) {
   if (!claim || !claim.text || typeof claim.text.body !== 'string' || !Array.isArray(claim.tokens)) return [];
@@ -19,7 +21,9 @@ export function buildMessages(claim: any) {
       token,
       notification: { title, body },
       data: { kind },
-      android: { priority: 'high', notification: { tag: kind || 'sukoon' } },
+      // CHANNEL: made by the app (www/js/push.js) with high importance, so Android pops it up over the screen
+      // with a sound, like a chat message (0.8.5).
+      android: { priority: 'high', notification: { tag: kind || 'sukoon', channel_id: CHANNEL, default_sound: true, default_vibrate_timings: true, notification_priority: 'PRIORITY_HIGH' } },
     },
   }));
 }

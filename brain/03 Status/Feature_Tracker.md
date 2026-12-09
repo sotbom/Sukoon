@@ -58,6 +58,7 @@ All v0.6 and v0.7 features for real people are **Tested and not Verified**. The 
 | Password encrypts on-device data; lock screen | Tested | n/a | 0.4 | No recovery, by design. |
 | Sign in on another phone | Verified | n/a | 0.5 | Owner report, 15 Nov. The card returns. The private journal does not. |
 | A lost server sign-in comes back on unlock; wali screen "Sign in again" | Tested | n/a | 0.8.4 | D-64. Owner bug report, 9 Dec. Two-phone walk covers both ways. |
+| A back arrow on the first screens (welcome, key, wali); Android back does the same | Tested | n/a | 0.8.5 | D-67. Browser path test. |
 | Profile row synced to the server | Verified | n/a | 0.5 | Owner report, 15 Nov. |
 | Change password | Planned | n/a | – | |
 | Sign out | Planned | n/a | – | The function exists in `server.js`. No button calls it. |
@@ -93,6 +94,7 @@ The rule "a wali cannot read the conversation" is a restriction, not a feature. 
 | Appear in Explore (three ticks, recorded choice, can step out) | Verified | real people | 0.7 | Owner report, 7 Dec: two people used Explore against the real server. |
 | See real people of the other gender with a plain-language comparison | Verified | real people | 0.7 | At most 60. No photos. Owner report, 7 Dec. |
 | Secret interest, withdraw, 5 new interests in 24 hours | Tested | real people | 0.7 | |
+| The person interested in me glows in Explore, listed first, until I answer (D-65) | Tested | real people | 0.8.5 | Script 08 (8 SQL checks) and the two-phone walk. Lock-screen notices still name nobody. |
 | Mutual interest opens a path for both | Tested | real people | 0.7 | |
 | Seven lights: in order, sealed, revealed only when both have sealed | Tested | real people | 0.7 | |
 | "Take it further?" private until both say yes; a no closes the path for both | Tested | real people | 0.7 | |
@@ -113,6 +115,9 @@ The rule "a wali cannot read the conversation" is a restriction, not a feature. 
 | Conversation between two real people: opens only after both yes and each wali condition; messages both ways; 7 pinned topics; "talked through" per person; either can end it; ends if a wali declines later | Tested | real people | 0.8 | Script 04 (65 SQL checks) and the two-phone browser walk. Polling every 5 s. **Not yet run on the real server.** |
 | Encrypted conversation | Planned | real people | – | Blueprint Phase 3. |
 | Reply to a single message; delete a message for everyone | Tested | real people | 0.8.1 | Script 05 (15 SQL checks) and the two-phone walk. D-57. **Not yet run on the real server.** |
+| Ending with an optional reason and a share choice; a kind banner with hope for the other; "ended" notice (D-66) | Tested | real people | 0.8.5 | Script 08 (18 SQL checks); the two-phone walk checks the sheet and the banner after a block. Ending with shared words is checked in SQL only. |
+| A guide line at each step; walis asked for patience (D-67) | Implemented | both | 0.8.5 | Wording by Claude; the owner may wish a scholar to check the verse references. |
+| Notifications with sound that pop up over the screen (high-importance channel) | Implemented | real people | 0.8.5 | Needs a real phone to see. |
 | In-app notices: someone is interested (no name, D-54), mutual interest, wali approval, mutual commit, new message, daily review | Tested | real people | 0.8.1 | Script 05 (9 SQL checks), unit tests and the two-phone walk (D-60). **Not yet run on the real server.** |
 | Final question; both walis informed; families screen | Tested | sample people | 0.3 | Not real. |
 | "Take this forward to our families?" for real people; each wali told without names (D-58) | Tested | real people | 0.8.1 | Script 05 (14 SQL checks) and the two-phone walk. **Not yet run on the real server.** |

@@ -49,7 +49,7 @@ export function peerFrom({ uid, handle, gender, card, pathId = null }) {
 // ───────────── Explore ─────────────
 let busy = null, lastRefresh = 0;
 const ids = () => Object.keys(S.live.peers);
-const snapshot = () => JSON.stringify([S.live.peers, S.live.listed, S.live.sent, ids().map((id) => [S.people[id], S.shared[id]])]);
+const snapshot = () => JSON.stringify([S.live.peers, S.live.listed, S.live.sent, S.live.admirers, ids().map((id) => [S.people[id], S.shared[id]])]);
 
 // Bring Explore up to date: my card (when I am visible), the people I may see, and my shared paths.
 // Resolves { changed, newlyMutual: [ids] }. Calls close together share one request.
@@ -62,7 +62,7 @@ export function refresh({ force = false } = {}) {
       if (!S.live.at) await learnVisibility().catch(() => {}); // first time on this device: the server knows whether I am visible
       if (S.live.visible) await Srv.syncProfile();
       const paths = await Srv.myPaths();
-      const found = S.live.visible ? await Srv.discover() : [];
+      const found = S.live.visible ? await Srv.explorePeople() : [];
       lastRefresh = Date.now();
       return apply(found, paths);
     } finally { busy = null; }
@@ -73,12 +73,13 @@ export function refresh({ force = false } = {}) {
 function apply(found, paths) {
   const before = snapshot();
   const was = Object.fromEntries(ids().map((id) => [id, S.people[id]]));
-  const peers = {}, listed = [], sent = [];
+  const peers = {}, listed = [], sent = [], admirers = [];
   for (const row of found) {
     const rec = peerFrom({ uid: row.id, handle: row.handle, gender: row.gender, card: row.card });
     peers[rec.id] = rec;
     if (row.interested) { sent.push(rec.id); if (S.people[rec.id] !== 'mutual') S.people[rec.id] = 'sent'; }
     else { listed.push(rec.id); if (S.people[rec.id] === 'sent') delete S.people[rec.id]; }
+    if (row.admires === true && !row.interested) admirers.push(rec.id);   // interested in me, not yet answered (D-65)
   }
   const newlyMutual = [];
   for (const row of paths) {
@@ -94,7 +95,7 @@ function apply(found, paths) {
   }
   // a person who is nowhere any more (turned invisible, never answered) is forgotten, unless I passed or stepped back
   for (const id of Object.keys(S.people)) if (P.isLive(id) && !peers[id] && S.people[id] !== 'ended' && S.people[id] !== 'passed') delete S.people[id];
-  S.live.peers = peers; S.live.listed = listed; S.live.sent = sent; S.live.at = Date.now();
+  S.live.peers = peers; S.live.listed = listed; S.live.sent = sent; S.live.admirers = admirers; S.live.at = Date.now();
   save();
   return { changed: snapshot() !== before, newlyMutual };
 }
@@ -237,6 +238,10 @@ export function pullChat(p) {
       if (fresh.length || marked) patch.lchat = [...(marked || st.lchat || []), ...fresh].slice(-2000);
       if (fresh.length) patch.lastMsgId = fresh[fresh.length - 1].id;
       if (c && (c.state === 'ended' || c.state === 'closed')) { patch.closed = true; patch.closedByMe = c.endedByMe; }
+      if (c && (c.state === 'ended' || c.state === 'closed') && !st.parting) {
+        const w = await Srv.parting(p.pathId).catch(() => null);
+        patch.parting = partingFrom(w);
+      }
       const before = JSON.stringify([st.conv, st.lastMsgId, st.family]);
       P.mirror(p.id, patch);
       if (c?.state === 'open') S.live.visible = false;
@@ -288,9 +293,14 @@ export async function markTopic(p, topic, done) {
   if (c) P.mirror(p.id, { conv: c });
   return c;
 }
-// Ending, or blocking, closes the path too. The other person is told only that it has ended.
-export async function endChat(p) {
-  await Srv.endConversation(p.pathId);
+// The words someone left when they ended a conversation (0.8.5): the writer sees theirs; the other only if shared.
+export function partingFrom(w) {
+  if (!w || typeof w !== 'object') return { reason: null, mine: false, shared: false };
+  return { reason: typeof w.reason === 'string' ? w.reason.slice(0, 400) : null, mine: w.mine === true, shared: w.shared === true };
+}
+// Ending, or blocking, closes the path too. The other person is told that it has ended, and the reason only if shared.
+export async function endChat(p, reason, share) {
+  await Srv.endConversationKindly(p.pathId, reason, share);
   await pullChat(p).catch(() => {});
   S.people[p.id] = 'ended'; save();
 }

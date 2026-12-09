@@ -24,7 +24,7 @@ grant execute on function auth.uid() to anon, authenticated;
 alter default privileges in schema public grant all on tables to anon, authenticated;
 alter default privileges in schema public grant all on functions to anon, authenticated;
 SQL
-for f in 01_foundation 02_wali_requests 03_paths 04_conversation 05_family_notices 06_photos 07_push; do
+for f in 01_foundation 02_wali_requests 03_paths 04_conversation 05_family_notices 06_photos 07_push 08_interest_and_parting; do
   psql -q -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/$f.sql" >/dev/null
 done
 echo "database $DB ready"

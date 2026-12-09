@@ -5,7 +5,7 @@ import { syncProfile } from './server.js';
 import { canVault, hasVault, vaultLocked, seal, destroyVault } from './vault.js';
 import { useVault, flushSave } from './store.js';
 import { h, $, icon, toast, noteRoute, go, back, canGoBack, closeTopSheet, closeAllSheets, setNativeHaptics } from './dom.js';
-import { S, exploreOpen, dueCards } from './store.js';
+import { S, save, exploreOpen, dueCards } from './store.js';
 import { Welcome } from './screens/welcome.js';
 import { Journey } from './screens/journey.js';
 import { Lesson } from './screens/lesson.js';
@@ -60,6 +60,9 @@ function paintTabs(name) {
 }
 
 let signingIn = false; // the 'I already have an ID' screen is showing
+// One step back from the first screens (0.8.5), so a wrong tap never traps anyone. null where there is no way back.
+let startBack = null;
+const toRoles = () => { S.role = null; S.keyAsked = false; save(); render(); };
 function render({ soft = false } = {}) {
   if (!soft) closeAllSheets();
   const keep = soft && current ? current.querySelector('.scroll, .j-scroll')?.scrollTop : null;
@@ -67,20 +70,25 @@ function render({ soft = false } = {}) {
 
   let el, name;
   const begin = () => { if (location.hash === '#journey') render(); else go('#journey', true); };
+  startBack = null;
   if (vaultLocked()) {
     name = 'welcome'; el = Lock(() => render());
   } else if (!S.onboarded && !S.role) {
-    name = 'welcome'; el = signingIn ? SignIn(() => { signingIn = false; render(); }, () => { signingIn = false; render(); }) : RoleChoice(() => render(), () => { signingIn = true; render(); });
+    name = 'welcome';
+    if (signingIn) { startBack = () => { signingIn = false; render(); }; el = SignIn(() => { signingIn = false; render(); }, startBack); }
+    else el = RoleChoice(() => render(), () => { signingIn = true; render(); });
   } else if (!S.onboarded && S.role === 'wali' && !S.keyAsked && !hasVault() && canVault()) {
-    name = 'welcome'; el = CreateKey(() => render(), 'wali');
+    name = 'welcome'; startBack = toRoles; el = CreateKey(() => render(), 'wali', startBack);
   } else if (!S.onboarded && S.role === 'wali') {
-    name = 'welcome'; el = WaliHome(() => render());
+    // with an account the role is fixed on the server, so the way back is only before one exists
+    name = 'welcome'; if (!S.account) startBack = toRoles; el = WaliHome(() => render(), startBack);
   } else if (!S.onboarded) {
     name = 'welcome';
-    el = Welcome(() => render());
+    el = Welcome(() => render(), toRoles);
+    startBack = () => el.goBack();
   } else if (S.role === 'seeker' && !S.keyAsked && !hasVault() && canVault()) {
     // asked once, straight after the welcome; later it lives in Me
-    name = 'welcome'; el = CreateKey(begin);
+    name = 'welcome'; startBack = () => { S.onboarded = false; save(); render(); }; el = CreateKey(begin, 'seeker', startBack);
   } else {
     const r = parse();
     name = r.name;
@@ -162,6 +170,7 @@ async function initNative() {
       if (canGoBack()) return history.back();
       if (isTab(currentName) && currentName !== 'journey') return go('#journey', true);
       if (!isTab(currentName) && currentName !== 'welcome') return back('#journey');
+      if (currentName === 'welcome' && startBack) return startBack();
       App.minimizeApp?.();
     });
   } catch { /* the system default (leave the app) still works */ }

@@ -1,6 +1,6 @@
 // First-run welcome: three quiet panels, then a pseudonym and one question.
 
-import { h, icon, haptic } from '../dom.js';
+import { h, icon, haptic, cornerBack } from '../dom.js';
 import { S, save } from '../store.js';
 import { BRAND } from '../content/brand.js';
 import { randomHandle } from '../content/people.js';
@@ -9,7 +9,7 @@ import { sceneAscent, spot, rosette } from '../art.js';
 import { clouds } from '../guide.js';
 import { sfx } from '../sound.js';
 
-export function Welcome(onDone) {
+export function Welcome(onDone, onBack) {
   let handle = randomHandle(), gender = null, page = 0;
 
   const av = h('span', { class: 'p-arch', html: rosette(handle) });
@@ -74,5 +74,8 @@ export function Welcome(onDone) {
   skip.onclick = () => goTo(panels.length - 1);
 
   paint();
-  return h('section', { class: 'screen welcome' }, track, h('footer', { class: 'w-foot' }, dots, cta, skip));
+  const goBack = () => { haptic(); if (page > 0) goTo(page - 1); else onBack?.(); };
+  const el = h('section', { class: 'screen welcome' }, onBack && cornerBack(goBack), track, h('footer', { class: 'w-foot' }, dots, cta, skip));
+  el.goBack = goBack;
+  return el;
 }
