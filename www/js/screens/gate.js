@@ -11,7 +11,7 @@ import { lantern, rosette, spot } from '../art.js';
 import { guide, clouds } from '../guide.js';
 import { sfx } from '../sound.js';
 import { canVault, createVault, unlock, newId, vaultId, destroyVault } from '../vault.js';
-import { signUp, signIn, pullProfile, pushProfile, syncProfile, ServerError, signedIn, acceptInvite, myWards, waliRequests, answerRequest, wardNews, myReceipts } from '../server.js';
+import { signUp, signIn, reconnect, pullProfile, pushProfile, syncProfile, ServerError, signedIn, acceptInvite, myWards, waliRequests, answerRequest, wardNews, myReceipts } from '../server.js';
 
 const shell = (cls, ...kids) => h('section', { class: 'screen gate ' + cls }, clouds(), h('div', { class: 'scroll gate-body' }, kids));
 
@@ -72,6 +72,22 @@ function readCopy(who, copy) {
 // ── 2. The wali's home ──
 export function WaliHome(onSwitch) {
   const live = signedIn();
+  // Not signed in to the server: with an account, sign in again with the app's password; without one, make it.
+  const again = !live && S.account?.id && h('div', { class: 'mu-card' },
+    h('h2', {}, 'Sign in again'),
+    h('p', { class: 'muted small' }, `This phone is no longer signed in as ${S.account.id}. Enter the password you use to open the app.`),
+    (() => {
+      const pw = h('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Password', 'aria-label': 'Password' });
+      const go = h('button', { class: 'btn btn-primary' }, 'Sign in');
+      go.onclick = async () => {
+        if (!pw.value) return;
+        go.disabled = true;
+        try { await reconnect(pw.value); await syncProfile(); haptic('success'); toast('Signed in. Now enter the code.'); onSwitch(); }
+        catch (e) { go.disabled = false; toast(e instanceof ServerError ? e.message : 'Could not sign in. Please try again.'); }
+      };
+      return h('div', { class: 'wali-form' }, h('label', {}, h('span', {}, 'Your password'), pw), go);
+    })());
+  const makeKey = !live && !S.account?.id && canVault() && h('button', { class: 'btn btn-primary', onclick: () => { S.keyAsked = false; save(); onSwitch(); } }, 'Create my sign-in ID');
   const code = h('input', { type: 'text', placeholder: 'Invitation code', maxlength: 24, autocapitalize: 'characters', 'aria-label': 'Invitation code' });
   const list = h('div', { class: 'wali-live', 'aria-live': 'polite' });
   const say = (cls, text) => { list.textContent = ''; list.append(h('p', { class: cls }, text)); };
@@ -111,7 +127,7 @@ export function WaliHome(onSwitch) {
   };
   const open = async () => {
     if (!code.value.trim()) return toast('Enter the code from the invitation.');
-    if (!live) return toast('Create your key first (restart the app and choose a password), then enter the code.');
+    if (!signedIn()) return toast(S.account?.id ? 'Sign in again first (above), then enter the code.' : 'Create your sign-in ID first (the button above), then enter the code.', 4200);
     try { await acceptInvite(code.value.trim()); code.value = ''; haptic('success'); sfx.good(); toast('Invitation accepted'); load(); }
     catch (e) { toast(e.message || 'Could not reach the server.'); }
   };
@@ -124,6 +140,7 @@ export function WaliHome(onSwitch) {
     h('div', { class: 'gate-hero' }, h('span', { class: 'gate-lan', html: lantern('sage', true) }),
       h('em', {}, `${BRAND.name} for families`), h('h1', {}, 'You have been asked to stand beside someone.')),
     guide(GUIDE.forWali),
+    again, makeKey,
     h('div', { class: 'wali-form' }, h('label', {}, h('span', {}, 'Invitation code'), code),
       h('button', { class: 'btn btn-primary', onclick: open }, 'Open the invitation')),
     live && h('button', { class: 'btn btn-quiet', onclick: load }, 'Check for new requests'),
@@ -186,7 +203,14 @@ export function Lock(onOpen) {
     go.disabled = true; go.textContent = 'Unlocking…'; msg.textContent = '';
     try {
       adopt(await unlock(pw.value)); sfx.good(); onOpen();
-      const finish = async () => { if (S.account?.pending && S.account.id) { try { await signUp(S.account.id, pw.value); } catch { return; } } await syncProfile(); };
+      // If the server sign-in was lost (or never made), the same password signs in again. Then the screen
+      // is drawn once more, so a wali's screen finds its sign-in.
+      const was = signedIn();
+      const finish = async () => {
+        try { await reconnect(pw.value); } catch { return; }
+        await syncProfile();
+        if (!was && signedIn()) onOpen();
+      };
       finish();
     }
     catch { go.disabled = false; go.textContent = 'Unlock'; msg.textContent = 'That password does not open this app.'; pw.select(); }

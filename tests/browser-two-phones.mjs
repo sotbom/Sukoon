@@ -270,6 +270,22 @@ try {
   assert.match(code, /^[A-Z2-9]{10}$/, 'A is shown an invitation code');
   await shot(A, '31-invitation-code');
   await walisPhone(WA);
+  // 0.8.4: a wali phone whose server sign-in was lost is not stuck. (a) the wali screen offers to sign in again
+  const dropSession = () => mine(WA, (S) => { S.session = null; return import('/js/store.js').then((m) => m.flushSave()); });
+  await dropSession();
+  await WA.page.evaluate(() => { location.hash = '#again'; }); await WA.wait(700);
+  assert.ok((await text(WA, '.gate-wali')).includes('Sign in again'), 'the wali is offered to sign in again');
+  await WA.page.getByLabel('Invitation code').fill(code); await click(WA, 'Open the invitation'); await WA.wait(400);
+  assert.ok((await text(WA)).includes('Sign in again first'), 'the code waits for the sign-in, and says why');
+  await WA.page.getByLabel('Password', { exact: true }).fill(PASSWORD); await click(WA, 'Sign in'); await WA.wait(1500);
+  assert.ok(!(await text(WA, '.gate-wali')).includes('Sign in again'), 'signed in again from the wali screen');
+  // (b) after a restart, the password that unlocks the phone also signs in again
+  await dropSession();
+  await WA.page.reload(); await WA.wait(900);
+  await WA.page.getByLabel('Password', { exact: true }).fill(PASSWORD); await click(WA, 'Unlock'); await WA.wait(2500);
+  assert.ok(await WA.page.evaluate(async () => (await import('/js/server.js')).signedIn()), 'unlocking signs in again');
+  assert.ok(!(await text(WA, '.gate-wali')).includes('Sign in again'), 'and the wali screen is drawn signed in');
+  done.push('a wali phone that lost its sign-in signs in again: on unlock, or from the wali screen (0.8.4)');
   await WA.page.getByLabel('Invitation code').fill(code); await click(WA, 'Open the invitation'); await WA.wait(2000);
   await click(A, 'Check now'); await A.wait(2000);
   assert.ok((await text(A)).includes('Abbu has joined'), 'A: the wali has joined');

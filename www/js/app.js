@@ -3,7 +3,7 @@
 import { Lock, RoleChoice, WaliHome, CreateKey, SignIn } from './screens/gate.js';
 import { syncProfile } from './server.js';
 import { canVault, hasVault, vaultLocked, seal, destroyVault } from './vault.js';
-import { useVault } from './store.js';
+import { useVault, flushSave } from './store.js';
 import { h, $, icon, toast, noteRoute, go, back, canGoBack, closeTopSheet, closeAllSheets, setNativeHaptics } from './dom.js';
 import { S, exploreOpen, dueCards } from './store.js';
 import { Welcome } from './screens/welcome.js';
@@ -198,7 +198,7 @@ const openFromPush = (kind) => {
 window.addEventListener('app:push', () => checkNotices());
 setTimeout(() => { Push.resume(openFromPush).catch(() => {}); }, 2000);
 setTimeout(checkNotices, 1500);
-document.addEventListener('visibilitychange', () => { if (document.hidden) syncProfile(); else checkNotices(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { flushSave(); syncProfile(); } else checkNotices(); });
 initSound();
 noteRoute(location.hash);
 render();

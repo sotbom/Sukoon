@@ -2,7 +2,7 @@
 title: Development History
 type: history
 baseline: v0.7.0
-updated: 2026-12-07
+updated: 2026-12-09
 ---
 
 # Development History
@@ -62,3 +62,4 @@ Times are the owner's timezone (Asia/Karachi) where known. Source: project notes
 | 8 Dec 2026 | Notices inside the app; 0.8.1 | v0.8.1 part 5: `my_notices()` in script 05; `www/js/notices.js` and the Notices screen (Me › Notices, dot on the Me tab, toast) (D-60). Version 0.8.1; `docs/WHATS_NEW_0.8.1.md`; 0.8.1 APK repacked from 0.8.0. Tests: unit 48, database 234, browser and two-phone pass | Owner: merge PRs 6 to 9, run 05, test 0.8.1 on phones. Claude: v0.8.2 (real photos) |
 | 8 Dec 2026 | Real photos; 0.8.2 | Script 06 (`photos`, `photo_reveals`, 5 functions); `www/js/photo.js`; Me › My photo and "Reveal faces, together" on real shared paths; demo portraits and the demo flow removed (D-61). Version 0.8.2; `docs/WHATS_NEW_0.8.2.md`; APK repacked from 0.8.1. Tests: unit 43, database 254, browser and two-phone pass | Owner: merge PRs 6 to 10, run 05 and 06, test 0.8.2. Claude: v0.8.3 (push notifications) after the owner's go on the Firebase steps |
 | 9 Dec 2026 | Notifications while the app is closed; 0.8.3 | Owner reported 0.8.2 installed with no errors, and chose the Admin screen inside the app (D-63). Built script 07 (`push_tokens`, `push_outbox`, triggers, `push_claim()`), the Edge Function `supabase/functions/push`, `www/js/push.js` (opt-in, token, 8 PM review reminder), the Actions step that adds `google-services.json` from a secret, and `docs/PUSH_SETUP.md` (D-62). Tests: unit 46, database 276, browser and two-phone pass. Delivery itself is not tested here | Owner: Firebase steps 1-4 (chat), then PUSH_SETUP steps 5-10. Claude: v0.9 Admin screen |
+| 9 Dec 2026 | Wali sign-in fix; 0.8.4 | Owner merged PR 11, set up Firebase and the webhook, built the 0.8.3 APK with GitHub Actions, and reported that a wali could not enter a code ("Create your key first…"). Cause: the server session was lost and unlocking never signed in again. Fix (D-64): `reconnect()` in `server.js`, used on unlock and by a new "Sign in again" card on the wali screen; shared token renewal saved at once. Version 0.8.4. Tests: unit 53, browser and two-phone pass (with a new lost-sign-in walk) | Owner: merge, build 0.8.4, re-test the wali code. Claude: v0.9 Admin screen |
