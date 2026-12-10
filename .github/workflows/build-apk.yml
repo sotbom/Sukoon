@@ -84,18 +84,15 @@ jobs:
             echo "::warning::No GOOGLE_SERVICES_JSON secret: notifications while the app is closed will not work in this build."
           fi
 
-      - name: Set Android app version
+      - name: Set Android app version and signing key
         env:
           BUILD_NUMBER: ${{ github.run_number }}
         run: node tools/configure-android.mjs
 
-      - name: Apply the app icon, splash screen and signing key
-        # A fixed debug key means each new build installs over the previous one
-        # without having to uninstall first. It is NOT a release key.
-        run: |
-          cp -R android-overlay/res/. android/app/src/main/res/
-          mkdir -p "$HOME/.android"
-          cp android-overlay/debug.keystore "$HOME/.android/debug.keystore"
+      - name: Apply the app icon and splash screen
+        # The signing key is set by the step above (tools/configure-android.mjs names
+        # android-overlay/debug.keystore in build.gradle), so every build has the same key.
+        run: cp -R android-overlay/res/. android/app/src/main/res/
 
       - name: Sync the web app into the Android project
         run: npx cap sync android
@@ -105,6 +102,17 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Check the APK is signed with the usual key
+        # The same key as every earlier build (certificate SHA-256 begins d0b031ad), so the
+        # new APK installs over the old app and keeps its data. If this fails, the APK would
+        # not update a phone: fix the signing before giving it to anyone (D-68).
+        run: |
+          SIGNER="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner"
+          "$SIGNER" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk | tee signer.txt
+          grep -qi "certificate SHA-256 digest: d0b031ad35176a1e708ed9f6b72fbf072b5eb5c0d7b3ced64dadcfcf06811445" signer.txt \
+            || { echo "::error::The APK is not signed with android-overlay/debug.keystore. Phones would refuse to update."; exit 1; }
+          echo "Signed with the usual key: phones can update in place."
 
       - name: Name the APK
         id: apk
@@ -124,6 +132,8 @@ jobs:
           if-no-files-found: error
 
       - name: Publish on the Releases page as "Latest demo build"
+        # Only builds of main are published there; a build of another branch is in Artifacts only.
+        if: github.ref == 'refs/heads/main'
         # If this step fails (for example, restricted token permissions), the APK is
         # still available from the run's Artifacts above.
         continue-on-error: true

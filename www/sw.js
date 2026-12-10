@@ -1,6 +1,6 @@
 // Offline support for the installable web version (not used inside the Android app).
 // Network first, so a new deploy shows up immediately; the cache is the fallback when offline.
-const CACHE = 'sukoon-v0.8.5';
+const CACHE = 'sukoon-v0.8.6';
 
 self.addEventListener('install', () => self.skipWaiting());
 

@@ -277,3 +277,17 @@ export const explorePeople = () => rpc10('explore_people').then((x) => x || []).
 export const endConversationKindly = (pathId, reason, share) => rpc10('end_conversation_kindly', { p_path: pathId, p_reason: reason || null, p_share: !!share })
   .catch((e) => { if (e.kind === 'missing') return endConversation(pathId); throw e; });
 export const parting = (pathId) => rpc10('parting', { p_path: pathId }).catch((e) => { if (e.kind === 'missing') return null; throw e; });
+
+// v0.8.6 (supabase/09_backup.sql): the locked copy of this person's progress (D-69). The server only keeps
+// text it cannot read; the password opens it again on a new phone.
+const rpc11 = async (name, body = {}) => {
+  const r = await rest('rpc/' + name, { method: 'POST', body });
+  if (!r.ok) {
+    if (r.status === 404) throw new ServerError('missing', 'The server does not know this yet. Has step 11 (09_backup.sql) been run in Supabase?');
+    throw said(r, 'That did not work (' + r.status + ').');
+  }
+  return r.json;
+};
+export const saveBackup = (c) => rpc11('save_backup', { p_salt: c.salt, p_iter: c.iter, p_iv: c.iv, p_ct: c.ct });
+export const myBackup = () => rpc11('my_backup', {});
+export const forgetBackup = () => rpc11('forget_backup', {});

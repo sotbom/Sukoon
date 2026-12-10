@@ -300,10 +300,10 @@ try {
   await page.getByLabel('Password', { exact: true }).fill('correct horse 42');
   await page.getByLabel('Repeat password').fill('correct horse 42');
   await button('Lock my app').click(); await wait(300);
-  assert.equal(await page.evaluate(() => localStorage.getItem('sukoon.vault.v1')), null, 'not locked until the warning is acknowledged');
+  assert.equal(await page.evaluate(() => localStorage.getItem('sukoon.accounts')), null, 'not locked until the warning is acknowledged');
   await page.locator('.gate-key .pledge input').check();
   await button('Lock my app').click(); await wait(3000);
-  const stored = await page.evaluate(() => ({ plain: localStorage.getItem('sukoon.state.v1'), meta: JSON.parse(localStorage.getItem('sukoon.vault.v1')), data: localStorage.getItem('sukoon.vault.data'), all: JSON.stringify(localStorage) }));
+  const stored = await page.evaluate(() => ({ plain: localStorage.getItem('sukoon.state.v1'), meta: JSON.parse(localStorage.getItem('sukoon.vault.v1:' + localStorage.getItem('sukoon.active'))), data: localStorage.getItem('sukoon.vault.data:' + localStorage.getItem('sukoon.active')), all: JSON.stringify(localStorage) }));
   assert.equal(stored.plain, null, 'no readable copy is left on the phone');
   assert.equal(stored.meta.id, signIn);
   assert.ok(stored.data.length > 500 && !stored.all.includes(handle) && !stored.all.includes('Abbu') && !stored.all.includes('pharmacy'), 'what is stored cannot be read');
@@ -322,7 +322,7 @@ try {
   assert.ok((await page.locator('.me-id h2').innerText()).includes(handle), 'the same person is back');
   await page.getByRole('button', { name: new RegExp('Signed in as ' + signIn) }).click(); await wait(500);
   await button('Remove the password').click(); await wait(400); await button('Remove it').click(); await wait(900);
-  assert.ok((await state()).profile.handle === handle && (await page.evaluate(() => localStorage.getItem('sukoon.vault.v1'))) === null, 'removing the password restores plain storage');
+  assert.ok((await state()).profile.handle === handle && (await page.evaluate(() => localStorage.getItem('sukoon.accounts'))) === '[]', 'removing the password restores plain storage');
   done.push('ID and password: encrypted on the phone, locked after restart, wrong password refused');
 
   // ── 11. A wali opening the app for the first time ──
@@ -371,6 +371,8 @@ try {
     if (url.pathname === '/rest/v1/wali_links' && req.method() === 'POST') { fake.link = { id: 'link-1', code: body.code, relation: body.relation }; return reply(201, [{ ...fake.link, status: 'invited', wali_id: null }]); }
     if (url.pathname === '/rest/v1/wali_requests' && req.method() === 'GET') return reply(200, fake.req ? [{ id: 'req-1', status: fake.approved ? 'approved' : 'pending' }] : []);
     if (url.pathname === '/rest/v1/wali_requests' && req.method() === 'POST') { fake.req = body; return reply(201, [{ id: 'req-1', status: 'pending' }]); }
+    if (url.pathname === '/rest/v1/rpc/save_backup') { fake.backup = body; return reply(200, { saved_at: new Date().toISOString() }); }
+    if (url.pathname === '/rest/v1/rpc/my_backup') return reply(200, fake.backup ? { salt: fake.backup.p_salt, iter: fake.backup.p_iter, iv: fake.backup.p_iv, ct: fake.backup.p_ct } : null);
     return reply(404, {});
   });
   const ctx3 = await browser.newContext({ viewport: { width: 390, height: 844 } }); await imitate(ctx3);
@@ -419,6 +421,10 @@ try {
   await p3.getByRole('button', { name: 'Check now' }).click(); await p3.waitForTimeout(1000);
   assert.ok((await p3.locator('#stage').innerText()).includes('Abbu approved'), 'the wali’s real answer moves the path on');
   assert.ok((await p3.locator('#stage').innerText()).includes('Nothing happens by itself'), 'and nothing is simulated unless asked');
+  const progress = (pg) => pg.evaluate(async () => { const { S } = await import('./js/store.js'); return JSON.stringify({ lessons: S.lessons, answers: S.answers, journal: S.journal, taaruf: S.taaruf }); });
+  await p3.evaluate(async () => { const st = await import('./js/store.js'); st.upsertReflection({ text: 'a line only this phone knew' }); st.S.lessons['niyyah-1'] = { at: 1 }; st.save(); });
+  assert.equal(await p3.evaluate(async () => (await import('./js/backup.js')).backupNow()), true, 'the first phone saves its locked copy (as when the app goes to the background)');
+  const before = await progress(p3);
   await ctx3.close();
   // another phone: sign in with the ID
   const ctx4 = await browser.newContext({ viewport: { width: 390, height: 844 } }); await imitate(ctx4);
@@ -432,9 +438,25 @@ try {
   await p4.getByRole('button', { name: 'Sign in', exact: true }).click(); await p4.waitForTimeout(3500);
   await p4.goto(origin + '/#me'); await p4.waitForTimeout(900);
   assert.ok((await p4.locator('.me-id h2').innerText()).includes('Quiet Jasmine'), 'the name comes back from the server');
-  assert.ok((await p4.evaluate(() => localStorage.getItem('sukoon.vault.v1'))).includes('SK-ABCD-2345'), 'and this phone is locked with the same password');
+  assert.ok(fake.backup && fake.backup.p_ct.length > 200 && !JSON.stringify(fake.backup).includes('Abbu'), 'the first phone kept a locked copy on the server, which the server cannot read');
+  assert.ok(calls.some((c) => c.path === '/rest/v1/rpc/my_backup'), 'the new phone asked for it');
+  const after = await progress(p4);
+  if (after !== before) console.log('before', before, '\nafter', after);
+  assert.ok(before.includes('a line only this phone knew') && after === before, 'and everything that lived only on the first phone came back with it');
+  assert.ok((await p4.evaluate(() => localStorage.getItem('sukoon.vault.v1:SK-ABCD-2345'))).includes('SK-ABCD-2345'), 'and this phone is locked with the same password');
+  // several accounts on one phone (D-70): switching locks this one and keeps it; the phone asks who is using it
+  await p4.getByRole('button', { name: /Signed in as SK-ABCD-2345/ }).click(); await p4.waitForTimeout(500);
+  await p4.getByRole('button', { name: 'Switch account', exact: true }).click(); await p4.waitForTimeout(2500);
+  assert.ok((await p4.locator('.gate').innerText()).includes('Who is using the app?'), 'switching shows who is using the app');
+  assert.ok((await p4.locator('.gate').innerText()).includes('SK-ABCD-2345'), 'the account stays on this phone');
+  if (process.env.SCREENSHOTS_DIR) await p4.screenshot({ path: resolve(process.env.SCREENSHOTS_DIR, '39-who-is-using.png') });
+  await p4.getByRole('button', { name: /^SK-ABCD-2345/ }).click(); await p4.waitForTimeout(700);
+  assert.equal(await p4.locator('.gate-lock').count(), 1, 'choosing it asks for its password');
+  await p4.getByLabel('Password').fill('correct horse 42'); await p4.getByRole('button', { name: 'Unlock' }).click(); await p4.waitForTimeout(2500);
+  await p4.goto(origin + '/#me'); await p4.waitForTimeout(900);
+  assert.ok((await p4.locator('.me-id h2').innerText()).includes('Quiet Jasmine'), 'and the same person is back');
   await ctx4.close();
-  done.push('account creation, wali invitation code and approval, and sign-in, against an imitated server');
+  done.push('account creation, wali invitation code and approval, sign-in and switching account, against an imitated server');
 
   assert.deepEqual(errors, []);
   console.log('PASS: ' + done.join('; ') + '; no JS errors.');

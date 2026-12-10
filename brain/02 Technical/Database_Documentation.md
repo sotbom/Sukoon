@@ -24,6 +24,7 @@ Source: owner report, 15 Nov: the owner ran script 01. Unknown: scripts 02 and 0
 | `06_photos.sql` | `photos` (one JPEG per person, as text), `photo_reveals`; functions `set_my_photo()`, `clear_my_photo()`, `my_photo()`, `photo_state()`, `reveal_photo()` (D-61) | 01 to 05 |
 | `07_push.sql` | `push_tokens`, `push_outbox`; `save_push_token()`, `forget_push_token()`; triggers on interests, paths, path_choices, wali_requests, conversations and messages fill the outbox; `push_claim()` and `push_drop_token()` for the Edge Function `push` (service role only) (D-62) | 01 to 06; then deploy `supabase/functions/push` and add the webhook (docs/PUSH_SETUP.md) |
 | `08_interest_and_parting.sql` | `explore_people()` (Explore with `admires`: interested in me and not answered, listed first); `parting_words`; `end_conversation_kindly(path, reason, share)`; `parting(path)`; `my_notices()` again with "ended" (D-65, D-66) | 01 to 07; run again after any rerun of 05 |
+| `09_backup.sql` | `backups` (one locked copy per account: salt, rounds, iv, ciphertext; the server cannot read it); `save_backup()`, `my_backup()`, `forget_backup()`; only base64 accepted, at most about 3 MB; deleted with the account (D-69) | 01 to 08 |
 | `step2-check.html` | not a migration: a browser page the owner used to check sign-up and RLS | – |
 
 Each script ends with a one-row success message ("Sukoon step N is in place…"). Script 03 ends with `notify pgrst, 'reload schema'` so the Data API sees new functions at once.
@@ -42,6 +43,7 @@ Three numbers name the same work. Use the script file name first. Rule: say "scr
 | `06_photos.sql` | step 8 ("Sukoon step 8 is in place: real photos, shown only when both agree.") | 0.8.2 |
 | `07_push.sql` | step 9 ("Sukoon step 9 is in place: notifications while the app is closed are ready to send.") | 0.8.3 |
 | `08_interest_and_parting.sql` | step 10 ("Sukoon step 10 is in place: interest glows in Explore, and a parting can carry a reason.") | 0.8.5 |
+| `09_backup.sql` | step 11 ("Sukoon step 11 is in place: each person's progress is kept, locked with their password.") | 0.8.6 |
 
 If a result says `relation public.wali_requests does not exist`, script 02 was not run. Run 02 first, then 03.
 
@@ -177,6 +179,8 @@ stateDiagram-v2
 `supabase/tests/07_push.test.sql`: 22 checks (it runs the 06 and 05 checks first): no direct access, tokens must look like tokens, who is told on each event, no interest notice when it becomes mutual, fixed nameless words, a row is sent once, at most one message notice in 2 minutes, a phone moving to another account, a gone phone removed.
 
 `supabase/tests/08_interest_and_parting.test.sql`: 26 checks (it runs the 07, 06 and 05 checks first, then script 08 again): the person interested in me comes first and glows even past the first 60, nobody else glows, a withdrawn interest stops, an answer makes it mutual; ending with a reason, trimmed, at most 400 characters; the other reads it only when shared; strangers cannot end or read; a block never carries a reason and never says it was a block; "ended" notice for the other only.
+
+`supabase/tests/09_backup.test.sql`: 12 checks (it runs the 08 chain first): no copy without an account, no direct reading, readable text refused, too few rounds refused, over 3 MB refused, read back exactly, replaced, one per account, another person can neither read nor remove it, removal, deleted with the account.
 
 `supabase/tests/06_photos.test.sql`: 21 checks (it runs the 05 checks first): only a JPEG of limited size, no photo for a wali, never in Explore, outsiders kept out, one agreement reveals nothing and is not told, both agreements reveal both faces, one withdrawal hides both, a changed photo needs a new agreement, a closed introduction shows nothing, and removal.
 
