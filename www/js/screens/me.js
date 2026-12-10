@@ -1,7 +1,7 @@
 // Me: the pseudonym, private progress, the discovery card preview, and prototype controls.
 
 import { h, icon, go, back, toast, confirmSheet, refresh, sheet } from '../dom.js';
-import { S, save, resetAll, litCount, myCards } from '../store.js';
+import { S, save, resetAll, litCount, myCards, flushSave } from '../store.js';
 import { LIGHTS, LESSONS, scaleSay } from '../content/journey.js';
 import { TOPICS, optionLabel, randomHandle } from '../content/people.js';
 import { BRAND } from '../content/brand.js';
@@ -12,7 +12,9 @@ import { taarufByKey, TAARUF } from '../content/taaruf.js';
 import { taarufCount, taarufLabel } from './taaruf.js';
 import { soundOn, setSound } from '../sound.js';
 import { waliSheet, noWaliSheet } from './together.js';
-import { canVault, hasVault, vaultId, removeVault, settled } from '../vault.js';
+import { canVault, hasVault, vaultId, removeVault, settled, lockNow } from '../vault.js';
+import { backupNow } from '../backup.js';
+import { forgetPushToken } from '../server.js';
 import * as Notices from '../notices.js';
 import * as Push from '../push.js';
 import * as Live from '../live.js';
@@ -24,12 +26,35 @@ function keySheet() {
   sheet((close) => h('div', { class: 'sheet-body' },
     h('div', { class: 'key-id' }, h('small', {}, 'Your sign-in ID'), h('b', {}, vaultId())),
     h('p', { class: 'muted' }, 'Everything this app keeps on this phone is encrypted with your password. If you forget it, that data cannot be recovered.'),
+    h('p', { class: 'muted small' }, backupLine()),
+    S.session && h('button', { class: 'btn btn-quiet', onclick: async (e) => {
+      e.target.disabled = true;
+      const ok = await backupNow({ force: true });
+      toast(ok ? 'Saved. Your progress is safe on the server.' : 'Not saved now. Check your connection; it will be tried again.'); close(); keySheet();
+    } }, 'Save my progress now'),
     h('button', { class: 'btn btn-primary', onclick: async () => { await settled(); location.reload(); } }, 'Lock now'),
+    h('button', { class: 'btn btn-quiet', onclick: () => switchAccount() }, 'Switch account'),
     h('button', { class: 'btn btn-quiet', onclick: async () => {
       if (!(await confirmSheet({ title: 'Remove the password?', body: 'The app’s data will be stored unencrypted on this phone again, and your sign-in ID is discarded.', yes: 'Remove it', no: 'Keep it', danger: true }))) return;
       S.session = null; // signed out of the server: its session is never kept unencrypted
       await removeVault(JSON.stringify(S)); close(); toast('Password removed'); refresh();
     } }, 'Remove the password')), { title: 'Your key' });
+}
+
+function backupLine() {
+  if (S.account?.pending || !S.session) return 'Your progress is kept only on this phone until you are signed in to the server.';
+  if (!S.backup?.at) return 'Your progress is saved to the server, locked with your password, when you leave the app.';
+  return `Your progress was last saved to the server, locked with your password, on ${new Date(S.backup.at).toLocaleString()}. Removing the app or changing phones loses nothing: sign in with your ID and password.`;
+}
+// Several accounts on one phone (D-70): this account is saved, locked and kept here; another can be opened.
+async function switchAccount() {
+  toast('Saving and locking…');
+  await backupNow();
+  const token = S.push?.token;
+  if (token) { try { await forgetPushToken(token); } catch { /* the next account takes the token over anyway */ } delete S.push.token; }
+  flushSave();
+  await lockNow();
+  location.hash = ''; location.reload();
 }
 
 const toggle = (on, fn, label) => {
@@ -93,7 +118,7 @@ export function Me() {
           }, 'Visible in Explore')),
         canVault() && h('button', { class: 'row', onclick: () => keySheet() },
           h('span', { class: 'row-ic', html: icon('lock', 18) }),
-          h('span', { class: 'row-main' }, h('b', {}, hasVault() ? `Signed in as ${vaultId()}` : 'Lock this app with a password'), h('small', {}, hasVault() ? (S.account?.pending ? 'Locked on this phone. Your account is created when you are next online' : S.session ? 'Account active on the server. Locked with your password' : 'Locked with your password') : 'Get a sign-in ID, create your account and encrypt everything kept on this phone')),
+          h('span', { class: 'row-main' }, h('b', {}, hasVault() ? `Signed in as ${vaultId()}` : 'Lock this app with a password'), h('small', {}, hasVault() ? (S.account?.pending ? 'Locked on this phone. Your account is created when you are next online' : S.session ? 'Account active on the server. Locked with your password. Switch account here' : 'Locked with your password') : 'Get a sign-in ID, create your account and encrypt everything kept on this phone')),
           h('span', { class: 'row-go', html: icon('next', 18) })),
         S.noWali && h('button', { class: 'row', onclick: () => noWaliSheet() },
           h('span', { class: 'row-ic', html: icon('shield', 18) }),
@@ -130,7 +155,7 @@ export function Me() {
         h('button', { class: 'row', onclick: () => { S.demo.dayOffset = (S.demo.dayOffset || 0) + 1; save(); toast('Explore now shows tomorrow’s introductions'); } },
           h('span', { class: 'row-main' }, h('b', {}, 'Jump to tomorrow'), h('small', {}, 'See the next set of introductions'))),
         h('button', { class: 'row danger', onclick: async () => {
-          if (!(await confirmSheet({ title: 'Erase everything?', body: 'Your progress, answers and journal will be removed from this device. This cannot be undone.', yes: 'Erase everything', danger: true }))) return;
+          if (!(await confirmSheet({ title: 'Erase everything?', body: hasVault() ? 'This account’s progress, answers and journal will be removed from this device. A copy saved on the server comes back if you sign in again. Other accounts on this phone are not touched.' : 'Your progress, answers and journal will be removed from this device. This cannot be undone.', yes: 'Erase everything', danger: true }))) return;
           resetAll(); go('#journey', true); refresh();
         } }, h('span', { class: 'row-main' }, h('b', {}, 'Erase everything on this device'), h('small', {}, 'Start again from the welcome screen')))),
       h('p', { class: 'fineprint' }, `${BRAND.name} prototype ${BRAND.version}. Working title.`)));

@@ -4,13 +4,14 @@
 import { h, icon, haptic, toast, confirmSheet, sheet, cornerBack } from '../dom.js';
 import { receiptLinesFrom } from '../live.js';
 import * as Push from '../push.js';
-import { S, save, adopt, resetAll } from '../store.js';
+import { S, save, adopt, flushSave, keepGuest } from '../store.js';
 import { BRAND } from '../content/brand.js';
 import { GUIDE, wardLabel, OTHER_PERSON } from '../content/together.js';
 import { lantern, rosette, spot } from '../art.js';
 import { guide, clouds } from '../guide.js';
 import { sfx } from '../sound.js';
-import { canVault, createVault, unlock, newId, vaultId, destroyVault } from '../vault.js';
+import { canVault, createVault, unlock, newId, vaultId, destroyVault, accounts, useAccount, useGuest } from '../vault.js';
+import { backupNow, restore } from '../backup.js';
 import { signUp, signIn, reconnect, pullProfile, pushProfile, syncProfile, ServerError, signedIn, acceptInvite, myWards, waliRequests, answerRequest, wardNews, myReceipts } from '../server.js';
 
 const shell = (cls, ...kids) => h('section', { class: 'screen gate ' + cls }, clouds(), h('div', { class: 'scroll gate-body' }, kids));
@@ -40,22 +41,33 @@ export function SignIn(onDone, onBack) {
   go.onclick = async () => {
     const who = id.value.trim().toUpperCase();
     if (!/^SK-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(who) || !pw.value) { msg.textContent = 'Enter your ID as SK-XXXX-XXXX, and your password.'; return; }
+    // Already on this phone: open its own box with the password, as after a switch.
+    if (accounts().includes(who) && vaultId() !== who) { useAccount(who); toast('This ID is already on this phone. Enter its password.'); return onDone(); }
     go.disabled = true; go.textContent = 'Signing in…'; msg.textContent = '';
     try {
+      const guest = { ...S, session: null };   // what was on this phone without an ID
       await signIn(who, pw.value);
+      const session = S.session;
       const mine = await pullProfile();
-      S.role = mine?.role || 'seeker';
+      // The locked copy from the server (D-69): everything this ID had, on the old phone or before the app was removed.
+      go.textContent = 'Bringing back your progress…';
+      let restored = null;
+      try { restored = await restore(pw.value, who); }
+      catch (e) { toast(e.kind === 'locked' ? 'Your saved progress could not be opened with this password. Starting from your profile.' : 'Your saved progress could not be fetched now. Starting from your profile.', 5000); }
+      if (restored) { adopt(restored); S.session = session; keepGuest(guest); }
+      S.role = mine?.role || S.role || 'seeker';
       if (mine?.handle) S.profile.handle = mine.handle;
       if (mine?.gender) S.profile.gender = mine.gender;
-      S.onboarded = S.role === 'seeker' && !!mine?.handle && !!mine?.gender;
+      S.onboarded = (restored && S.onboarded) || (S.role === 'seeker' && !!mine?.handle && !!mine?.gender);
       S.keyAsked = true; S.account = { id: who, pending: false };
-      await createVault(pw.value, who, JSON.stringify(S));
+      if (restored) { flushSave(); toast('Welcome back. Your progress is here again.'); }
+      else { await createVault(pw.value, who, JSON.stringify(S)); backupNow(); }
       sfx.good(); onDone();
     } catch (e) { go.disabled = false; go.textContent = 'Sign in'; msg.textContent = e instanceof ServerError ? e.message : 'Something went wrong. Please try again.'; }
   };
   return shell('gate-lock',
     h('div', { class: 'gate-hero' }, h('span', { class: 'gate-lan', html: lantern('lilac', true) }), h('em', {}, BRAND.name), h('h1', {}, 'Sign in with your ID')),
-    h('p', { class: 'prose-s' }, 'Your name and your card come back from the server. Private things that lived only on your old phone, such as your journal, do not.'),
+    h('p', { class: 'prose-s' }, 'Your progress comes back from the server: your lessons, cards, answers and journal. It was kept there locked with your password, so only your password opens it.'),
     h('div', { class: 'wali-form' }, h('label', {}, h('span', {}, 'Your sign-in ID'), id), h('label', {}, h('span', {}, 'Your password'), pw), msg, go),
     h('button', { class: 'btn-link', onclick: onBack }, 'Back'));
 }
@@ -176,6 +188,7 @@ export function CreateKey(onDone, role = 'seeker', onBack) {
       // 2. the lock on this phone
       S.keyAsked = true; S.account = { id, pending: !made };
       await createVault(p1.value, id, JSON.stringify(S));
+      if (made) backupNow();
       haptic('success'); sfx.good(); toast(made ? 'Account created, and locked with your password.' : 'Locked on this phone. Your account will be created when you are next online.');
       onDone();
     } catch { go.disabled = false; go.textContent = 'Lock my app'; toast('This device could not lock the app. You can try again from Me.'); }
@@ -210,6 +223,8 @@ export function Lock(onOpen) {
       const finish = async () => {
         try { await reconnect(pw.value); } catch { return; }
         await syncProfile();
+        backupNow();
+        Push.resume().catch(() => {});   // notifications for this account, if it had them on
         if (!was && signedIn()) onOpen();
       };
       finish();
@@ -224,8 +239,26 @@ export function Lock(onOpen) {
     h('div', { class: 'key-id' }, h('small', {}, 'Signed in as'), h('b', {}, vaultId() || '')),
     h('div', { class: 'wali-form' }, h('label', {}, h('span', {}, 'Your password'), pw), msg, go),
     h('button', { class: 'btn-link', onclick: async () => {
-      if (!(await confirmSheet({ title: 'Erase this app’s data?', body: 'Without the password, nothing saved on this phone can be read, by you or by us. Erasing lets you start again from the beginning. This cannot be undone.', yes: 'Erase and start again', no: 'Keep trying', danger: true }))) return;
-      destroyVault(); resetAll(); location.hash = ''; location.reload();
-    } }, 'I forgot my password'));
+      if (!(await confirmSheet({ title: 'Erase this app’s data?', body: 'Without the password, nothing saved for this ID can be read, on this phone or in the copy on the server, by you or by us. Erasing removes this ID from this phone so you can start again. This cannot be undone. Other accounts on this phone are not touched.', yes: 'Erase and start again', no: 'Keep trying', danger: true }))) return;
+      destroyVault(); location.hash = ''; location.reload();
+    } }, 'I forgot my password'),
+    h('button', { class: 'btn-link', onclick: () => { useAccount(null); location.hash = ''; location.reload(); } }, 'Use another account'));
+}
+// ── 5. Several accounts on this phone (D-70): who is using the app now? ──
+export function Accounts(onChosen, onSignIn) {
+  const pick = (id) => { haptic(); useAccount(id); onChosen(); };
+  const row = (id) => h('div', { class: 'role' },
+    h('button', { class: 'role-main', style: 'background:none;border:0;padding:0;text-align:start;font:inherit;color:inherit;cursor:pointer;flex:1', onclick: () => pick(id) }, h('b', {}, id), h('small', {}, 'Kept on this phone, locked with its password')),
+    h('button', { class: 'btn-link', 'aria-label': 'Remove ' + id + ' from this phone', onclick: async () => {
+      if (!(await confirmSheet({ title: `Remove ${id} from this phone?`, body: 'Its data on this phone is deleted. If it has a copy on the server, signing in again with its ID and password brings it back.', yes: 'Remove from this phone', no: 'Keep it', danger: true }))) return;
+      destroyVault(id); onChosen();
+    } }, 'Remove'));
+  return shell('gate-role',
+    h('div', { class: 'gate-hero' }, h('span', { class: 'gate-lan', html: lantern('honey', true) }),
+      h('em', {}, BRAND.name), h('h1', {}, 'Who is using the app?')),
+    h('div', { class: 'roles' }, accounts().map(row)),
+    h('button', { class: 'btn btn-primary', onclick: () => onSignIn?.() }, 'Sign in with another ID'),
+    h('button', { class: 'btn-link', onclick: () => { useGuest(); onChosen(); } }, 'Continue without an ID'),
+    h('p', { class: 'hint', html: icon('lock', 14) + '<span>Each account keeps its own progress on this phone, locked with its own password. Nobody can open another person’s.</span>' }));
 }
 export { canVault };

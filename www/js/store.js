@@ -1,9 +1,9 @@
-// App state. PROTOTYPE STORAGE: everything lives in this device's localStorage, unencrypted.
-// Nothing is sent anywhere. The production plan (blueprint section 11) replaces this with an
-// encrypted on-device vault plus a minimal server index; keep all reads/writes behind this file
-// so that swap stays contained.
+// App state, kept in this device's localStorage. With an ID and password it is encrypted (vault.js), one box
+// per account, and a locked copy is kept on the server (backup.js). Without an ID it is stored readable.
+// Keep all reads/writes behind this file.
 
 import { LIGHTS, LESSONS, CARDS } from './content/journey.js';
+import { hasVault } from './vault.js';
 
 const KEY = 'sukoon.state.v1';
 const DAY = 86400000;
@@ -37,11 +37,14 @@ const fresh = () => ({
   flags: {},        // one-off UI hints already shown
   push: { on: false },   // notifications while the app is closed (push.js); `token` once registered
   notices: { list: [], seenAt: 0, toasted: {} }, // the Notices list (notices.js); seenAt = when the list was last opened
+  backup: null,     // { at }: when the locked copy of this state last reached the server (backup.js)
 });
 
 function load(given) {
   try {
-    const raw = given ?? localStorage.getItem(KEY);
+    // While an account's locked box is chosen, its state arrives through adopt(); the readable copy (if any)
+    // belongs to using the app without an ID, and is not mixed in.
+    const raw = given ?? (hasVault() ? null : localStorage.getItem(KEY));
     if (raw) {
       const old = JSON.parse(raw), defaults = fresh();
       if (!old || typeof old !== 'object' || Array.isArray(old)) return defaults;
@@ -98,11 +101,22 @@ export function flushSave() {
   catch { if(typeof window !== 'undefined')window.dispatchEvent(new Event('app:storageerror')); return false; }
 }
 if(typeof window !== 'undefined')window.addEventListener('pagehide', flushSave);
+// Erase: the open account's data on this phone, or, without an ID, the readable state. Other accounts stay.
 export function resetAll() {
   clearTimeout(saveTimer);
-  try { localStorage.removeItem(KEY); } catch { /* ignore */ }
-  vault?.destroy();
+  if (vault?.has()) vault.destroy();
+  else { try { localStorage.removeItem(KEY); } catch { /* ignore */ } }
+  for (const k of Object.keys(S)) delete S[k];
   Object.assign(S, fresh());
+}
+// After signing in brought back an account's own copy: what was here without an ID stays for using the app
+// without an ID, readable as before (never with a server session in it), or goes if nothing was begun.
+export function keepGuest(guest) {
+  try {
+    const begun = guest?.onboarded || Object.keys(guest?.lessons || {}).length || guest?.journal?.length;
+    if (begun) localStorage.setItem(KEY, JSON.stringify({ ...guest, session: null, account: null }));
+    else localStorage.removeItem(KEY);
+  } catch { /* ignore */ }
 }
 
 // ---------- journey progress ----------

@@ -56,7 +56,10 @@ All v0.6 and v0.7 features for real people are **Tested and not Verified**. The 
 | Role choice (looking for a match / wali / already have an ID) | Verified | n/a | 0.4 | Owner report, 15 Nov. |
 | ID `SK-XXXX-XXXX` and password create a real account | Verified | n/a | 0.5 | Owner report, 15 Nov. |
 | Password encrypts on-device data; lock screen | Tested | n/a | 0.4 | No recovery, by design. |
-| Sign in on another phone | Verified | n/a | 0.5 | Owner report, 15 Nov. The card returns. The private journal does not. |
+| Sign in on another phone | Verified | n/a | 0.5 | Owner report, 15 Nov. The card returns. From 0.8.6 the locked copy brings back everything else too (below). |
+| Locked copy of progress on the server; restored at sign-in after removing the app or on a new phone | Tested | n/a | 0.8.6 | D-69. Script 09 (12 SQL checks), unit tests, browser path test against an imitated server. Needs script 09 on the real server. |
+| Several accounts on one phone: switch account, "Who is using the app?", remove an account from the phone | Tested | n/a | 0.8.6 | D-70. Unit tests and browser path test. |
+| A new APK installs over the old one (same signing key, checked in the build) | Implemented | n/a | 0.8.6 | D-68. A branch build passed the check; installing over needs a real phone. |
 | A lost server sign-in comes back on unlock; wali screen "Sign in again" | Tested | n/a | 0.8.4 | D-64. Owner bug report, 9 Dec. Two-phone walk covers both ways. |
 | A back arrow on the first screens (welcome, key, wali); Android back does the same | Tested | n/a | 0.8.5 | D-67. Browser path test. |
 | Profile row synced to the server | Verified | n/a | 0.5 | Owner report, 15 Nov. |

@@ -53,6 +53,9 @@ Severity: **S1** must fix before any outside tester · **S2** fix before a wider
 | B-35 | S3 | Playwright and PostgreSQL needed for browser/SQL tests are not declared in `package.json`; another machine cannot run them without setup. | Source: code |
 | B-36 | S3 | Project notes in the Claude Project (`claude/*.md`) and `docs/` overlap and can drift; the vault should become the single source. | Assumption |
 | B-37 | – | **Fixed in 0.8.4 (D-64):** a phone whose server sign-in had ended stayed signed out; unlocking did not sign in again, and a wali saw "Create your key first" with no way out. Found by the owner on 9 Dec. | Source: owner report and code. `gate.js` Lock, `server.js` token() | `reconnect()` on unlock and on the wali screen; shared renewal |
+| B-38 | – | **Fixed in 0.8.6 (D-68):** APKs built by GitHub Actions (builds 3 and 4) were signed with a new random key, so Android refused to install them over the app ("App not installed"); the owner had to uninstall, which deleted all progress. Found by the owner on 10 Dec. | Source: owner report; certificates read from the APKs (`d0b031ad…` for 0.8.0 to 0.8.2, `5426d9b0…` for build 4) | Key named in `build.gradle`; the build checks the certificate |
+| B-39 | S3 | A phone that has build 3 or 4 installed must uninstall **once more** before installing 0.8.6, because those two builds carry the random key. After that, updates install over the app. | Source: code | One-time step for the owner |
+| B-40 | S3 | The locked copy is last-writer-wins: if one account is open on two phones at once, the phone that saves last decides what a new phone restores. | Source: code. `backup.js` | Accepted for the pilot |
 
 ## D. Verification gaps (not bugs, but risks)
 

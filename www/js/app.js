@@ -1,8 +1,9 @@
 // Boot, routing, tab bar, mist between screens, and the thin bridge to Android (back button, haptics).
 
-import { Lock, RoleChoice, WaliHome, CreateKey, SignIn } from './screens/gate.js';
+import { Lock, RoleChoice, WaliHome, CreateKey, SignIn, Accounts } from './screens/gate.js';
 import { syncProfile } from './server.js';
-import { canVault, hasVault, vaultLocked, seal, destroyVault } from './vault.js';
+import { canVault, hasVault, vaultLocked, seal, destroyVault, choosing } from './vault.js';
+import { backupNow } from './backup.js';
 import { useVault, flushSave } from './store.js';
 import { h, $, icon, toast, noteRoute, go, back, canGoBack, closeTopSheet, closeAllSheets, setNativeHaptics } from './dom.js';
 import { S, save, exploreOpen, dueCards } from './store.js';
@@ -71,7 +72,12 @@ function render({ soft = false } = {}) {
   let el, name;
   const begin = () => { if (location.hash === '#journey') render(); else go('#journey', true); };
   startBack = null;
-  if (vaultLocked()) {
+  if (choosing()) {
+    // several accounts are kept on this phone and none is open (D-70)
+    name = 'welcome';
+    if (signingIn) { startBack = () => { signingIn = false; render(); }; el = SignIn(() => { signingIn = false; render(); }, startBack); }
+    else el = Accounts(() => render(), () => { signingIn = true; render(); });
+  } else if (vaultLocked()) {
     name = 'welcome'; el = Lock(() => render());
   } else if (!S.onboarded && !S.role) {
     name = 'welcome';
@@ -207,7 +213,9 @@ const openFromPush = (kind) => {
 window.addEventListener('app:push', () => checkNotices());
 setTimeout(() => { Push.resume(openFromPush).catch(() => {}); }, 2000);
 setTimeout(checkNotices, 1500);
-document.addEventListener('visibilitychange', () => { if (document.hidden) { flushSave(); syncProfile(); } else checkNotices(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { flushSave(); syncProfile(); backupNow(); } else checkNotices(); });
+// The locked copy on the server (D-69): sent when the app goes to the background, and every few minutes if anything changed.
+setInterval(() => backupNow(), 5 * 60000);
 initSound();
 noteRoute(location.hash);
 render();

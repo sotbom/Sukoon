@@ -2,7 +2,7 @@
 title: Next Steps and Roadmap to v1.0
 type: status
 baseline: v0.7.0
-updated: 2026-12-08
+updated: 2026-12-10
 ---
 
 # Next Steps
@@ -46,6 +46,8 @@ updated: 2026-12-08
 **v0.8.4: fix for a lost sign-in (D-64).** A wali phone could not enter a code. **Implemented**. **Owner:** merge, build the APK with Actions, then re-test the wali code.
 
 **v0.8.5: a way back, kinder endings, a glow, guidance, sound (D-65 to D-67).** **Implemented**. **Owner:** run `supabase/08_interest_and_parting.sql` (step 10), redeploy the `push` function, build the APK, then turn notifications off and on once.
+
+**v0.8.6: keep data across updates and accounts (D-68 to D-70).** **Tested** (script 09, unit and browser tests). **Owner:** merge, run `supabase/09_backup.sql` (step 11), build the APK with Actions, uninstall the old app **one last time** (builds 3 and 4 have a different key), install, sign in. From then on: install each new APK over the old one.
 
 **v0.9 starts with the Admin screen inside the app (D-63):** reports, no-wali reasons, ban and unban, all checked by the database.
 
