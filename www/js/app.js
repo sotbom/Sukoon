@@ -22,6 +22,8 @@ import { Me, Card, About } from './screens/me.js';
 import { NoticesScreen } from './screens/notices.js';
 import * as Notices from './notices.js';
 import * as Push from './push.js';
+import * as Live from './live.js';
+import { personById } from './content/people.js';
 
 const TABS = [
   ['journey', 'Path', 'lantern'],
@@ -46,8 +48,17 @@ function parse() {
 }
 
 function paintTabs(name) {
+  const chatId = Live.openChatId();
   tabs.replaceChildren(...TABS.map(([id, label, ic]) => {
     const due = id === 'review' ? dueCards().length : 0, fresh = id === 'me' ? Notices.unread() : 0;
+    // In a conversation (0.8.8, D-73) Explore is paused, so its place becomes the conversation itself, with the unread count.
+    if (id === 'explore' && chatId) {
+      const n = Live.unreadCount(chatId);
+      return h('button', { class: 'tab tab-chat', 'aria-label': n ? `Conversation, ${n} unread` : 'Conversation', onclick: () => go('#chat-' + chatId) },
+        h('span', { class: 'tab-ic', html: icon('chat', 23) }),
+        h('span', { class: 'tab-l' }, 'Chat'),
+        n > 0 && h('span', { class: 'tab-count', 'aria-hidden': 'true' }, n > 99 ? '99+' : String(n)));
+    }
     return h('button', {
       class: 'tab' + (id === name ? ' on' : ''), 'aria-current': id === name ? 'page' : null,
       onclick: () => go('#' + id, true),
@@ -199,6 +210,9 @@ async function checkNotices() {
   if (vaultLocked() || !S.onboarded || S.role !== 'seeker') return;
   let fresh = [];
   try { fresh = await Notices.pull(); } catch { return; /* offline: next time */ }
+  // the messenger tab's count (D-73): bring the open conversation up to date, unless it is on screen (it polls itself)
+  const chatId = Live.openChatId(), p = chatId && personById(chatId);
+  if (p?.live && location.hash !== '#chat-' + chatId) await Live.pullChat(p).catch(() => {});
   const here = location.hash;
   const show = fresh.filter((n) => n.href !== here && currentName !== 'notices');
   if (show.length) toast(show.length > 1 ? `${show.length} new notices. See Me › Notices.` : show[0].text, 4200);

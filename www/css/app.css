@@ -1057,3 +1057,6 @@ details.tg-row > :not(summary) { margin-top: 12px; }
 .wl-note-main .btn { justify-self: start; margin-top: 6px; }
 .wl-row { cursor: pointer; }
 .gate-wali:has(> .corner-back) .wl-body { padding-top: calc(var(--sat) + 70px); }
+
+/* 0.8.8: in a conversation, Explore's tab becomes the conversation, with the unread count (D-73) */
+.tab-count { position: absolute; top: 7px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; display: grid; place-items: center; border-radius: 9px; background: #E5484D; color: #fff; font-size: 10.5px; font-weight: 600; line-height: 1; box-shadow: 0 0 0 2px #fff; }

@@ -53,6 +53,7 @@ const personRow = (p, note, to) => h('button', { class: 'row', onclick: () => go
 // ───────────── appearing in Explore (a choice, and a reversible one) ─────────────
 const li = (b, t) => h('li', {}, h('b', {}, b), ' ', t);
 export function visibleSheet(done) {
+  if (Live.openChatId()) { toast('You are in a conversation. Explore stays paused until it ends.'); return; }
   const d = discoveryData();
   const thin = !d.narratives.length && d.answers.length < 3;
   const ticks = [
