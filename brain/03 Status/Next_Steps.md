@@ -49,6 +49,8 @@ updated: 2026-12-11
 
 **v0.8.6: keep data across updates and accounts (D-68 to D-70).** **Tested** (script 09, unit and browser tests). **Owner:** merge, run `supabase/09_backup.sql` (step 11), build the APK with Actions, uninstall the old app **one last time** (builds 3 and 4 have a different key), install, sign in. From then on: install each new APK over the old one.
 
+**v0.8.9: repeated message notifications with a count (D-74).** **Tested**. **Owner:** merge, run `supabase/10_push_count.sql` (step 12), redeploy the `push` Edge Function (Edge Functions › push › Code: paste the new `supabase/functions/push/index.ts` › Deploy), build the APK. Then send three messages to a phone with the app closed: it should sound each time and read "(2)", "(3)".
+
 **v0.8.7: the wali's home and change password (D-71, D-72).** **Tested**. No SQL change. **Owner:** merge, build the APK with Actions, install over the old app, then on the wali phone: wait for a request (it glows in the middle), try Notices, swipe up on Invite, and change the password in Settings.
 
 **v0.8.8: the messenger tab (D-73).** **Tested**. No SQL change. **Owner:** merge after 0.8.7, build the APK, then during a conversation: the Explore tab says "Chat" with a red count; one tap opens the chat; Me shows "Explore is paused".

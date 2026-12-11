@@ -84,6 +84,11 @@ export async function turnOff() {
   if (token) { try { await Srv.forgetPushToken(token); } catch { /* the server drops dead tokens itself */ } }
   if (p) { try { await p.push.unregister?.(); } catch { /* fine */ } await scheduleReview(p.local, false); }
 }
+// The app is open now (D-74): the next message notification counts from one again. Quiet on failure.
+export async function seen() {
+  if (!isOn() || !Srv.signedIn()) return;
+  try { await Srv.pushSeen(); } catch { /* next time */ }
+}
 // At each start: if notifications were on, register again (the token can change).
 export async function resume(onOpen) {
   if (!isOn() || !Srv.signedIn()) { await wire(onOpen); return; }

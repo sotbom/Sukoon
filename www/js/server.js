@@ -299,3 +299,6 @@ const rpc11 = async (name, body = {}) => {
 export const saveBackup = (c) => rpc11('save_backup', { p_salt: c.salt, p_iter: c.iter, p_iv: c.iv, p_ct: c.ct });
 export const myBackup = () => rpc11('my_backup', {});
 export const forgetBackup = () => rpc11('forget_backup', {});
+
+// v0.8.9 (supabase/10_push_count.sql, D-74): the app was opened, so the message count on notifications starts again.
+export const pushSeen = () => rpc11('push_seen', {}).catch((e) => { if (e.kind === 'missing') return null; throw e; });

@@ -227,7 +227,8 @@ const openFromPush = (kind) => {
 window.addEventListener('app:push', () => checkNotices());
 setTimeout(() => { Push.resume(openFromPush).catch(() => {}); }, 2000);
 setTimeout(checkNotices, 1500);
-document.addEventListener('visibilitychange', () => { if (document.hidden) { flushSave(); syncProfile(); backupNow(); } else checkNotices(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { flushSave(); syncProfile(); backupNow(); } else { checkNotices(); Push.seen(); } });
+setTimeout(() => Push.seen(), 2500);   // opening the app starts the message count on notifications again (D-74)
 // The locked copy on the server (D-69): sent when the app goes to the background, and every few minutes if anything changed.
 setInterval(() => backupNow(), 5 * 60000);
 initSound();
