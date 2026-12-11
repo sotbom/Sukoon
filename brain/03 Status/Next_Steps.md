@@ -53,7 +53,7 @@ updated: 2026-12-11
 
 **v0.8.7: the wali's home and change password (D-71, D-72).** **Tested**. No SQL change. **Owner:** merge, build the APK with Actions, install over the old app, then on the wali phone: wait for a request (it glows in the middle), try Notices, swipe up on Invite, and change the password in Settings.
 
-**Next (owner, 11 Dec):** during a conversation, Explore becomes a messenger icon with an unread count that opens the chat directly; "Visible in Explore" is hidden during a conversation and cannot be switched on until it ends.
+**v0.8.8: the messenger tab (D-73).** **Tested**. No SQL change. **Owner:** merge after 0.8.7, build the APK, then during a conversation: the Explore tab says "Chat" with a red count; one tap opens the chat; Me shows "Explore is paused".
 
 **v0.9 starts with the Admin screen inside the app (D-63):** reports, no-wali reasons, ban and unban, all checked by the database.
 

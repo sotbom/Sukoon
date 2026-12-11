@@ -131,7 +131,12 @@ export function Me() {
           h('span', { class: 'row-ic', html: icon('eye', 18) }),
           h('span', { class: 'row-main' }, h('b', {}, 'My discovery card'), h('small', {}, 'What a stranger would see, and nothing more')),
           h('span', { class: 'row-go', html: icon('next', 18) })),
-        Live.active() && h('div', { class: 'row' },
+        // In a conversation the switch is not offered at all (D-73); the server refuses it too (script 04).
+        Live.active() && Live.openChatId() && h('button', { class: 'row', onclick: () => go('#chat-' + Live.openChatId()) },
+          h('span', { class: 'row-ic', html: icon('chat', 18) }),
+          h('span', { class: 'row-main' }, h('b', {}, 'Explore is paused'), h('small', {}, 'You are in a conversation. You can appear in Explore again when it ends.')),
+          h('span', { class: 'row-go', html: icon('next', 18) })),
+        Live.active() && !Live.openChatId() && h('div', { class: 'row' },
           h('span', { class: 'row-ic' + (S.live.visible ? ' on' : ''), html: icon('eye', 18) }),
           h('span', { class: 'row-main' }, h('b', {}, 'Visible in Explore'), h('small', {}, S.live.visible ? 'Other people here can read your card. Switch off to step out.' : 'Off. Nobody can see your card, and you see nobody.')),
           toggle(S.live.visible, async (v) => {

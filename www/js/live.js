@@ -234,6 +234,7 @@ export function pullChat(p) {
       const fresh = got.rows.map(messageFrom).filter((m) => m.id > after && (m.text || m.deleted));
       const c = convFrom(conv);
       const patch = { conv: c, family: got.family, receipt: got.receipt };
+      if (st.readId == null) patch.readId = after;   // before 0.8.8 nothing was counted: what was already here counts as read
       const marked = applyDeleted(st.lchat, got.deleted);
       if (fresh.length || marked) patch.lchat = [...(marked || st.lchat || []), ...fresh].slice(-2000);
       if (fresh.length) patch.lastMsgId = fresh[fresh.length - 1].id;
@@ -293,6 +294,25 @@ export async function markTopic(p, topic, done) {
   if (c) P.mirror(p.id, { conv: c });
   return c;
 }
+// ───────────── the messenger tab (0.8.8, D-73) ─────────────
+// In exclusive mode there is at most one open conversation. Its id, or null.
+export function openChatId() {
+  if (!active()) return null;
+  for (const [id, st] of Object.entries(S.shared || {})) if (id.startsWith('u-') && st?.conv?.state === 'open') return id;
+  return null;
+}
+// Messages from the other person that arrived after I last looked at the chat.
+export function unreadCount(id) {
+  const st = S.shared[id];
+  if (!st || !Array.isArray(st.lchat)) return 0;
+  const seen = Number(st.readId) || 0;
+  return st.lchat.filter((m) => !m.mine && !m.deleted && m.id > seen).length;
+}
+export function markRead(id) {
+  const st = S.shared[id], last = st?.lchat?.length ? st.lchat[st.lchat.length - 1].id : 0;
+  if (st && last > (Number(st.readId) || 0)) P.mirror(id, { readId: last });
+}
+
 // The words someone left when they ended a conversation (0.8.5): the writer sees theirs; the other only if shared.
 export function partingFrom(w) {
   if (!w || typeof w !== 'object') return { reason: null, mine: false, shared: false };

@@ -375,6 +375,25 @@ try {
   await nav(A, '#explore');
   assert.ok((await text(A)).includes(`In conversation with ${hB}`), 'Explore tells A it is paused, and why');
   done.push('topics are marked on the server, and Explore says it is paused');
+  // ── 13a. The messenger tab (0.8.8, D-73): Explore's place becomes the conversation, with the unread count ──
+  assert.equal(await A.page.locator('#tabs .tab-chat').count(), 1, 'in a conversation, the Explore tab is the conversation');
+  await B.page.getByLabel('Message', { exact: true }).fill('One more thought on niyyah.');
+  await B.page.getByRole('button', { name: 'Send', exact: true }).click(); await B.wait(1200);
+  await A.page.evaluate(async () => { const L = await import('/js/live.js'); const { personById } = await import('/js/content/people.js'); await L.pullChat(personById(L.openChatId())); });
+  await nav(A, '#me');
+  assert.equal((await text(A, '#tabs .tab-count')).trim(), '1', 'the tab shows one unread message');
+  assert.ok((await text(A)).includes('Explore is paused'), 'Me says Explore is paused');
+  assert.equal(await A.page.getByRole('checkbox', { name: 'Visible in Explore' }).count(), 0, 'and offers no switch to appear in Explore during a conversation');
+  await shot(A, '36a-messenger-tab');
+  await A.page.locator('#tabs .tab-chat').click(); await A.wait(1500);
+  assert.match(await A.page.evaluate(() => location.hash), /^#chat-u-/, 'one tap opens the conversation');
+  await waitFor(A, 'One more thought on niyyah.');
+  await nav(A, '#me');
+  assert.equal(await A.page.locator('#tabs .tab-count').count(), 0, 'once read, the count is gone');
+  const refused = await A.page.evaluate(async () => { try { await (await import('/js/server.js')).setVisible(true); return false; } catch { return true; } });
+  assert.ok(refused, 'the server refuses to put A back in Explore during the conversation');
+  shim.calls.filter((c) => c.status >= 400 && c.path === '/rest/v1/profiles' && /visible/.test(JSON.stringify(c.body))).forEach((c) => { c.expected = true; });
+  done.push('in a conversation the Explore tab becomes the conversation with an unread count, one tap opens it, and Explore cannot be switched on (D-73)');
 
   // ── 13b. "Take this forward to our families?" (0.8.1, D-58): private until both say yes; then the wali is told ──
   await sql(`insert into public.topic_marks (path_id, user_id, topic)
