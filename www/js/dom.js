@@ -58,6 +58,21 @@ const P = {
 export function icon(name, size = 22, cls = '') {
   return `<svg class="ic ${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] || ''}</svg>`;
 }
+// A password box with an eye that shows or hides what is typed (0.9). Returns the box wrapped with its eye;
+// the input itself stays the caller's (keep using its .value). Put the input first, so a <label> still names it.
+export function withEye(input) {
+  const eye = h('button', { type: 'button', class: 'pw-eye', 'aria-label': 'Show password', 'aria-pressed': 'false', html: icon('eye', 20) });
+  eye.addEventListener('pointerdown', (e) => e.preventDefault());   // keep the keyboard open
+  eye.addEventListener('click', (e) => {
+    e.preventDefault();
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    eye.innerHTML = icon(show ? 'eyeoff' : 'eye', 20);
+    eye.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    eye.setAttribute('aria-pressed', String(show));
+  });
+  return h('span', { class: 'pw-wrap' }, input, eye);
+}
 export const ic = (name, size, cls) => h('span', { class: 'ic-wrap', html: icon(name, size, cls) });
 
 // ---------- haptics ----------

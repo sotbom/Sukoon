@@ -774,6 +774,11 @@ details.tg-row > :not(summary) { margin-top: 12px; }
 .wali-form input, .wali-form select { width: 100%; max-width: none; padding: 13px 14px; border: 1.5px solid var(--line); border-radius: 14px; background: #fff; font-size: 16px; outline: none; }
 .wali-form input:focus, .wali-form select:focus { border-color: var(--brass-2); box-shadow: 0 0 0 4px #FBF2D3; }
 .wali-form .hint { margin-top: 0; }
+/* show/hide password (0.9) */
+.pw-wrap { position: relative; display: block; }
+.pw-wrap input { padding-inline-end: 50px; }
+.pw-eye { position: absolute; inset-inline-end: 4px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 12px; background: none; color: var(--ink-2); cursor: pointer; }
+.pw-eye:focus-visible { outline: 2px solid var(--brass-2); outline-offset: -2px; }
 .quiet-details { font-size: 13px; }
 .quiet-details summary { padding: 6px 0; color: var(--ink-2); cursor: pointer; text-decoration: underline; text-decoration-color: var(--brass-2); text-underline-offset: 3px; }
 .quiet-details > * + * { margin-top: 8px; }

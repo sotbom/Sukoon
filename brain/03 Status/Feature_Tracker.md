@@ -123,6 +123,7 @@ The rule "a wali cannot read the conversation" is a restriction, not a feature. 
 | Ending with an optional reason and a share choice; a kind banner with hope for the other; "ended" notice (D-66) | Tested | real people | 0.8.5 | Script 08 (18 SQL checks); the two-phone walk checks the sheet and the banner after a block. Ending with shared words is checked in SQL only. |
 | A guide line at each step; walis asked for patience (D-67) | Implemented | both | 0.8.5 | Wording by Claude; the owner may wish a scholar to check the verse references. |
 | Notifications with sound that pop up over the screen (high-importance channel) | Implemented | real people | 0.8.5 | Needs a real phone to see. |
+| Show or hide the password with an eye on every password box (D-75) | Tested | both | 0.9.0 | Browser check: the eye switches the box between hidden and shown text. |
 | Every new message notifies again, with a count: "Someone messaged you (2)", "(3)" | Tested | real people | 0.8.9 | D-74. Script 10 (7 SQL checks) and unit tests. Delivery and the icon number need a real phone. The icon dot goes when the notification is cleared (Android). |
 | In-app notices: someone is interested (no name, D-54), mutual interest, wali approval, mutual commit, new message, daily review | Tested | real people | 0.8.1 | Script 05 (9 SQL checks), unit tests and the two-phone walk (D-60). **Not yet run on the real server.** |
 | Final question; both walis informed; families screen | Tested | sample people | 0.3 | Not real. |

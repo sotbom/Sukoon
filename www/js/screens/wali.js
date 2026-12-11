@@ -5,7 +5,7 @@
 //   Settings — sign-in ID, change password, switch account, lock, notifications.
 // A wali still sees no names and cannot read any conversation unless their own person shares it (D-53, D-59).
 // Every rule stays in the database; this screen only asks and shows.
-import { h, icon, haptic, toast, sheet } from '../dom.js';
+import { h, icon, haptic, toast, sheet, withEye } from '../dom.js';
 import { receiptLinesFrom } from '../live.js';
 import * as Push from '../push.js';
 import { S, save } from '../store.js';
@@ -96,7 +96,7 @@ export function WaliHome(onSwitch, onBack) {
         try { await reconnect(pw.value); await syncProfile(); haptic('success'); toast('Signed in. Now enter the code.'); onSwitch(); }
         catch (e) { go.disabled = false; toast(e instanceof ServerError ? e.message : 'Could not sign in. Please try again.'); }
       };
-      return h('div', { class: 'wali-form' }, h('label', {}, h('span', {}, 'Your password'), pw), go);
+      return h('div', { class: 'wali-form' }, h('label', {}, h('span', {}, 'Your password'), withEye(pw)), go);
     })());
   const makeKey = !live && !S.account?.id && canVault() && h('button', { class: 'btn btn-primary', onclick: () => { S.keyAsked = false; save(); onSwitch(); } }, 'Create my sign-in ID');
 

@@ -1,7 +1,7 @@
 // The doors before the path (0.4): who is holding the phone, the wali's home, creating the sign-in ID and
 // password, and the lock screen. There is no server yet, so the ID signs in to nothing: it is created here
 // so the flow, the wording and the on-device encryption can be tried now.
-import { h, icon, haptic, toast, confirmSheet, cornerBack } from '../dom.js';
+import { h, icon, haptic, toast, confirmSheet, cornerBack, withEye } from '../dom.js';
 import * as Push from '../push.js';
 import { S, save, adopt, flushSave, keepGuest } from '../store.js';
 import { BRAND } from '../content/brand.js';
@@ -66,7 +66,7 @@ export function SignIn(onDone, onBack) {
   return shell('gate-lock',
     h('div', { class: 'gate-hero' }, h('span', { class: 'gate-lan', html: lantern('lilac', true) }), h('em', {}, BRAND.name), h('h1', {}, 'Sign in with your ID')),
     h('p', { class: 'prose-s' }, 'Your progress comes back from the server: your lessons, cards, answers and journal. It was kept there locked with your password, so only your password opens it.'),
-    h('div', { class: 'wali-form' }, h('label', {}, h('span', {}, 'Your sign-in ID'), id), h('label', {}, h('span', {}, 'Your password'), pw), msg, go),
+    h('div', { class: 'wali-form' }, h('label', {}, h('span', {}, 'Your sign-in ID'), id), h('label', {}, h('span', {}, 'Your password'), withEye(pw)), msg, go),
     h('button', { class: 'btn-link', onclick: onBack }, 'Back'));
 }
 
@@ -104,8 +104,8 @@ export function CreateKey(onDone, role = 'seeker', onBack) {
     h('p', { class: 'prose-s' }, 'We do not ask for your email or phone number. You sign in with an ID that says nothing about you, and a password only you know.'),
     h('div', { class: 'key-id' }, h('small', {}, 'Your sign-in ID'), h('b', {}, id), h('span', {}, 'Write it down. It is also shown in Me.')),
     h('div', { class: 'wali-form' },
-      h('label', {}, h('span', {}, 'Choose a password'), p1),
-      h('label', {}, h('span', {}, 'Repeat it'), p2),
+      h('label', {}, h('span', {}, 'Choose a password'), withEye(p1)),
+      h('label', {}, h('span', {}, 'Repeat it'), withEye(p2)),
       h('label', { class: 'pledge' }, sure, h('span', {}, 'I understand: this password also locks everything the app keeps on this phone. If I forget it, that data cannot be recovered by anyone.')),
       go),
     h('button', { class: 'btn-link', onclick: () => { S.keyAsked = true; save(); onDone(); } }, 'Not now'),
@@ -142,7 +142,7 @@ export function Lock(onOpen) {
     h('div', { class: 'gate-hero' }, h('span', { class: 'gate-lan', html: lantern('lilac', true) }),
       h('em', {}, BRAND.name), h('h1', {}, 'Welcome back')),
     h('div', { class: 'key-id' }, h('small', {}, 'Signed in as'), h('b', {}, vaultId() || '')),
-    h('div', { class: 'wali-form' }, h('label', {}, h('span', {}, 'Your password'), pw), msg, go),
+    h('div', { class: 'wali-form' }, h('label', {}, h('span', {}, 'Your password'), withEye(pw)), msg, go),
     h('button', { class: 'btn-link', onclick: async () => {
       if (!(await confirmSheet({ title: 'Erase this app’s data?', body: 'Without the password, nothing saved for this ID can be read, on this phone or in the copy on the server, by you or by us. Erasing removes this ID from this phone so you can start again. This cannot be undone. Other accounts on this phone are not touched.', yes: 'Erase and start again', no: 'Keep trying', danger: true }))) return;
       destroyVault(); location.hash = ''; location.reload();
