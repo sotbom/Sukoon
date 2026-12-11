@@ -23,6 +23,8 @@ function fail(r, fallback) {
   if (code === 'invalid_credentials' || code === 'invalid_grant') return new ServerError('credentials', 'That ID and password do not match.');
   if (code === 'user_already_exists') return new ServerError('taken', 'That ID is already in use.');
   if (code === 'weak_password') return new ServerError('weak', 'Please choose a longer password.');
+  if (code === 'same_password') return new ServerError('same', 'The new password must be different from the old one.');
+  if (code === 'reauthentication_needed') return new ServerError('reauth', 'The server asks to confirm this change another way. Please tell the team.');
   if (r.status === 429) return new ServerError('busy', 'Too many attempts. Please wait a few minutes.');
   return new ServerError('server', fallback + ` (${r.status}${code ? ' ' + code : ''})`);
 }
@@ -42,6 +44,12 @@ export async function signIn(id, password) {
   const r = await call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: emailOf(id), password } });
   if (!r.ok) throw fail(r, 'Sign-in failed.');
   keep(r.json);
+}
+// A new password for this account on the server (0.8.7). The phone's own lock is changed by password.js.
+export async function changePassword(password) {
+  const t = await token();
+  const r = await call('/auth/v1/user', { method: 'PUT', token: t, body: { password } });
+  if (!r.ok) throw fail(r, 'The password could not be changed.');
 }
 export function signOut() { S.session = null; save(); }
 // Several calls can find the session expired at once (opening the app runs three or four). They share one

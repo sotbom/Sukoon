@@ -93,6 +93,30 @@ export async function unlock(password) {
   key = k;
   return new TextDecoder().decode(plain);
 }
+// Change the password (0.8.7): does this password open the box that is open now?
+export async function checkPassword(password) {
+  const meta = myMeta(), data = read(dataKey());
+  if (!meta || !data || !password) return false;
+  try {
+    const k = await derive(password, unb64(meta.salt), meta.iter);
+    await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(data.iv) }, k, unb64(data.ct));
+    return true;
+  } catch { return false; }
+}
+// Seal the open box again with a new password: a new salt, a new key. Both parts are written together, after
+// the slow work, so the box is never left half old and half new.
+export async function rekey(password, json) {
+  const meta = myMeta();
+  if (!meta || !key) throw new Error('nothing to change');
+  await queue;
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const next = await derive(password, salt, ITER), was = key;
+  key = next;
+  let box;
+  try { box = await encrypt(json); } catch (e) { key = was; throw e; }
+  put(dataKey(meta.id), box);
+  put(metaKey(meta.id), { id: meta.id, salt: b64(salt), iter: ITER });
+}
 // Save, in order, one write at a time.
 export function seal(json) {
   if (!key) return;

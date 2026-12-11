@@ -345,10 +345,13 @@ try {
   await wp.getByRole('button', { name: /I am a wali/ }).click(); await wp.waitForTimeout(900);
   await wp.getByRole('button', { name: 'Not now' }).click(); await wp.waitForTimeout(900);
   assert.ok((await wp.locator('.gate-wali').innerText()).includes('You have been asked to stand beside someone'));
+  assert.ok((await wp.locator('.gate-wali').innerText()).includes('Enter the code they sent you'), 'a wali with nobody linked starts on Invite (D-71)');
+  await wp.locator('.wl-tabs').getByRole('button', { name: /^Events/ }).click(); await wp.waitForTimeout(400);
   await wp.getByRole('button', { name: 'Prototype: see a sample request' }).click(); await wp.waitForTimeout(500);
   const waliText = await wp.locator('.gate-wali').innerText();
   assert.ok(waliText.includes('Be patient') && !waliText.includes('cannot read'), 'the wali is asked for patience, and not told what they cannot read');
   if (process.env.SCREENSHOTS_DIR) await wp.screenshot({ path: resolve(process.env.SCREENSHOTS_DIR, '17-wali-home.png') });
+  await wp.locator('.wl-tabs').getByRole('button', { name: /^Settings/ }).click(); await wp.waitForTimeout(400);
   await wp.getByRole('button', { name: 'I am here to look for a match instead' }).click(); await wp.waitForTimeout(900);
   assert.equal(await wp.locator('.w-track').count(), 1, 'switching role leads to the welcome');
   await ctx2.close();

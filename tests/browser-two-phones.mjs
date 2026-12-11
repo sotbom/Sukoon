@@ -297,7 +297,10 @@ try {
   assert.ok((await text(A)).includes('Abbu has joined'), 'A: the wali has joined');
   const ref = await sql('select ref from public.wali_requests');
   assert.equal(ref, (await sql('select id from public.paths')), 'the request is about this path');
-  await click(WA, 'Check for new requests'); await WA.wait(1500);
+  await clickIf(WA, 'Check for new requests'); await WA.wait(1500);
+  // 0.8.7 (D-71): the request glows in the middle of the wali's screen, over everything else
+  await WA.page.locator('.wl-spot:not([hidden]) .wl-glow').waitFor({ timeout: 8000 });
+  await shot(WA, '31b-wali-spotlight-request');
   const waliSees = await text(WA, '.gate-wali');
   assert.ok(waliSees.includes('Your daughter asks your approval to talk with a potential spouse'), 'the wali is told by relation, not by name (D-53)');
   assert.ok(!waliSees.includes(hA) && !waliSees.includes(hB), 'neither chosen name reaches the wali');
@@ -400,7 +403,10 @@ try {
   const waliNews = await text(WA, '.gate-wali');
   assert.ok(waliNews.includes('Your daughter and a potential spouse both wish to take this forward to the families'), 'A’s wali is told, by relation only');
   assert.ok(!waliNews.includes(hA) && !waliNews.includes(hB), 'still no names for the wali');
+  assert.ok(await WA.page.locator('.wl-spot:not([hidden])').count(), 'the families news glows in the middle of the screen (D-71)');
   await shot(WA, '36c-wali-families');
+  await click(WA, 'I will speak with them'); await WA.wait(500);
+  assert.equal(await WA.page.locator('.wl-spot:not([hidden])').count(), 0, 'acknowledged: the light settles');
   done.push('“take this forward to our families?” stays private until both say yes; then the wali is told, without names');
 
   // ── 13c. A copy for A's own wali (0.8.1, D-59): only when she shares it; no names; deleted lines stay hidden ──
@@ -411,6 +417,8 @@ try {
   assert.equal(await sql('select count(*) from public.chat_receipts'), '1', 'the copy is recorded on the server');
   await clickIf(WA, 'Check for new requests');
   assert.ok((await text(WA, '.gate-wali')).includes('Your daughter shared a copy of a conversation with you.'));
+  await WA.page.locator('.wl-tabs').getByRole('button', { name: /^Notices/ }).click(); await WA.wait(500);
+  await shot(WA, '36e-wali-notices');
   await click(WA, 'Read the copy'); await WA.wait(600);
   const copy = await text(WA, '.sheet');
   assert.ok(copy.includes('Then let us begin with niyyah.') && copy.includes('A potential spouse') && copy.includes('Your daughter'), 'the wali reads the lines, by role');
@@ -419,6 +427,25 @@ try {
   await shot(WA, '36d-wali-copy');
   await WA.page.locator('.sheet-wrap').click({ position: { x: 5, y: 5 } }); await WA.wait(400);
   done.push('a person may share a copy with their own wali; it has no names and leaves out deleted messages');
+
+  // ── 13c-2. The wali changes the password (0.8.7, D-72): the server, the phone and the saved copy together ──
+  await WA.page.locator('.wl-tabs').getByRole('button', { name: /^Settings/ }).click(); await WA.wait(500);
+  await shot(WA, '36f-wali-settings');
+  await WA.page.getByRole('button', { name: /^Change password/ }).click(); await WA.wait(500);
+  await WA.page.getByLabel('Current password', { exact: true }).fill(PASSWORD);
+  await WA.page.getByLabel('New password', { exact: true }).fill(PASSWORD + '-new'); await WA.page.getByLabel('Repeat new password').fill(PASSWORD + '-new');
+  await click(WA, 'Change password', WA.page.locator('.sheet')); await WA.wait(1500);
+  await WA.page.reload(); await WA.wait(900);
+  await WA.page.getByLabel('Password', { exact: true }).fill(PASSWORD); await click(WA, 'Unlock'); await WA.wait(1200);
+  assert.ok((await text(WA)).includes('That password does not open this app.'), 'the old password no longer opens the wali phone');
+  await WA.page.getByLabel('Password', { exact: true }).fill(PASSWORD + '-new'); await click(WA, 'Unlock'); await WA.wait(2000);
+  await WA.page.locator('.gate-wali').waitFor({ timeout: 8000 });
+  const signsWith = (pw) => WA.page.evaluate(async (p) => { const s = await import('/js/server.js'); const { S } = await import('/js/store.js');
+    try { await s.signIn(S.account.id, p); return true; } catch { return false; } }, pw);
+  assert.equal(await signsWith(PASSWORD), false, 'the server refuses the old password');
+  shim.calls.at(-1).expected = true;   // this refusal is the point of the check
+  assert.equal(await signsWith(PASSWORD + '-new'), true, 'and accepts the new one');
+  done.push('a wali changes the password from Settings: the old one stops opening the phone, the new one opens it (D-72)');
 
   // ── 13d. Real photos (0.8.2, D-61): each adds their own; faces only when both agree; never in Explore ──
   const jpeg = async (ph, colour) => Buffer.from((await ph.page.evaluate((c) => {
@@ -493,7 +520,7 @@ try {
   assert.equal(await A.page.evaluate(() => window.__pwned), undefined);
   assert.equal(await B.page.evaluate(() => window.__pwned), undefined);
   assert.deepEqual(errors, []);
-  const blocked = shim.calls.filter((c) => c.status >= 400 && ![409].includes(c.status));
+  const blocked = shim.calls.filter((c) => c.status >= 400 && ![409].includes(c.status) && !c.expected);
   assert.deepEqual(blocked.map((c) => `${c.status} ${c.path}`), [], 'no call was refused during a normal walk');
   console.log('PASS: ' + done.join('; ') + '; no JS errors, and no refused calls.');
 } catch (e) {

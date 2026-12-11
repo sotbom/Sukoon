@@ -51,7 +51,7 @@ export function createShim({ db }) {
     const k = r.out || null; kinds.set(fn, k); return k;
   }
 
-  async function auth(path, query, body) {
+  async function auth(path, query, body, uid, method) {
     const grant = query.get('grant_type');
     const session = (uid, email) => {
       const access = `tok.${uid}.${tokens.size}`, ref = `ref.${uid}.${refresh.size}`;
@@ -76,6 +76,14 @@ export function createShim({ db }) {
     if (path === '/auth/v1/token' && grant === 'refresh_token') {
       const uid = refresh.get(body?.refresh_token);
       return uid ? session(uid, '') : { status: 400, body: { error_code: 'invalid_grant', msg: 'Invalid refresh token' } };
+    }
+    if (path === '/auth/v1/user' && method === 'PUT') {
+      const u = [...users.values()].find((x) => x.id === uid);
+      if (!u) return { status: 401, body: { error_code: 'no_authorization', msg: 'not signed in' } };
+      if (String(body?.password || '').length < 6) return { status: 422, body: { error_code: 'weak_password', msg: 'Password should be at least 6 characters.' } };
+      if (body.password === u.password) return { status: 422, body: { error_code: 'same_password', msg: 'New password should be different from the old password.' } };
+      u.password = body.password;
+      return { status: 200, body: { id: uid } };
     }
     return { status: 404, body: { msg: 'not here' } };
   }
@@ -135,7 +143,7 @@ export function createShim({ db }) {
     if (!apikey.startsWith('sb_publishable_')) return { status: 401, body: { message: 'No API key found in request' } };
     let r;
     try {
-      r = u.pathname.startsWith('/auth/v1/') ? await auth(u.pathname, u.searchParams, body)
+      r = u.pathname.startsWith('/auth/v1/') ? await auth(u.pathname, u.searchParams, body, uid, method)
         : u.pathname.startsWith('/rest/v1/') ? await rest(method, u.pathname, u.searchParams, body, uid, headers.prefer || headers.Prefer)
         : { status: 404, body: {} };
     } catch (e) { r = { status: 400, body: { message: String(e.message) } }; }

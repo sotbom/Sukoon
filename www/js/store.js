@@ -37,6 +37,7 @@ const fresh = () => ({
   flags: {},        // one-off UI hints already shown
   push: { on: false },   // notifications while the app is closed (push.js); `token` once registered
   notices: { list: [], seenAt: 0, toasted: {} }, // the Notices list (notices.js); seenAt = when the list was last opened
+  waliSeen: {},     // a wali's phone: news already acknowledged and shared conversations already opened (screens/wali.js)
   backup: null,     // { at }: when the locked copy of this state last reached the server (backup.js)
 });
 

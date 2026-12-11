@@ -63,7 +63,7 @@ All v0.6 and v0.7 features for real people are **Tested and not Verified**. The 
 | A lost server sign-in comes back on unlock; wali screen "Sign in again" | Tested | n/a | 0.8.4 | D-64. Owner bug report, 9 Dec. Two-phone walk covers both ways. |
 | A back arrow on the first screens (welcome, key, wali); Android back does the same | Tested | n/a | 0.8.5 | D-67. Browser path test. |
 | Profile row synced to the server | Verified | n/a | 0.5 | Owner report, 15 Nov. |
-| Change password | Planned | n/a | – | |
+| Change password (server, phone lock and saved copy together) | Tested | n/a | 0.8.7 | D-72. Me › your key and wali Settings. Unit tests and the two-phone walk against an imitated server. Not yet tried on the real Supabase. |
 | Sign out | Planned | n/a | – | The function exists in `server.js`. No button calls it. |
 | Delete my account (in the app) | Planned | n/a | – | Today only through the Supabase dashboard. |
 | Forgotten password with account recovery | Planned | n/a | – | The app erases only the phone. The server account stays as an orphan. |
@@ -76,6 +76,7 @@ All v0.6 and v0.7 features for real people are **Tested and not Verified**. The 
 | Feature | Status | Scope | Ver | Notes |
 |---|---|---|---|---|
 | Wali role and home screen | Verified | n/a | 0.4 / 0.5 | Role switching: owner report, 15 Nov. |
+| Wali home with four tabs (Events, Invite with swipe up, Notices, Settings); requests and families news glow in the centre | Tested | real people | 0.8.7 | D-71. Two-phone walk. Swipe up needs a real phone. |
 | Invitation code the seeker passes on; WhatsApp share and copy | Tested | real people | 0.6 | The bug "no code shown" was fixed in 0.6. **The owner has not re-tested it.** |
 | Wali accepts by code, sees wards, approves or declines | Tested | real people | 0.6 | |
 | Wali sees no names: "Your son asks your approval to talk with a potential spouse" (D-53) | Tested | real people | 0.8.1 | Script 05 (8 SQL checks) and the two-phone walk. Was "only the names the seeker chose" (0.6). **Not yet run on the real server.** |
