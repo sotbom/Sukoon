@@ -16,7 +16,7 @@ import { guide, clouds } from '../guide.js';
 import { sfx } from '../sound.js';
 import { canVault, hasVault, vaultId, settled } from '../vault.js';
 import { reconnect, syncProfile, ServerError, signedIn, acceptInvite, myWards, waliRequests, answerRequest, wardNews, myReceipts } from '../server.js';
-import { switchAccount, passwordSheet } from './me.js';
+import { switchAccount, passwordSheet, signOut, deleteAccount } from './me.js';
 import { waliEvents } from '../wali-events.js';
 
 const TABS = [['home', 'Events', 'star'], ['invite', 'Invite', 'plus'], ['notices', 'Notices', 'chat'], ['settings', 'Settings', 'me']];
@@ -181,6 +181,8 @@ export function WaliHome(onSwitch, onBack) {
       hasVault() && row('lock', 'Change password', 'Signs you in, and opens this app on this phone', () => passwordSheet()),
       hasVault() && row('refresh', 'Switch account', 'Keep this one locked here, and open another', () => switchAccount()),
       hasVault() && row('shield', 'Lock now', 'Ask for the password before anyone opens it', async () => { await settled(); location.reload(); }),
+      hasVault() && row('door', 'Sign out of this phone', 'Your account stays on the server; sign in again any time', () => signOut()),
+      S.session && row('trash', 'Delete my account', 'At once and for good. Your ward can then invite someone else', () => deleteAccount()),
       !hasVault() && canVault() && row('lock', 'Create my sign-in ID', 'An ID and a password; no email or phone number', () => { S.keyAsked = false; save(); onSwitch(); })),
     !S.account && h('button', { class: 'btn-link', onclick: () => { S.role = 'seeker'; save(); onSwitch(); } }, 'I am here to look for a match instead'),
     h('p', { class: 'fineprint' }, `${BRAND.name} for families, version ${BRAND.version}. You never see names, and you read a conversation only if they share it with you.`));

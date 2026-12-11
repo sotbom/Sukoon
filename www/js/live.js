@@ -93,6 +93,7 @@ function apply(found, paths) {
       P.mirror(rec.id, { closed, closedByMe: !!row.closed_by_me, pathId: row.path_id });
     }
   }
+  forgetVanished(paths);
   // a person who is nowhere any more (turned invisible, never answered) is forgotten, unless I passed or stepped back
   for (const id of Object.keys(S.people)) if (P.isLive(id) && !peers[id] && S.people[id] !== 'ended' && S.people[id] !== 'passed') delete S.people[id];
   S.live.peers = peers; S.live.listed = listed; S.live.sent = sent; S.live.admirers = admirers; S.live.at = Date.now();
@@ -130,6 +131,16 @@ export async function withdraw(p) {
 const running = {}, lastPath = {};
 // Bring one path up to date: the seven lights (mine, theirs once both are sealed), where it stands, and my own
 // wali's answer. Resolves true when something changed.
+// An introduction the server no longer has (0.9.2): the other person deleted their account, so everything
+// shared with them went too. Forget it here as well, so no Chat tab or path points at nothing.
+export function forgetVanished(paths) {
+  const still = new Set((paths || []).map((row) => row.path_id));
+  for (const [id, st] of Object.entries(S.shared || {})) {
+    if (!P.isLive(id) || !st?.pathId || still.has(st.pathId)) continue;
+    delete S.shared[id]; delete S.people[id];
+  }
+}
+
 export function syncPath(id, { force = false } = {}) {
   const p = S.live.peers[id];
   if (!active() || !p?.pathId) return Promise.resolve(false);

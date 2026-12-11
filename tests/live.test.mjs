@@ -10,7 +10,7 @@ localStorage.setItem('sukoon.state.v1', JSON.stringify({ onboarded: true, profil
 
 const { S } = await import('../www/js/store.js');
 const P = await import('../www/js/shared-path.js');
-const { peerFrom, idFor, convFrom, messageFrom, applyDeleted, familyFrom, receiptFrom, receiptLinesFrom } = await import('../www/js/live.js');
+const { peerFrom, idFor, convFrom, messageFrom, applyDeleted, familyFrom, receiptFrom, receiptLinesFrom, forgetVanished, openChatId } = await import('../www/js/live.js');
 const { compare, personById, PEOPLE } = await import('../www/js/content/people.js');
 const { SECTIONS, wardLabel, OTHER_PERSON } = await import('../www/js/content/together.js');
 
@@ -311,4 +311,16 @@ test('notices: someone ended a conversation, by name, leading to the chat (0.8.5
   const e = noticeFrom({ kind: 'ended', peer: UID, handle: 'Graceful Lemon', at: '2026-12-09T10:00:00Z' });
   assert.ok(e.text.startsWith('Graceful Lemon has ended your conversation'));
   assert.equal(e.href, '#chat-u-' + UID);
+});
+
+test('an introduction the server no longer has is forgotten here too: no Chat tab points at nothing (0.9.2)', () => {
+  const gone = 'u-' + UID, kept = 'u-99999999-2222-3333-4444-555555555555';
+  S.shared[gone] = { pathId: 'p-gone', conv: { state: 'open' } }; S.people[gone] = 'mutual';
+  S.shared[kept] = { pathId: 'p-kept' }; S.people[kept] = 'mutual';
+  S.shared.w1 = { answers: {} };   // a sample person is never touched
+  forgetVanished([{ path_id: 'p-kept' }]);
+  assert.equal(S.shared[gone], undefined); assert.equal(S.people[gone], undefined);
+  assert.ok(S.shared[kept]); assert.equal(S.people[kept], 'mutual'); assert.ok(S.shared.w1);
+  assert.equal(openChatId(), null);
+  delete S.shared[kept]; delete S.people[kept]; delete S.shared.w1;
 });

@@ -59,6 +59,8 @@ updated: 2026-12-11
 
 **v0.9.1: the Admin screen (D-63, D-76, D-77).** **Tested**. **Owner:** merge after 0.9.0, run `supabase/11_admin.sql` (step 13), then in the SQL Editor run `select public.make_admin('SK-XXXX-XXXX');` with your own ID, build the APK, open Me › Admin.
 
+**v0.9.2: delete my account and sign out (D-78).** **Tested**. **Owner:** merge after 0.9.1, run `supabase/12_account.sql` (step 14), build the APK, then try Me › your key › Sign out of this phone, sign in again, and (with a spare test account) Delete my account.
+
 **v0.9 continued with the Admin screen inside the app (D-63, re-confirmed D-76):** reports, no-wali reasons, ban and unban, all checked by the database.
 
 ### v0.9: "Safe enough for family testers" (was v0.8)

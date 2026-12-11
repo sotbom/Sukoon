@@ -15,7 +15,7 @@ import { waliSheet, noWaliSheet } from './together.js';
 import { canVault, hasVault, vaultId, removeVault, settled, lockNow } from '../vault.js';
 import { backupNow } from '../backup.js';
 import { changePassword } from '../password.js';
-import { forgetPushToken, learnAdmin, signedIn } from '../server.js';
+import { forgetPushToken, learnAdmin, signedIn, deleteMyAccount } from '../server.js';
 import * as Notices from '../notices.js';
 import * as Push from '../push.js';
 import * as Live from '../live.js';
@@ -36,11 +36,49 @@ function keySheet() {
     h('button', { class: 'btn btn-primary', onclick: async () => { await settled(); location.reload(); } }, 'Lock now'),
     h('button', { class: 'btn btn-quiet', onclick: () => passwordSheet() }, 'Change password'),
     h('button', { class: 'btn btn-quiet', onclick: () => switchAccount() }, 'Switch account'),
+    h('button', { class: 'btn btn-quiet', onclick: () => signOut() }, 'Sign out of this phone'),
     h('button', { class: 'btn btn-quiet', onclick: async () => {
       if (!(await confirmSheet({ title: 'Remove the password?', body: 'The app’s data will be stored unencrypted on this phone again, and your sign-in ID is discarded.', yes: 'Remove it', no: 'Keep it', danger: true }))) return;
       S.session = null; // signed out of the server: its session is never kept unencrypted
       await removeVault(JSON.stringify(S)); close(); toast('Password removed'); refresh();
-    } }, 'Remove the password')), { title: 'Your key' });
+    } }, 'Remove the password'),
+    S.session && h('button', { class: 'btn-link danger-link', onclick: () => deleteAccount() }, 'Delete my account')), { title: 'Your key' });
+}
+
+// The copy kept on this phone from before the account was made (store.keepGuest) is this person's own, when it
+// carries the same chosen name: it goes too, so signing out or deleting leaves nothing of them behind.
+function dropOwnGuestCopy() {
+  try { const g = JSON.parse(localStorage.getItem('sukoon.state.v1') || 'null'); if (g && g.profile?.handle === S.profile.handle) localStorage.removeItem('sukoon.state.v1'); } catch { /* ignore */ }
+}
+
+// Sign out (0.9.2): save the locked copy, then remove this account from this phone. Signing in again brings it back.
+export async function signOut() {
+  const ok = S.session ? await backupNow({ force: true }) : false;
+  const body = ok ? 'Your progress is saved on the server, locked with your password. This account is removed from this phone; sign in with your ID and password to bring it back, here or on another phone.'
+    : S.session ? 'Your progress could not be saved to the server just now (check the connection). If you sign out now, what changed since the last save is lost.'
+      : 'This account is not on the server yet, so its progress is kept only on this phone. Signing out deletes it.';
+  if (!(await confirmSheet({ title: 'Sign out of this phone?', body, yes: 'Sign out', no: 'Stay signed in', danger: !ok }))) return;
+  const token = S.push?.token;
+  if (token) { try { await forgetPushToken(token); } catch { /* the token is useless without the account on this phone */ } }
+  await settled();
+  dropOwnGuestCopy();
+  resetAll();   // this account's box goes, and nothing of it stays in memory to be saved again
+  location.hash = ''; location.reload();
+}
+
+// Delete my account (0.9.2, B-02): the server deletes it and everything that belongs to it (supabase/12_account.sql).
+export async function deleteAccount() {
+  const yes = await confirmSheet({ title: 'Delete your account?', body: 'Your account is deleted from the server at once, and from this phone: your card, photo, answers, messages and saved progress. Your interest is withdrawn and any introduction or conversation comes to rest; the other person is not told why. Your sign-in ID will not work again. This cannot be undone.', yes: 'Delete my account', no: 'Keep it', danger: true });
+  if (!yes) return;
+  const token = S.push?.token;
+  if (token) { try { await forgetPushToken(token); } catch { /* deleted with the account anyway */ } }
+  try { await deleteMyAccount(); }
+  catch (e) { return toast(e.message || 'The account could not be deleted. Check the connection and try again.', 5000); }
+  await settled();
+  dropOwnGuestCopy();
+  resetAll();   // this account's box goes, and nothing of it stays in memory to be saved again
+  toast('Your account is deleted.');
+  setTimeout(() => { location.hash = ''; location.reload(); }, 900);
 }
 
 // Change the password (0.8.7): the server sign-in, this phone's lock and the saved progress change together.
@@ -189,6 +227,7 @@ export function Me() {
           h('span', { class: 'row-main' }, h('b', {}, 'Jump to tomorrow'), h('small', {}, 'See the next set of introductions'))),
         h('button', { class: 'row danger', onclick: async () => {
           if (!(await confirmSheet({ title: 'Erase everything?', body: hasVault() ? 'This account’s progress, answers and journal will be removed from this device. A copy saved on the server comes back if you sign in again. Other accounts on this phone are not touched.' : 'Your progress, answers and journal will be removed from this device. This cannot be undone.', yes: 'Erase everything', danger: true }))) return;
+          if (S.session && S.live?.visible) { try { await Live.setVisible(false); } catch { /* offline: the card stays until the next sign-in */ } }
           resetAll(); go('#journey', true); refresh();
         } }, h('span', { class: 'row-main' }, h('b', {}, 'Erase everything on this device'), h('small', {}, 'Start again from the welcome screen')))),
       h('p', { class: 'fineprint' }, `${BRAND.name} prototype ${BRAND.version}. Working title.`)));
