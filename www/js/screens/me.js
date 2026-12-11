@@ -14,6 +14,7 @@ import { soundOn, setSound } from '../sound.js';
 import { waliSheet, noWaliSheet } from './together.js';
 import { canVault, hasVault, vaultId, removeVault, settled, lockNow } from '../vault.js';
 import { backupNow } from '../backup.js';
+import { changePassword } from '../password.js';
 import { forgetPushToken } from '../server.js';
 import * as Notices from '../notices.js';
 import * as Push from '../push.js';
@@ -33,6 +34,7 @@ function keySheet() {
       toast(ok ? 'Saved. Your progress is safe on the server.' : 'Not saved now. Check your connection; it will be tried again.'); close(); keySheet();
     } }, 'Save my progress now'),
     h('button', { class: 'btn btn-primary', onclick: async () => { await settled(); location.reload(); } }, 'Lock now'),
+    h('button', { class: 'btn btn-quiet', onclick: () => passwordSheet() }, 'Change password'),
     h('button', { class: 'btn btn-quiet', onclick: () => switchAccount() }, 'Switch account'),
     h('button', { class: 'btn btn-quiet', onclick: async () => {
       if (!(await confirmSheet({ title: 'Remove the password?', body: 'The app’s data will be stored unencrypted on this phone again, and your sign-in ID is discarded.', yes: 'Remove it', no: 'Keep it', danger: true }))) return;
@@ -41,13 +43,34 @@ function keySheet() {
     } }, 'Remove the password')), { title: 'Your key' });
 }
 
+// Change the password (0.8.7): the server sign-in, this phone's lock and the saved progress change together.
+export function passwordSheet() {
+  const field = (label, auto) => h('input', { type: 'password', autocomplete: auto, 'aria-label': label });
+  const old = field('Current password', 'current-password'), p1 = field('New password', 'new-password'), p2 = field('Repeat new password', 'new-password');
+  const msg = h('p', { class: 'lock-msg', 'aria-live': 'polite' });
+  sheet((close) => {
+    const go = h('button', { class: 'btn btn-primary' }, 'Change password');
+    go.onclick = async () => {
+      go.disabled = true; go.textContent = 'Changing…'; msg.textContent = '';
+      try { await changePassword(old.value, p1.value, p2.value); close(); toast('Password changed. Use the new one from now on, on every phone.', 4200); }
+      catch (e) { go.disabled = false; go.textContent = 'Change password'; msg.textContent = e.message || 'The password could not be changed. Please try again.'; }
+    };
+    return h('div', { class: 'sheet-body wali-form' },
+      h('p', { class: 'muted small' }, 'One password signs you in, opens this app on this phone, and opens your saved progress. All three change together. You need a connection.'),
+      h('label', {}, h('span', {}, 'Current password'), old),
+      h('label', {}, h('span', {}, 'New password (at least 8 characters)'), p1),
+      h('label', {}, h('span', {}, 'Repeat the new password'), p2),
+      msg, go);
+  }, { title: 'Change password' });
+}
+
 function backupLine() {
   if (S.account?.pending || !S.session) return 'Your progress is kept only on this phone until you are signed in to the server.';
   if (!S.backup?.at) return 'Your progress is saved to the server, locked with your password, when you leave the app.';
   return `Your progress was last saved to the server, locked with your password, on ${new Date(S.backup.at).toLocaleString()}. Removing the app or changing phones loses nothing: sign in with your ID and password.`;
 }
 // Several accounts on one phone (D-70): this account is saved, locked and kept here; another can be opened.
-async function switchAccount() {
+export async function switchAccount() {
   toast('Saving and locking…');
   await backupNow();
   const token = S.push?.token;

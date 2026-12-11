@@ -1,18 +1,16 @@
 // The doors before the path (0.4): who is holding the phone, the wali's home, creating the sign-in ID and
 // password, and the lock screen. There is no server yet, so the ID signs in to nothing: it is created here
 // so the flow, the wording and the on-device encryption can be tried now.
-import { h, icon, haptic, toast, confirmSheet, sheet, cornerBack } from '../dom.js';
-import { receiptLinesFrom } from '../live.js';
+import { h, icon, haptic, toast, confirmSheet, cornerBack } from '../dom.js';
 import * as Push from '../push.js';
 import { S, save, adopt, flushSave, keepGuest } from '../store.js';
 import { BRAND } from '../content/brand.js';
-import { GUIDE, wardLabel, OTHER_PERSON } from '../content/together.js';
 import { lantern, rosette, spot } from '../art.js';
-import { guide, clouds } from '../guide.js';
+import { clouds } from '../guide.js';
 import { sfx } from '../sound.js';
 import { canVault, createVault, unlock, newId, vaultId, destroyVault, accounts, useAccount, useGuest } from '../vault.js';
 import { backupNow, restore } from '../backup.js';
-import { signUp, signIn, reconnect, pullProfile, pushProfile, syncProfile, ServerError, signedIn, acceptInvite, myWards, waliRequests, answerRequest, wardNews, myReceipts } from '../server.js';
+import { signUp, signIn, reconnect, pullProfile, pushProfile, syncProfile, ServerError, signedIn } from '../server.js';
 
 const shell = (cls, ...kids) => h('section', { class: 'screen gate ' + cls }, clouds(), h('div', { class: 'scroll gate-body' }, kids));
 const withBack = (el, onBack) => { if (onBack) el.prepend(cornerBack(() => { haptic(); onBack(); })); return el; };
@@ -72,101 +70,8 @@ export function SignIn(onDone, onBack) {
     h('button', { class: 'btn-link', onclick: onBack }, 'Back'));
 }
 
-// A copy shared by the person a wali stands beside (D-59): text only, no names.
-function readCopy(who, copy) {
-  const lines = receiptLinesFrom(copy.lines);
-  sheet(() => h('div', { class: 'sheet-body copy' },
-    h('p', { class: 'muted small' }, `${who} chose to share this with you. Please keep it private.`),
-    !lines.length && h('p', { class: 'muted' }, 'There is nothing left to read in this copy.'),
-    h('div', { class: 'copy-lines' }, lines.map((l) => h('div', { class: 'copy-line' + (l.mine ? ' mine' : '') },
-      h('b', {}, l.mine ? who : 'A potential spouse'), h('p', {}, l.text))))), { title: 'A shared conversation' });
-}
-
-// ── 2. The wali's home ──
-export function WaliHome(onSwitch, onBack) {
-  const live = signedIn();
-  // Not signed in to the server: with an account, sign in again with the app's password; without one, make it.
-  const again = !live && S.account?.id && h('div', { class: 'mu-card' },
-    h('h2', {}, 'Sign in again'),
-    h('p', { class: 'muted small' }, `This phone is no longer signed in as ${S.account.id}. Enter the password you use to open the app.`),
-    (() => {
-      const pw = h('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Password', 'aria-label': 'Password' });
-      const go = h('button', { class: 'btn btn-primary' }, 'Sign in');
-      go.onclick = async () => {
-        if (!pw.value) return;
-        go.disabled = true;
-        try { await reconnect(pw.value); await syncProfile(); haptic('success'); toast('Signed in. Now enter the code.'); onSwitch(); }
-        catch (e) { go.disabled = false; toast(e instanceof ServerError ? e.message : 'Could not sign in. Please try again.'); }
-      };
-      return h('div', { class: 'wali-form' }, h('label', {}, h('span', {}, 'Your password'), pw), go);
-    })());
-  const makeKey = !live && !S.account?.id && canVault() && h('button', { class: 'btn btn-primary', onclick: () => { S.keyAsked = false; save(); onSwitch(); } }, 'Create my sign-in ID');
-  const code = h('input', { type: 'text', placeholder: 'Invitation code', maxlength: 24, autocapitalize: 'characters', 'aria-label': 'Invitation code' });
-  const list = h('div', { class: 'wali-live', 'aria-live': 'polite' });
-  const say = (cls, text) => { list.textContent = ''; list.append(h('p', { class: cls }, text)); };
-  const answer = async (id, response) => {
-    try { await answerRequest(id, response); haptic('success'); sfx.good(); toast(response === 'approved' ? 'Approved. They can talk now.' : 'Recorded. They will be told.'); load(); }
-    catch (e) { toast(e.message || 'Could not reach the server.'); }
-  };
-  const load = async () => {
-    if (!live) return;
-    say('muted', 'Loading…');
-    try {
-      const wards = await myWards(), reqs = await waliRequests();
-      const news = await wardNews().catch(() => []);   // needs script 05; older servers simply have no news
-      const copies = await myReceipts().catch(() => []);
-      list.textContent = '';
-      if (!wards.length) return say('muted', 'No one is linked to you yet. Enter the code they sent you.');
-      for (const w of wards) {
-        const mine = reqs.filter((r) => r.link_id === w.link_id), who = wardLabel(w.relation, w.gender);
-        list.append(h('div', { class: 'mu-card' },
-          h('h2', {}, who), h('p', { class: 'muted small' }, 'You are their wali. Be patient with them: good things take time, and your du’a carries them further than you know.'),
-          news.filter((n) => n.link_id === w.link_id && n.kind === 'families').map((n) => h('div', { class: 'wreq news' },
-            h('p', { class: 'prose-s' }, `${who} and ${OTHER_PERSON} both wish to take this forward to the families.`),
-            h('p', { class: 'muted small' }, `Told on ${new Date(n.at).toLocaleDateString()}. Please speak with them about the next step.`))),
-          copies.filter((c) => c.link_id === w.link_id).map((c) => h('div', { class: 'wreq news' },
-            h('p', { class: 'prose-s' }, `${who} shared a copy of a conversation with you.`),
-            h('p', { class: 'muted small' }, `Shared on ${new Date(c.shared_at).toLocaleDateString()}. No names are shown.`),
-            h('button', { class: 'btn btn-quiet', onclick: () => readCopy(who, c) }, 'Read the copy'))),
-          !mine.length && h('p', { class: 'muted small' }, 'No requests yet.'),
-          mine.map((r) => h('div', { class: 'wreq' },
-            h('p', { class: 'prose-s' }, `${who} asks your approval to talk with ${OTHER_PERSON}.`),
-            r.status === 'pending'
-              ? [h('button', { class: 'btn btn-primary', onclick: () => answer(r.id, 'approved') }, 'I approve this conversation'), h('button', { class: 'btn btn-quiet', onclick: () => answer(r.id, 'declined') }, 'I do not approve')]
-              : [h('p', { class: 'muted small' }, r.status === 'approved' ? 'You approved this conversation.' : 'You did not approve this conversation.'),
-                h('button', { class: 'btn-link', onclick: () => answer(r.id, r.status === 'approved' ? 'declined' : 'approved') }, r.status === 'approved' ? 'Withdraw my approval' : 'Approve after all')]))));
-      }
-    } catch (e) { say('lock-msg', e.message || 'Could not reach the server.'); }
-  };
-  const open = async () => {
-    if (!code.value.trim()) return toast('Enter the code from the invitation.');
-    if (!signedIn()) return toast(S.account?.id ? 'Sign in again first (above), then enter the code.' : 'Create your sign-in ID first (the button above), then enter the code.', 4200);
-    try { await acceptInvite(code.value.trim()); code.value = ''; haptic('success'); sfx.good(); toast('Invitation accepted'); load(); }
-    catch (e) { toast(e.message || 'Could not reach the server.'); }
-  };
-  const sample = h('div', { class: 'mu-card', hidden: true },
-    h('h2', {}, 'A sample request'),
-    h('p', { class: 'prose-s' }, 'Your daughter asks your approval to talk with a potential spouse. They have walked seven lights together: seven written answers each, opened together. Both wish to talk further.'),
-    h('ul', { class: 'bullets' }, ['You approve a conversation, not a marriage.', 'Be patient: let them come to know each other at their own pace, and keep them in your du’a.', 'You are told if both of them wish to move toward marriage, and you can withdraw approval at any time.'].map((t) => h('li', {}, t))));
-  load();
-  return withBack(shell('gate-wali',
-    h('div', { class: 'gate-hero' }, h('span', { class: 'gate-lan', html: lantern('sage', true) }),
-      h('em', {}, `${BRAND.name} for families`), h('h1', {}, 'You have been asked to stand beside someone.')),
-    guide(GUIDE.forWali),
-    again, makeKey,
-    h('div', { class: 'wali-form' }, h('label', {}, h('span', {}, 'Invitation code'), code),
-      h('button', { class: 'btn btn-primary', onclick: open }, 'Open the invitation')),
-    live && h('button', { class: 'btn btn-quiet', onclick: load }, 'Check for new requests'),
-    live && Push.availableNow() && !Push.isOn() && h('button', { class: 'btn btn-quiet', onclick: async (e) => {
-      const ok = await Push.turnOn(() => load()).catch(() => false);
-      toast(ok ? 'You will be told on this phone when there is news. No names are shown.' : 'Notifications were not allowed. You can allow them in Android settings.', 4200);
-      if (ok) e.target.remove();
-    } }, 'Tell me on this phone when there is news'),
-    list,
-    !live && h('button', { class: 'btn btn-quiet', onclick: () => { sample.hidden = false; sample.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 'Prototype: see a sample request'),
-    sample,
-    !live && !S.account && h('button', { class: 'btn-link', onclick: () => { S.role = 'seeker'; save(); onSwitch(); } }, 'I am here to look for a match instead')), onBack);
-}
+// ── 2. The wali's home: see wali.js (0.8.7) ──
+export { WaliHome } from './wali.js';
 
 // ── 3. Your sign-in ID and password ──
 export function CreateKey(onDone, role = 'seeker', onBack) {

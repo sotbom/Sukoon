@@ -2,7 +2,7 @@
 title: Next Steps and Roadmap to v1.0
 type: status
 baseline: v0.7.0
-updated: 2026-12-10
+updated: 2026-12-11
 ---
 
 # Next Steps
@@ -48,6 +48,10 @@ updated: 2026-12-10
 **v0.8.5: a way back, kinder endings, a glow, guidance, sound (D-65 to D-67).** **Implemented**. **Owner:** run `supabase/08_interest_and_parting.sql` (step 10), redeploy the `push` function, build the APK, then turn notifications off and on once.
 
 **v0.8.6: keep data across updates and accounts (D-68 to D-70).** **Tested** (script 09, unit and browser tests). **Owner:** merge, run `supabase/09_backup.sql` (step 11), build the APK with Actions, uninstall the old app **one last time** (builds 3 and 4 have a different key), install, sign in. From then on: install each new APK over the old one.
+
+**v0.8.7: the wali's home and change password (D-71, D-72).** **Tested**. No SQL change. **Owner:** merge, build the APK with Actions, install over the old app, then on the wali phone: wait for a request (it glows in the middle), try Notices, swipe up on Invite, and change the password in Settings.
+
+**Next (owner, 11 Dec):** during a conversation, Explore becomes a messenger icon with an unread count that opens the chat directly; "Visible in Explore" is hidden during a conversation and cannot be switched on until it ends.
 
 **v0.9 starts with the Admin screen inside the app (D-63):** reports, no-wali reasons, ban and unban, all checked by the database.
 

@@ -1014,3 +1014,46 @@ details.tg-row > :not(summary) { margin-top: 12px; }
 .parting-hope { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; text-align: left; }
 .parting-hope li { padding: 8px 12px; border-radius: 12px; background: rgba(255, 255, 255, .8); font-size: 14px; line-height: 1.45; }
 .parting-mine { display: grid; gap: 8px; }
+
+/* 0.8.7: the wali's home: four tabs, and what matters glows in the middle (D-71) */
+.gate-wali .wl-body { padding-bottom: calc(var(--sab) + 104px); }
+.wl-panel { display: grid; align-content: start; gap: 14px; }
+.wl-panel[hidden] { display: none; }
+.wl-head { display: grid; gap: 4px; padding-top: 4px; }
+.wl-head em { font: italic 16px var(--serif); color: var(--brass-deep); }
+.wl-head h2 { font: 500 26px/1.22 var(--serif); }
+.wl-highlights { display: grid; gap: 14px; }
+.wl-highlights:empty { display: none; }
+.wl-glow { position: relative; display: grid; justify-items: center; gap: 10px; padding: 22px 20px 20px; border-radius: 26px; text-align: center;
+  background: radial-gradient(120% 90% at 50% 0%, #FFF7E2 0%, #FFFDF8 60%, #fff 100%); animation: admire 2.8s ease-in-out infinite; }
+.wl-glow-lan { display: block; width: 46px; filter: drop-shadow(0 0 14px rgba(230, 185, 63, .7)); }
+.wl-glow-lan svg { width: 100%; height: auto; }
+.wl-glow-tag { padding: 4px 12px; border-radius: 99px; background: #F7E7BF; color: var(--brass-deep); font-size: 12.5px; font-weight: 500; }
+.wl-glow-text { font: 500 20px/1.45 var(--serif); text-wrap: balance; }
+.wl-glow-acts { display: grid; gap: 10px; width: 100%; margin-top: 4px; }
+.wl-spot { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; padding: calc(var(--sat) + 20px) 18px calc(var(--sab) + 20px);
+  background: radial-gradient(70% 55% at 50% 50%, rgba(255, 240, 200, .55), rgba(43, 40, 80, .55)); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: fade .35s ease both; }
+.wl-spot[hidden] { display: none; }
+.wl-spot-in { display: grid; justify-items: center; gap: 6px; width: min(100%, 380px); animation: rise .5s var(--ease) both; }
+.wl-spot-in .wl-glow { width: 100%; padding: 28px 22px 22px; }
+.wl-spot-in .wl-glow-lan { width: 58px; }
+.wl-spot-in .btn-link { color: #fff; text-decoration-color: rgba(255, 255, 255, .6); }
+.wl-tabs { position: absolute; z-index: 20; left: 12px; right: 12px; bottom: calc(10px + var(--sab)); height: 68px; display: grid; grid-template-columns: repeat(4, 1fr); padding: 0 4px; border-radius: 26px; background: rgba(255, 255, 255, .92); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 18px 36px -18px rgba(60, 50, 120, .5), inset 0 0 0 1px rgba(255, 255, 255, .8); }
+.tab-dot.glow { background: var(--brass-2); box-shadow: 0 0 0 2px #fff, 0 0 10px 3px rgba(230, 185, 63, .8); animation: admire 2.8s ease-in-out infinite; }
+.wl-pull { display: grid; justify-items: center; gap: 6px; margin-top: 18px; padding: 14px 12px 18px; border: 0; border-radius: 22px 22px 14px 14px; background: linear-gradient(180deg, rgba(255, 255, 255, .4), #fff); box-shadow: var(--shadow); color: var(--ink-2); font-size: 14px; }
+.wl-pull > span:nth-child(2) { color: var(--brass-deep); }
+.wl-pull-grip { width: 42px; height: 5px; border-radius: 3px; background: var(--brass-2); animation: nudge 2.4s ease-in-out infinite; }
+.wl-pull.busy > span:nth-child(2) { animation: spin 1s linear infinite; }
+@keyframes nudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+.wl-linked .bullets { margin-top: 4px; }
+.wl-notices { display: grid; gap: 10px; }
+.wl-note { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 20px; background: #fff; box-shadow: var(--shadow); }
+.wl-note.fresh { box-shadow: 0 0 0 2px var(--brass-2), var(--shadow); }
+.wl-note-ic { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: var(--mist); color: var(--ink-2); }
+.wl-note-main { display: grid; gap: 4px; flex: 1; }
+.wl-note-main p { font: 16px/1.5 var(--serif); }
+.wl-note-main small { color: var(--ink-3); font-size: 12.5px; }
+.wl-note-main .btn { justify-self: start; margin-top: 6px; }
+.wl-row { cursor: pointer; }
+.gate-wali:has(> .corner-back) .wl-body { padding-top: calc(var(--sat) + 70px); }
