@@ -16,14 +16,18 @@ export function buildMessages(claim: any) {
   if (!claim || !claim.text || typeof claim.text.body !== 'string' || !Array.isArray(claim.tokens)) return [];
   const title = String(claim.text.title || 'Sukoon').slice(0, 60), body = claim.text.body.slice(0, 120);
   const kind = String(claim.kind || '').replace(/[^a-z_]/g, '').slice(0, 20);
+  // 0.8.9 (D-74): messages since the app was last opened (step 12); shown on the app icon where the phone supports it
+  const count = Math.min(Math.max(Math.floor(Number(claim.count) || 1), 1), 999);
   return claim.tokens.filter((t: unknown) => typeof t === 'string' && t.length >= 20).map((token: string) => ({
     message: {
       token,
       notification: { title, body },
-      data: { kind },
+      data: { kind, count: String(count) },
+      // The same tag replaces the earlier notification of its kind and sounds again, so a run of messages shows as
+      // one notification, "Someone messaged you (3)"; cleared or not, the next one always shows (D-74).
       // CHANNEL: made by the app (www/js/push.js) with high importance, so Android pops it up over the screen
       // with a sound, like a chat message (0.8.5).
-      android: { priority: 'high', notification: { tag: kind || 'sukoon', channel_id: CHANNEL, default_sound: true, default_vibrate_timings: true, notification_priority: 'PRIORITY_HIGH' } },
+      android: { priority: 'high', notification: { tag: kind || 'sukoon', channel_id: CHANNEL, default_sound: true, default_vibrate_timings: true, notification_priority: 'PRIORITY_HIGH', notification_count: count } },
     },
   }));
 }

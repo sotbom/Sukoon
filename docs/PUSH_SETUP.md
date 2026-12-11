@@ -55,3 +55,10 @@ Notifications now use their own Android channel, "Sukoon", with high importance,
 | A new request | the wali | You have a new request |
 | A new message (at most one every 2 minutes) | the other person | Someone messaged you |
 | Daily review (made on the phone, 8 PM) | the person | Your daily review is waiting |
+
+## 0.8.9: every message notifies again, with a count (D-74)
+
+1. **SQL Editor › New query**: paste the whole of `supabase/10_push_count.sql` › **Run**.
+   Expected result: "Sukoon step 12 is in place: every message is announced again, with a count."
+2. **Edge Functions › push › Code**: replace all the code with the new `supabase/functions/push/index.ts` › **Deploy**.
+   (Without this step the words still get the count, but the app icon number does not.)

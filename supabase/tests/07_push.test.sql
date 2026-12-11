@@ -43,7 +43,7 @@ begin
   perform t.ok(public.push_claim(n) is null, 'a row is sent only once');
   perform t.ok(not (cl::text ilike '%Hidden Oak%' or cl::text ilike '%Quiet River%'), 'no name in a notification');
 
-  -- a message: "Someone messaged you", at most one every 2 minutes
+  -- a message: "Someone messaged you"
   delete from public.push_outbox;
   pid := (select id from public.paths where least(a_id, b_id) = least(A, B) and greatest(a_id, b_id) = greatest(A, B));
   foreach l in array array['niyyah','aaina','guftagu','sulh','ghar','deen','ufuq'] loop
@@ -71,8 +71,9 @@ begin
   perform public.send_chat(pid, 'one', null, null);
   perform public.send_chat(pid, 'two', null, null);
   execute 'reset role';
-  perform t.ok((select count(*) from public.push_outbox where user_id = B and kind = 'message') = 1, 'two quick messages: one notice');
-  select id into n from public.push_outbox where user_id = B and kind = 'message';
+  -- step 12 (10_push_count.sql) removed the 2-minute wait: each message has its own notice, with a count
+  perform t.ok((select count(*) from public.push_outbox where user_id = B and kind = 'message') = 2, 'two quick messages: two notices (step 12)');
+  select min(id) into n from public.push_outbox where user_id = B and kind = 'message';
   perform t.ok(public.push_claim(n)->'text'->>'body' = 'Someone messaged you', 'a message shows only "Someone messaged you"');
   perform t.ok((select count(*) from public.push_outbox where user_id = A and kind = 'message') = 0, 'no notice for my own message');
 
