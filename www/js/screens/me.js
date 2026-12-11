@@ -1,6 +1,6 @@
 // Me: the pseudonym, private progress, the discovery card preview, and prototype controls.
 
-import { h, icon, go, back, toast, confirmSheet, refresh, sheet } from '../dom.js';
+import { h, icon, go, back, toast, confirmSheet, refresh, sheet, withEye } from '../dom.js';
 import { S, save, resetAll, litCount, myCards, flushSave } from '../store.js';
 import { LIGHTS, LESSONS, scaleSay } from '../content/journey.js';
 import { TOPICS, optionLabel, randomHandle } from '../content/people.js';
@@ -57,9 +57,9 @@ export function passwordSheet() {
     };
     return h('div', { class: 'sheet-body wali-form' },
       h('p', { class: 'muted small' }, 'One password signs you in, opens this app on this phone, and opens your saved progress. All three change together. You need a connection.'),
-      h('label', {}, h('span', {}, 'Current password'), old),
-      h('label', {}, h('span', {}, 'New password (at least 8 characters)'), p1),
-      h('label', {}, h('span', {}, 'Repeat the new password'), p2),
+      h('label', {}, h('span', {}, 'Current password'), withEye(old)),
+      h('label', {}, h('span', {}, 'New password (at least 8 characters)'), withEye(p1)),
+      h('label', {}, h('span', {}, 'Repeat the new password'), withEye(p2)),
       msg, go);
   }, { title: 'Change password' });
 }

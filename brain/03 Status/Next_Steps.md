@@ -55,7 +55,9 @@ updated: 2026-12-11
 
 **v0.8.8: the messenger tab (D-73).** **Tested**. No SQL change. **Owner:** merge after 0.8.7, build the APK, then during a conversation: the Explore tab says "Chat" with a red count; one tap opens the chat; Me shows "Explore is paused".
 
-**v0.9 starts with the Admin screen inside the app (D-63):** reports, no-wali reasons, ban and unban, all checked by the database.
+**v0.9.0: the password eye (D-75).** **Tested**. No SQL change. **Owner:** merge, build the APK, install over the old app, then tap the eye on the lock screen.
+
+**v0.9 continues with the Admin screen inside the app (D-63, re-confirmed D-76):** reports, no-wali reasons, ban and unban, all checked by the database.
 
 ### v0.9: "Safe enough for family testers" (was v0.8)
 1. Self-service **delete my account**; **sign out**; hide card when erasing; fix the forgotten-password orphan (B-02, B-03). **[you decide]** Suggested expected result for delete: after the person confirms, the system deletes the row in `auth.users`, the dependent rows go by cascade (see [[Database_Documentation]] section 2), and the person cannot sign in again.

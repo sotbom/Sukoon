@@ -313,10 +313,15 @@ try {
   assert.equal(await page.locator('.gate-lock').count(), 1, 'after a restart the app is locked');
   assert.ok((await page.locator('.gate-lock').innerText()).includes(signIn));
   await shot('16-locked');
-  await page.getByLabel('Password').fill('wrong password'); await button('Unlock').click(); await wait(2500);
+  // 0.9.0 (D-75): the eye shows what is typed, and hides it again
+  await page.getByLabel('Password', { exact: true }).fill('wrong password');
+  assert.equal(await page.getByLabel('Password', { exact: true }).getAttribute('type'), 'password');
+  await button('Show password').click(); assert.equal(await page.getByLabel('Password', { exact: true }).getAttribute('type'), 'text', 'the eye shows the password');
+  await button('Hide password').click(); assert.equal(await page.getByLabel('Password', { exact: true }).getAttribute('type'), 'password', 'and hides it again');
+  await button('Unlock').click(); await wait(2500);
   assert.equal(await page.locator('.gate-lock').count(), 1);
   assert.ok((await page.locator('.lock-msg').innerText()).includes('does not open'));
-  await page.getByLabel('Password').fill('correct horse 42'); await button('Unlock').click(); await wait(2500);
+  await page.getByLabel('Password', { exact: true }).fill('correct horse 42'); await button('Unlock').click(); await wait(2500);
   assert.equal(await page.locator('.gate-lock').count(), 0, 'the right password opens it');
   await route('#me');
   assert.ok((await page.locator('.me-id h2').innerText()).includes(handle), 'the same person is back');
@@ -434,10 +439,10 @@ try {
   const p4 = await ctx4.newPage(); p4.on('pageerror', (e) => errors.push('sign-in page: ' + e.message));
   await p4.goto(origin); await p4.waitForTimeout(800);
   await p4.getByRole('button', { name: 'I already have a Sukoon ID' }).click(); await p4.waitForTimeout(700);
-  await p4.getByLabel('Sign-in ID').fill('sk-abcd-2345'); await p4.getByLabel('Password').fill('not the password');
+  await p4.getByLabel('Sign-in ID').fill('sk-abcd-2345'); await p4.getByLabel('Password', { exact: true }).fill('not the password');
   await p4.getByRole('button', { name: 'Sign in', exact: true }).click(); await p4.waitForTimeout(1200);
   assert.ok((await p4.locator('.lock-msg').innerText()).includes('do not match'));
-  await p4.getByLabel('Password').fill('correct horse 42');
+  await p4.getByLabel('Password', { exact: true }).fill('correct horse 42');
   await p4.getByRole('button', { name: 'Sign in', exact: true }).click(); await p4.waitForTimeout(3500);
   await p4.goto(origin + '/#me'); await p4.waitForTimeout(900);
   assert.ok((await p4.locator('.me-id h2').innerText()).includes('Quiet Jasmine'), 'the name comes back from the server');
@@ -455,7 +460,7 @@ try {
   if (process.env.SCREENSHOTS_DIR) await p4.screenshot({ path: resolve(process.env.SCREENSHOTS_DIR, '39-who-is-using.png') });
   await p4.getByRole('button', { name: /^SK-ABCD-2345/ }).click(); await p4.waitForTimeout(700);
   assert.equal(await p4.locator('.gate-lock').count(), 1, 'choosing it asks for its password');
-  await p4.getByLabel('Password').fill('correct horse 42'); await p4.getByRole('button', { name: 'Unlock' }).click(); await p4.waitForTimeout(2500);
+  await p4.getByLabel('Password', { exact: true }).fill('correct horse 42'); await p4.getByRole('button', { name: 'Unlock' }).click(); await p4.waitForTimeout(2500);
   await p4.goto(origin + '/#me'); await p4.waitForTimeout(900);
   assert.ok((await p4.locator('.me-id h2').innerText()).includes('Quiet Jasmine'), 'and the same person is back');
   await ctx4.close();
