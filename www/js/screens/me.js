@@ -19,7 +19,7 @@ import { forgetPushToken, learnAdmin, signedIn, deleteMyAccount } from '../serve
 import * as Notices from '../notices.js';
 import * as Push from '../push.js';
 import * as Live from '../live.js';
-import { visibleSheet } from './explore.js';
+import { visibleSheet, privacyList } from './explore.js';
 
 // Me -> the lock: set one up, lock now, or remove it.
 function keySheet() {
@@ -325,6 +325,9 @@ export function About() {
           li('Values before photos.', 'Discovery shows a pseudonym and what a person chose to say.'),
           li('Nothing to lose.', 'No streaks, no penalties, no endless feed.'),
           li('Leaving is allowed.', 'Stepping back from an introduction is treated as a good outcome.'))),
+      h('div', { class: 'block' },
+        h('h2', { class: 'block-h' }, 'Your data, in plain words'),
+        privacyList()),
       h('div', { class: 'block' },
         h('h2', { class: 'block-h' }, 'Prototype boundaries'),
         h('ul', { class: 'plain' },

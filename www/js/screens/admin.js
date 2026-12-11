@@ -20,7 +20,7 @@ export function Admin() {
   const steps = h('p', { class: 'muted small adm-steps' });
   const body = h('div', { class: 'adm-body', 'aria-live': 'polite' });
   const tabs = h('div', { class: 'adm-tabs', role: 'tablist' });
-  const TABS = [['reports', 'Reports'], ['nowali', 'No wali'], ['people', 'People'], ['log', 'Log']];
+  const TABS = [['reports', 'Reports'], ['nowali', 'No wali'], ['people', 'People'], ['invites', 'Invites'], ['log', 'Log']];
 
   const busy = (text = 'Loading…') => body.replaceChildren(h('p', { class: 'muted' }, text));
   const failed = (e) => body.replaceChildren(h('p', { class: 'lock-msg' }, e?.message || 'That did not work. Check the connection and try again.'));
@@ -102,6 +102,7 @@ export function Admin() {
           h('div', { class: 'adm-head' }, h('b', {}, NO_WALI[d.category] || d.category), h('small', {}, when(d.created_at))),
           h('p', {}, who(d.person), d.person?.banned ? h('em', { class: 'adm-tag' }, 'suspended') : null),
           h('blockquote', { class: 'adm-note' }, d.reason),
+          h('p', { class: 'muted small' }, d.pledged_at ? `The three pledges were confirmed ${when(d.pledged_at)}.` : 'No time is kept for the pledges (an older app).'),
           personActions(d.person, reload))));
     } catch (e) { failed(e); }
   }
@@ -140,6 +141,49 @@ export function Admin() {
         personActions(p, reload))) : [h('p', { class: 'muted' }, 'Nobody is suspended.')]));
   }
 
+  // ── Invites (0.9.4, supabase/14_pilot.sql) ──
+  async function invites() {
+    busy();
+    let x;
+    try { x = await Srv.adminInvites(); } catch (e) { return failed(e); }
+    const uses = h('input', { type: 'number', min: 1, max: 500, value: 1, inputmode: 'numeric', 'aria-label': 'How many people' });
+    const note = h('input', { type: 'text', maxlength: 200, placeholder: 'For example: Ayesha’s cousin', 'aria-label': 'Note' });
+    const made = h('div', { 'aria-live': 'polite' });
+    const make = h('button', { class: 'btn btn-primary' }, 'Make a code');
+    make.onclick = async () => {
+      make.disabled = true;
+      try {
+        const c = await Srv.adminCreateInvite(Number(uses.value) || 1, note.value);
+        made.replaceChildren(h('div', { class: 'key-id' }, h('small', {}, 'New invitation code'), h('b', { class: 'adm-code' }, c), h('span', {}, 'Send it to the person yourself. It works for ' + (Number(uses.value) || 1) + (Number(uses.value) > 1 ? ' people.' : ' person.'))));
+        note.value = ''; invitesList();
+      } catch (e) { toast(e.message || 'That did not work.'); }
+      make.disabled = false;
+    };
+    const switchRow = h('label', { class: 'row' },
+      h('span', { class: 'row-main' }, h('b', {}, 'Invitation needed'), h('small', {}, x.invite_only ? 'A seeker needs a code before appearing in Explore. Walis never need one.' : 'Off: anyone with the app can appear in Explore.')),
+      (() => { const t = h('input', { type: 'checkbox', class: 'switch', 'aria-label': 'Invitation needed' }); t.checked = !!x.invite_only;
+        t.addEventListener('change', async () => { try { await Srv.adminSetInviteOnly(t.checked); toast(t.checked ? 'Only invited people can appear in Explore.' : 'Anyone can appear in Explore now.'); } catch (e) { t.checked = !t.checked; toast(e.message || 'That did not work.'); } invites(); });
+        return t; })());
+    const list = h('div', { class: 'adm-body' });
+    async function invitesList() {
+      try { x = await Srv.adminInvites(); } catch (e) { return list.replaceChildren(h('p', { class: 'lock-msg' }, e.message)); }
+      list.replaceChildren(h('p', { class: 'muted small' }, `${x.members} people admitted so far.`),
+        ...(x.codes.length ? x.codes.map((c) => h('article', { class: 'adm-card' + (c.revoked || c.uses_left < 1 ? ' done' : '') },
+          h('div', { class: 'adm-head' }, h('b', { class: 'adm-code' }, c.code), h('small', {}, when(c.created_at))),
+          c.note && h('p', {}, c.note),
+          h('p', { class: 'muted small' }, c.revoked ? `Revoked. Used by ${c.used}.` : `Used by ${c.used}; ${c.uses_left} left.`),
+          !c.revoked && c.uses_left > 0 && h('div', { class: 'adm-actions' }, h('button', { class: 'btn btn-quiet adm-danger', onclick: async () => {
+            if (!(await confirmSheet({ title: `Revoke ${c.code}?`, body: 'Nobody else can use it. People already admitted stay.', yes: 'Revoke', no: 'Keep it', danger: true }))) return;
+            try { await Srv.adminRevokeInvite(c.code); invitesList(); } catch (e) { toast(e.message || 'That did not work.'); }
+          } }, 'Revoke'))))
+          : [h('p', { class: 'muted' }, 'No codes yet.')]));
+    }
+    body.replaceChildren(h('div', { class: 'rows' }, switchRow),
+      h('div', { class: 'wali-form' }, h('label', {}, h('span', {}, 'How many people may use the code'), uses), h('label', {}, h('span', {}, 'Note (only admins read it)'), note), make), made,
+      h('h2', { class: 'block-h adm-sub' }, 'Codes'), list);
+    invitesList();
+  }
+
   // ── Log ──
   async function log() {
     busy();
@@ -152,7 +196,7 @@ export function Admin() {
     } catch (e) { failed(e); }
   }
 
-  const PAINT = { reports, nowali: noWali, people, log };
+  const PAINT = { reports, nowali: noWali, people, invites, log };
   function paintTabs() {
     tabs.replaceChildren(...TABS.map(([id, label]) => h('button', { class: 'adm-tab' + (id === tab ? ' on' : ''), role: 'tab', 'aria-selected': String(id === tab),
       onclick: () => { tab = id; haptic(); paintTabs(); PAINT[tab](); } }, label)));
