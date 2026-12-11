@@ -1086,3 +1086,4 @@ details.tg-row > :not(summary) { margin-top: 12px; }
 .adm-actions .btn { min-height: 44px; font-size: 14.5px; }
 .adm-danger { color: var(--rose-deep); }
 .adm-sub { margin-top: 18px; }
+.danger-link { color: var(--rose-deep); }

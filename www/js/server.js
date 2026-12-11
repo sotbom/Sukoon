@@ -330,3 +330,14 @@ export const adminBanned = () => rpc13('admin_banned').then((x) => x || []);
 export const adminBan = (uid, reason) => rpc13('admin_ban', { p_user: uid, p_reason: reason });
 export const adminUnban = (uid) => rpc13('admin_unban', { p_user: uid });
 export const adminActions = () => rpc13('admin_actions').then((x) => x || []);
+
+// v0.9.2 (supabase/12_account.sql): delete my own account, at once and for good (B-02).
+export async function deleteMyAccount() {
+  const r = await rest('rpc/delete_my_account', { method: 'POST', body: {} });
+  if (!r.ok) {
+    if (r.status === 404) throw new ServerError('missing', 'The server does not know this yet. Has step 14 (12_account.sql) been run in Supabase?');
+    throw said(r, 'The account could not be deleted (' + r.status + ').');
+  }
+  S.session = null; save();
+  return true;
+}
