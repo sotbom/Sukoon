@@ -65,6 +65,8 @@ updated: 2026-12-11
 
 **v0.9.4: the closed pilot (D-80).** **Tested**. **Owner:** merge after 0.9.3, run `supabase/14_pilot.sql` (step 16), build the APK. Testers already signed up keep their place. For each new tester: Admin › Invites › Make a code, and send it to them yourself.
 
+**v0.9.5: Explore rotation, texts, tests (D-81).** **Tested**. **Owner:** merge after 0.9.4, run `supabase/15_explore_rotation.sql` (step 17), build the APK. Then v0.9 is complete; the next step toward V1.0 is the two-phone test on the real server ([[Release_Checklist]] D) and the owner decisions D-77 to D-81.
+
 **v0.9 continued with the Admin screen inside the app (D-63, re-confirmed D-76):** reports, no-wali reasons, ban and unban, all checked by the database.
 
 ### v0.9: "Safe enough for family testers" (was v0.8)

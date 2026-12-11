@@ -368,7 +368,7 @@ export async function deleteMyAccount() {
 }
 
 // v0.9.3 (supabase/13_names_and_steps.sql): which setup steps the server has run (B-22). Null if step 15 is missing.
-export const SETUP_STEPS = [1, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
+export const SETUP_STEPS = [1, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
 export async function setupSteps() {
   const r = await rest('rpc/setup_steps', { method: 'POST', body: {} });
   return r.ok && Array.isArray(r.json) ? r.json : null;

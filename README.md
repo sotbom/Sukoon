@@ -1,4 +1,6 @@
-# Sukoon — marriage preparation and intentional matchmaking (prototype 0.8.5)
+# Sukoon — marriage preparation and intentional matchmaking (prototype 0.9.5)
+
+**New in 0.9 (0.9.0 to 0.9.5):** an eye on every password box; an Admin screen inside the app (reports, no-wali reasons, suspend and lift, invitation codes, a log); delete my account and sign out; unique chosen names; a closed pilot with invitation codes, the promises before Explore and a privacy statement in plain words; Explore shows a fair, different slice each day. Database steps 13 to 17 (`supabase/11_admin.sql` to `15_explore_rotation.sql`). The steps for the owner are in `brain/03 Status/Next_Steps.md`.
 
 **New in 0.8.5:** a way back from every first screen; kinder endings with an optional reason; the person interested in you glows in Explore; a word of guidance at each step; notifications with sound that pop up. Database step 10. See [what is new in 0.8.5](docs/WHATS_NEW_0.8.5.md).
 
@@ -31,10 +33,10 @@ short, interactive steps in the style of Mimo or Brilliant, plus flashcards and 
 reflections. After the first light, a small Explore section opens with pseudonymous sample
 profiles, plain-language comparisons, mutual interest and a simultaneous answer reveal.
 
-**What it is not, yet:** there are no accounts, no server, no real profiles, no verification
-and no encryption. Everything stays on the phone. Every person in Explore is fictional, their
-replies are written samples, and the wali's approval is played on the same phone. Nothing is
-ever sent to anyone.
+**What it is not, yet:** nobody's identity is verified, the lessons have not been reviewed by
+scholars or counsellors, and the interface is English only. Since 0.5 there are real accounts
+on a server (Supabase); since 0.7 real people can meet; since 0.8 they can talk. Fictional
+sample people still exist for showing the app, and are always marked as such.
 
 ---
 
@@ -190,11 +192,12 @@ Each step that replaces part of the original Google Form records it in `src` (fo
   update cleanly. Never use it for a Play Store release; a private release key comes later.
 - **Lesson content is a draft.** It has not been reviewed by scholars, marriage educators or
   safeguarding advisers. Say so to testers.
-- **Storage is unencrypted** in this version (the app's own storage on the phone). Do not ask
-  testers to write anything they would not want another user of that phone to read.
-- **The wali step is a mock-up.** The number you type is not contacted and is stored unencrypted
-  on the phone; use a made-up one. See the open questions in `docs/WHATS_NEW_0.3.md` before
-  treating this flow as settled.
+- **Storage on the phone is encrypted** with the person's password once they have a sign-in ID.
+  Without an ID it is readable by anyone who uses that phone.
+- **The server can read** cards, sealed answers and, during the pilot, conversation messages.
+  The privacy statement in the app (About, and before Explore) says so in plain words.
+- **The wali is a real second account**, invited with a code. A person could still act as their
+  own wali with a second account (B-04); the owner accepted this for the pilot.
 - **Sound and motion can be switched off** in *Me → How it feels*. The sounds were measured by
   a test, not listened to, before delivery: judge them on a real phone.
 - **English only** for now. Urdu script appears in the light names; full Urdu is a next step.

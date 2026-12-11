@@ -33,7 +33,7 @@ Severity: **S1** must fix before any outside tester · **S2** fix before a wider
 
 | ID | Sev | Issue | Evidence | Suggested fix |
 |---|---|---|---|---|
-| B-20 | S2 | **`discover()` shows only the first 60 people** by sign-up time, same order for everyone; newer people never appear when more than 60 qualify. | Source: code. SQL `limit 60` | Randomised/paged slice, daily rotation (blueprint wants limited daily suggestions) |
+| B-20 | S2 | **Fixed in 0.9.5** (script 15: `explore_people()` gives each viewer their own order, new every day). Was: **`discover()` shows only the first 60 people** by sign-up time, same order for everyone; newer people never appear when more than 60 qualify. | Source: code. SQL `limit 60` | Randomised/paged slice, daily rotation (blueprint wants limited daily suggestions) |
 | B-21 | S2 | **No live updates.** Both people must open the app (or press "Check now") to see changes; a mutual interest may go unnoticed for hours. | Source: code | Push notification or Realtime |
 | B-22 | S2 | **Fixed in 0.9.3:** script 03 stops with a clear message if 02 is missing; the server records its steps and Admin names missing ones. Was: **Run-order dependency:** `03_paths.sql` fails if `02_wali_requests.sql` was not run (uses `wali_requests`). The app's message for a missing step 5 is friendly, but a missing 02 is not detected. | Source: code | Schema version table; clearer message |
 | B-23 | S3 | **Sample-mode and server rules differ** (3 sample people a day vs 5 new interests in 24 hours). | Source: code | Align or explain |
@@ -45,8 +45,8 @@ Severity: **S1** must fix before any outside tester · **S2** fix before a wider
 
 | ID | Sev | Issue | Evidence |
 |---|---|---|---|
-| B-30 | S3 | **README "What it is not, yet" is out of date**: says "no accounts, no server, no real profiles, no encryption". The same README's "Things to know" says storage is unencrypted. | Source: code. README sections |
-| B-31 | S3 | Header comment of `www/js/store.js` says "unencrypted… nothing is sent anywhere": outdated since 0.4/0.5. | Source: code |
+| B-30 | S3 | **Fixed in 0.9.5.** Was: **README "What it is not, yet" is out of date**: says "no accounts, no server, no real profiles, no encryption". The same README's "Things to know" says storage is unencrypted. | Source: code. README sections |
+| B-31 | S3 | **Fixed** (the header was rewritten in 0.8.6). Was: Header comment of `www/js/store.js` says "unencrypted… nothing is sent anywhere": outdated since 0.4/0.5. | Source: code |
 | B-32 | S3 | `www/js/vendor/` is git-ignored but needed at run time (copied in by the build); fine for CI, a trap for manual hosting. | Source: code. `.gitignore` |
 | B-33 | S3 | The debug signing key is committed (`android-overlay/debug.keystore`). Intended for test builds, **must not** be used for Play Store. | Source: code. README says so |
 | B-34 | S3 | Demo portraits are stock images with a provenance note; must be replaced before any public release. | Source: code. `docs/DEMO_PHOTO_SOURCES.md` |
