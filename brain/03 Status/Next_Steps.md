@@ -57,7 +57,9 @@ updated: 2026-12-11
 
 **v0.9.0: the password eye (D-75).** **Tested**. No SQL change. **Owner:** merge, build the APK, install over the old app, then tap the eye on the lock screen.
 
-**v0.9 continues with the Admin screen inside the app (D-63, re-confirmed D-76):** reports, no-wali reasons, ban and unban, all checked by the database.
+**v0.9.1: the Admin screen (D-63, D-76, D-77).** **Tested**. **Owner:** merge after 0.9.0, run `supabase/11_admin.sql` (step 13), then in the SQL Editor run `select public.make_admin('SK-XXXX-XXXX');` with your own ID, build the APK, open Me › Admin.
+
+**v0.9 continued with the Admin screen inside the app (D-63, re-confirmed D-76):** reports, no-wali reasons, ban and unban, all checked by the database.
 
 ### v0.9: "Safe enough for family testers" (was v0.8)
 1. Self-service **delete my account**; **sign out**; hide card when erasing; fix the forgotten-password orphan (B-02, B-03). **[you decide]** Suggested expected result for delete: after the person confirms, the system deletes the row in `auth.users`, the dependent rows go by cascade (see [[Database_Documentation]] section 2), and the person cannot sign in again.

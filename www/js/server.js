@@ -21,6 +21,7 @@ async function call(path, { method = 'GET', token, body, prefer } = {}) {
 function fail(r, fallback) {
   const code = r.json?.error_code || r.json?.code || r.json?.error || '';
   if (code === 'invalid_credentials' || code === 'invalid_grant') return new ServerError('credentials', 'That ID and password do not match.');
+  if (code === 'user_banned') return new ServerError('banned', 'This account has been suspended. If you think this is a mistake, please contact the Sukoon team.');
   if (code === 'user_already_exists') return new ServerError('taken', 'That ID is already in use.');
   if (code === 'weak_password') return new ServerError('weak', 'Please choose a longer password.');
   if (code === 'same_password') return new ServerError('same', 'The new password must be different from the old one.');
@@ -302,3 +303,30 @@ export const forgetBackup = () => rpc11('forget_backup', {});
 
 // v0.8.9 (supabase/10_push_count.sql, D-74): the app was opened, so the message count on notifications starts again.
 export const pushSeen = () => rpc11('push_seen', {}).catch((e) => { if (e.kind === 'missing') return null; throw e; });
+
+// v0.9.1 (supabase/11_admin.sql, D-63, D-76): the Admin screen. Every function checks on the server that the
+// caller is an admin; the app only decides whether to show the row in Me, and the server refuses everyone else.
+const rpc13 = async (name, body = {}) => {
+  const r = await rest('rpc/' + name, { method: 'POST', body });
+  if (!r.ok) {
+    if (r.status === 404) throw new ServerError('missing', 'The server does not know this yet. Has step 13 (11_admin.sql) been run in Supabase?');
+    throw said(r, 'That did not work (' + r.status + ').');
+  }
+  return r.json;
+};
+// Asked quietly after sign-in. A server without step 13, or no connection, simply means "no".
+export async function learnAdmin() {
+  if (!signedIn()) return false;
+  try { S.admin = (await rpc13('am_i_admin')) === true; } catch (e) { if (e.kind === 'missing') S.admin = false; }
+  save();
+  return !!S.admin;
+}
+export const adminOverview = () => rpc13('admin_overview');
+export const adminReports = (openOnly = true) => rpc13('admin_reports', { p_open_only: !!openOnly }).then((x) => x || []);
+export const adminResolveReport = (id, note) => rpc13('admin_resolve_report', { p_id: id, p_note: note || null });
+export const adminNoWali = () => rpc13('admin_no_wali').then((x) => x || []);
+export const adminPerson = (signInId) => rpc13('admin_person', { p_sign_in: signInId });
+export const adminBanned = () => rpc13('admin_banned').then((x) => x || []);
+export const adminBan = (uid, reason) => rpc13('admin_ban', { p_user: uid, p_reason: reason });
+export const adminUnban = (uid) => rpc13('admin_unban', { p_user: uid });
+export const adminActions = () => rpc13('admin_actions').then((x) => x || []);

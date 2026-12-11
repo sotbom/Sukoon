@@ -51,6 +51,8 @@ export function createShim({ db }) {
     const k = r.out || null; kinds.set(fn, k); return k;
   }
 
+  // as Supabase Auth does: an account with banned_until in the future cannot sign in or renew its sign-in (11_admin.sql)
+  const banned = async (id) => (await psql(`select coalesce(banned_until > now(), false) from auth.users where id = ${lit(id)};`)).out === 't';
   async function auth(path, query, body, uid, method) {
     const grant = query.get('grant_type');
     const session = (uid, email) => {
@@ -71,10 +73,12 @@ export function createShim({ db }) {
     if (path === '/auth/v1/token' && grant === 'password') {
       const u = users.get(String(body?.email || '').toLowerCase());
       if (!u || u.password !== body?.password) return { status: 400, body: { error_code: 'invalid_credentials', msg: 'Invalid login credentials' } };
+      if (await banned(u.id)) return { status: 400, body: { error_code: 'user_banned', msg: 'User is banned' } };
       return session(u.id, body.email);
     }
     if (path === '/auth/v1/token' && grant === 'refresh_token') {
       const uid = refresh.get(body?.refresh_token);
+      if (uid && await banned(uid)) return { status: 400, body: { error_code: 'user_banned', msg: 'User is banned' } };
       return uid ? session(uid, '') : { status: 400, body: { error_code: 'invalid_grant', msg: 'Invalid refresh token' } };
     }
     if (path === '/auth/v1/user' && method === 'PUT') {
