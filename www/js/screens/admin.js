@@ -17,6 +17,7 @@ let showAll = false;      // reports: open only, or all
 
 export function Admin() {
   const counts = h('div', { class: 'adm-counts' });
+  const steps = h('p', { class: 'muted small adm-steps' });
   const body = h('div', { class: 'adm-body', 'aria-live': 'polite' });
   const tabs = h('div', { class: 'adm-tabs', role: 'tablist' });
   const TABS = [['reports', 'Reports'], ['nowali', 'No wali'], ['people', 'People'], ['log', 'Log']];
@@ -156,7 +157,15 @@ export function Admin() {
     tabs.replaceChildren(...TABS.map(([id, label]) => h('button', { class: 'adm-tab' + (id === tab ? ' on' : ''), role: 'tab', 'aria-selected': String(id === tab),
       onclick: () => { tab = id; haptic(); paintTabs(); PAINT[tab](); } }, label)));
   }
-  function reload() { paintCounts(); PAINT[tab](); }
+  async function paintSteps() {
+    const have = await Srv.setupSteps().catch(() => null);
+    const missing = have ? Srv.SETUP_STEPS.filter((n) => !have.includes(n)) : null;
+    steps.className = 'small adm-steps' + (missing?.length || !have ? ' adm-warn' : ' muted');
+    steps.textContent = !have ? 'The server has not run step 15 (13_names_and_steps.sql), so it cannot say which steps have run.'
+      : missing.length ? `Setup steps missing on the server: ${missing.join(', ')}. Run them in order in the SQL Editor.`
+        : `The server has run every setup step this app needs (up to step ${Math.max(...have)}).`;
+  }
+  function reload() { paintCounts(); paintSteps(); PAINT[tab](); }
 
   paintTabs();
   const el = h('section', { class: 'screen admin' },
@@ -164,7 +173,7 @@ export function Admin() {
       h('button', { class: 'icon-btn', 'aria-label': 'Back', onclick: () => back('#me'), html: icon('back') }),
       h('span', { class: 'top-title' }, 'Admin'),
       h('button', { class: 'icon-btn', 'aria-label': 'Refresh', onclick: () => { haptic(); reload(); }, html: icon('refresh') })),
-    h('div', { class: 'scroll' }, counts, tabs, body,
+    h('div', { class: 'scroll' }, counts, steps, tabs, body,
       h('p', { class: 'fineprint' }, 'Every action here is checked by the server and written to the log. You see sign-in IDs, chosen names, report notes and no-wali reasons. Never messages, answers, photos or journals.')));
   el.onShown = reload;
   if (!Srv.signedIn()) body.replaceChildren(h('p', { class: 'lock-msg' }, 'Sign in first.'));

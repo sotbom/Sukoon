@@ -61,6 +61,8 @@ updated: 2026-12-11
 
 **v0.9.2: delete my account and sign out (D-78).** **Tested**. **Owner:** merge after 0.9.1, run `supabase/12_account.sql` (step 14), build the APK, then try Me › your key › Sign out of this phone, sign in again, and (with a spare test account) Delete my account.
 
+**v0.9.3: unique names and setup steps (D-79).** **Tested**. **Owner:** merge after 0.9.2, run `supabase/13_names_and_steps.sql` (step 15), build the APK; Admin shows "The server has run every setup step".
+
 **v0.9 continued with the Admin screen inside the app (D-63, re-confirmed D-76):** reports, no-wali reasons, ban and unban, all checked by the database.
 
 ### v0.9: "Safe enough for family testers" (was v0.8)

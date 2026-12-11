@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds a throw-away local PostgreSQL database that behaves like Supabase for our purposes, then
-# loads 01 to 12. Used by the database tests and by the two-phone browser test.
+# loads 01 to 13. Used by the database tests and by the two-phone browser test.
 #   - a stand-in `auth` schema: auth.users and auth.uid() (reads request.jwt.claim.sub, as Supabase does)
 #   - the roles anon and authenticated, with the same default rights Supabase gives them
 # Usage: harness.sh [dbname]     (needs a running cluster; see PGHOST/PGPORT below)
@@ -24,7 +24,7 @@ grant execute on function auth.uid() to anon, authenticated;
 alter default privileges in schema public grant all on tables to anon, authenticated;
 alter default privileges in schema public grant all on functions to anon, authenticated;
 SQL
-for f in 01_foundation 02_wali_requests 03_paths 04_conversation 05_family_notices 06_photos 07_push 08_interest_and_parting 09_backup 10_push_count 11_admin 12_account; do
+for f in 01_foundation 02_wali_requests 03_paths 04_conversation 05_family_notices 06_photos 07_push 08_interest_and_parting 09_backup 10_push_count 11_admin 12_account 13_names_and_steps; do
   psql -q -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/$f.sql" >/dev/null
 done
 echo "database $DB ready"

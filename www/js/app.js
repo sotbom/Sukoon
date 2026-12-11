@@ -125,6 +125,7 @@ function render({ soft = false } = {}) {
   else el.onShown?.();
 }
 
+window.addEventListener('app:renamed', (e) => toast(`Someone here already uses the name ${e.detail.was}, so you are now ${e.detail.next}. You can choose another in Me.`, 7000));
 window.addEventListener('app:storageerror', () => toast('Device storage is unavailable or full. Changes are only in memory; keep the app open.', 6000));
 // Mist rolls in, the screen changes underneath it, and the mist clears.
 const mist = h('div', { id: 'mist', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i'), h('i'));

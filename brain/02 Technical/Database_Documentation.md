@@ -28,6 +28,7 @@ Source: owner report, 15 Nov: the owner ran script 01. Unknown: scripts 02 and 0
 | `10_push_count.sql` | `push_seen` (when each person last opened the app); `push_seen()`; replaces `_push()` (no 2-minute wait for messages) and `push_claim()` (adds the count: "Someone messaged you (2)"). D-74 |
 | `11_admin.sql` | `admins`, `admin_log`; `reports.resolved_at/resolved_by/resolution`; `profiles.banned_at/ban_reason`; `make_admin()` and `remove_admin()` (SQL Editor only); `am_i_admin()`; `admin_overview()`, `admin_reports()`, `admin_resolve_report()`, `admin_no_wali()`, `admin_person()`, `admin_banned()`, `admin_ban()`, `admin_unban()`, `admin_actions()`, each checks `admins` first; triggers refuse interest, messages and Explore for a suspended person; a suspension sets `auth.users.banned_until` so Supabase refuses sign-in (D-63, D-76, D-77) | 01 to 10 |
 | `12_account.sql` | `delete_my_account()`: withdraws interest, closes open paths, removes the person as anyone's wali, then deletes the `auth.users` row so everything of theirs goes by cascade (B-02) | 01 to 11 |
+| `13_names_and_steps.sql` | unique index `profiles_handle_unique` on `lower(handle)` (earlier duplicates get " (2)" until the app picks a new name); `name_free()`; `schema_steps` and `setup_steps()` (B-05, B-22). Script 03 now stops with a clear message if 02 has not run | 01 to 12 |
 | `step2-check.html` | not a migration: a browser page the owner used to check sign-up and RLS | – |
 
 Each script ends with a one-row success message ("Sukoon step N is in place…"). Script 03 ends with `notify pgrst, 'reload schema'` so the Data API sees new functions at once.
@@ -50,6 +51,7 @@ Three numbers name the same work. Use the script file name first. Rule: say "scr
 | `10_push_count.sql` | step 12 ("Sukoon step 12 is in place: every message is announced again, with a count.") | 0.8.9 |
 | `11_admin.sql` | step 13 ("Sukoon step 13 is in place: the Admin screen is ready. Next: select public.make_admin('SK-XXXX-XXXX'); with your own ID.") | 0.9.1 |
 | `12_account.sql` | step 14 ("Sukoon step 14 is in place: people can delete their own account.") | 0.9.2 |
+| `13_names_and_steps.sql` | step 15 ("Sukoon step 15 is in place: chosen names are unique, and the server remembers which steps have run.") | 0.9.3 |
 
 If a result says `relation public.wali_requests does not exist`, script 02 was not run. Run 02 first, then 03.
 
@@ -193,6 +195,8 @@ stateDiagram-v2
 `supabase/tests/11_admin.test.sql`: 49 checks (it runs the 10 chain first, then script 11 again): a visitor, a seeker and a wali are refused every admin function; nobody can make themselves admin or write `admins`; `make_admin` by ID in any letter case; reports show IDs, names and notes; the no-wali reason; suspend (not oneself, not another admin, a reason required, not twice); a suspended person is out of Explore, cannot sign in, their interest is withdrawn and their path and conversation end; for the rest of their sign-in the database refuses messages, interest and Explore; dealing with a report; lifting a suspension; the log; removing an admin.
 
 `supabase/tests/12_account.test.sql`: 15 checks (it runs the 11 chain first, then script 12 again): a visitor and a signed-out call are refused; after deleting, the sign-in, profile, locked copy, messages, interests and the shared introduction are gone, the other person stays, a report about them stays without them; a wali deleting frees the ward's invitation; nobody else is deleted.
+
+`supabase/tests/13_names_and_steps.test.sql`: 14 checks (it runs the 12 chain first, then script 13 again): names in another letter case are refused, a person cannot take a taken name, `name_free()` ignores case and spaces and says only yes or no, every step is recorded, the table is not readable, and the clean-up keeps the first chooser's name and adds (2) to the later one.
 
 `supabase/tests/06_photos.test.sql`: 21 checks (it runs the 05 checks first): only a JPEG of limited size, no photo for a wali, never in Explore, outsiders kept out, one agreement reveals nothing and is not told, both agreements reveal both faces, one withdrawal hides both, a changed photo needs a new agreement, a closed introduction shows nothing, and removal.
 
