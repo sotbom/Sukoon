@@ -462,7 +462,8 @@ try {
   const signsWith = (pw) => WA.page.evaluate(async (p) => { const s = await import('/js/server.js'); const { S } = await import('/js/store.js');
     try { await s.signIn(S.account.id, p); return true; } catch { return false; } }, pw);
   assert.equal(await signsWith(PASSWORD), false, 'the server refuses the old password');
-  shim.calls.at(-1).expected = true;   // this refusal is the point of the check
+  // this refusal is the point of the check (other phones keep polling, so find it by what it is, not by position)
+  shim.calls.filter((c) => c.path === '/auth/v1/token' && c.status === 400).forEach((c) => { c.expected = true; });
   assert.equal(await signsWith(PASSWORD + '-new'), true, 'and accepts the new one');
   done.push('a wali changes the password from Settings: the old one stops opening the phone, the new one opens it (D-72)');
 
