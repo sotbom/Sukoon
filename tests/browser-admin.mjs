@@ -110,6 +110,7 @@ try {
   await nav(A, '#me', 1600);
   await A.page.getByRole('button', { name: /^Admin/ }).click(); await A.wait(1500);
   await waitFor(A, 'open reports');
+  await waitFor(A, 'The server has run every setup step');
   const report = A.page.locator('.adm-card').first();
   const rt = (await report.textContent()).replace(/\s+/g, ' ');
   assert.ok(rt.includes('Rude Stone') && rt.includes(idB) && rt.includes('<img src=x onerror=alert(1)> was rude'), 'names and notes are shown as text: ' + rt);

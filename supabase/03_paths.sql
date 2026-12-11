@@ -18,6 +18,13 @@
 --   * "take it further" needs all seven lights sealed by both; one yes reveals nothing; a no closes the path for both
 --   * nothing is stored that the app does not need: no reasons for a no, no read receipts
 
+-- Step 4 must have run first (B-22): stop here with a clear message instead of an error halfway through.
+do $$ begin
+  if to_regclass('public.wali_requests') is null then
+    raise exception 'Step 4 is missing. Run 02_wali_requests.sql first, then run this file again.';
+  end if;
+end $$;
+
 -- ───────────── 0. visibility, and a size limit on the card ─────────────
 alter table public.profiles add column if not exists visible boolean not null default false;
 grant update (visible) on public.profiles to authenticated;

@@ -4,6 +4,7 @@
 import { SERVER } from './config.js';
 import { S, save, flushSave } from './store.js';
 import { discoveryData } from './profile-data.js';
+import { suggestHandle } from './content/names.js';
 
 const emailOf = (id) => String(id).trim().toLowerCase() + '@' + SERVER.idDomain;
 export class ServerError extends Error { constructor(kind, message) { super(message); this.kind = kind; } }
@@ -85,13 +86,33 @@ export async function reconnect(password) {
 }
 
 // The person's own row. Created once with their role; afterwards only name, gender and card can change.
+// Names are unique (0.9.3, supabase/13_names_and_steps.sql). If mine is taken, a free one is chosen, saved,
+// and the app tells the person (event 'app:renamed').
+const nameTaken = (r) => r.status === 409 && r.json?.code === '23505' && /handle/.test((r.json?.message || '') + (r.json?.details || ''));
 export async function pushProfile(role) {
+  try { return await pushProfileOnce(role); }
+  catch (e) {
+    if (e.kind !== 'name_taken') throw e;
+    const was = S.profile.handle, next = await freeName([was]);
+    S.profile.handle = next; save();
+    window.dispatchEvent(new CustomEvent('app:renamed', { detail: { was, next } }));
+    return pushProfileOnce(role);
+  }
+}
+export const nameFree = (handle) => rest('rpc/name_free', { method: 'POST', body: { p_handle: handle } }).then((r) => (r.ok ? r.json === true : null));
+async function freeName(avoid) {
+  for (let i = 0; i < 12; i++) { const n = suggestHandle(avoid); avoid.push(n); if (await nameFree(n)) return n; }
+  throw new ServerError('name_taken', 'Your chosen name is taken. Choose another in Me.');
+}
+async function pushProfileOnce(role) {
   const t = await token(), uid = S.session.uid;
   const mine = { handle: S.profile.handle || null, gender: S.profile.gender || null, card: role === 'wali' ? {} : discoveryData(), updated_at: new Date().toISOString() };
   const made = await call('/rest/v1/profiles', { method: 'POST', token: t, prefer: 'return=minimal', body: { id: uid, role, ...mine } });
   if (made.ok) return 'created';
+  if (nameTaken(made)) throw new ServerError('name_taken', 'That name is already used by someone.');
   if (made.status !== 409) throw fail(made, 'Your profile could not be saved.');
   const changed = await call('/rest/v1/profiles?id=eq.' + uid, { method: 'PATCH', token: t, prefer: 'return=minimal', body: mine });
+  if (nameTaken(changed)) throw new ServerError('name_taken', 'That name is already used by someone.');
   if (!changed.ok) throw fail(changed, 'Your profile could not be saved.');
   return 'updated';
 }
@@ -340,4 +361,11 @@ export async function deleteMyAccount() {
   }
   S.session = null; save();
   return true;
+}
+
+// v0.9.3 (supabase/13_names_and_steps.sql): which setup steps the server has run (B-22). Null if step 15 is missing.
+export const SETUP_STEPS = [1, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+export async function setupSteps() {
+  const r = await rest('rpc/setup_steps', { method: 'POST', body: {} });
+  return r.ok && Array.isArray(r.json) ? r.json : null;
 }

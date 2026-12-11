@@ -1087,3 +1087,4 @@ details.tg-row > :not(summary) { margin-top: 12px; }
 .adm-danger { color: var(--rose-deep); }
 .adm-sub { margin-top: 18px; }
 .danger-link { color: var(--rose-deep); }
+.adm-steps { margin: -6px 0 14px; }

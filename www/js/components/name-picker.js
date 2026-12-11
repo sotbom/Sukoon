@@ -2,6 +2,7 @@ import { h, sheet } from '../dom.js';
 import { rosette } from '../art.js';
 import { PEOPLE } from '../content/people.js';
 import { ADJECTIVES, ELEMENTS, splitHandle, makeHandle, suggestHandle } from '../content/names.js';
+import { nameFree, signedIn } from '../server.js';
 export function chooseName(current, onChoose) {
   let choice = splitHandle(current);
   const reserved = PEOPLE.map(p => p.handle);
@@ -10,7 +11,11 @@ export function chooseName(current, onChoose) {
     const name = h('h2', { class: 'name-preview', 'aria-live': 'polite' });
     const warning = h('p', { class: 'small muted', role: 'status' });
     const selects = {};
-    const use = h('button', { class: 'btn btn-primary', onclick: () => { const next=makeHandle(choice.adjective,choice.element); if(reserved.includes(next))return; onChoose(next); close(); } }, 'Use this name');
+    const use = h('button', { class: 'btn btn-primary', onclick: async () => {
+      const next=makeHandle(choice.adjective,choice.element); if(reserved.includes(next))return;
+      // names are unique among real people (0.9.3); the server also refuses a taken one
+      if (signedIn() && next !== current) { use.disabled=true; const free=await nameFree(next).catch(()=>null); use.disabled=false; if (free===false) { warning.textContent='Someone here already uses this name. Try another.'; return; } }
+      onChoose(next); close(); } }, 'Use this name');
     function paint() { const next=makeHandle(choice.adjective,choice.element);name.textContent=next;art.innerHTML=rosette(next);use.disabled=reserved.includes(next);warning.textContent=use.disabled?'A sample prospect already uses this combination. Try another.':'A chosen pseudonym. Your real name stays out of discovery.'; }
     function column(label, key, words) {
       const search=h('input',{type:'search',placeholder:`Search ${label.toLowerCase()}`, 'aria-label':`Search ${label.toLowerCase()}`});
