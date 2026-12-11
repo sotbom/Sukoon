@@ -110,6 +110,7 @@ The rule "a wali cannot read the conversation" is a restriction, not a feature. 
 | Exclusive mode when the conversation starts: both leave Explore, cannot reach others, other paths paused | Tested | real people | 0.8 | **Owner requirement, 18 Nov (D-29).** Enforced by database triggers (script 04). "Busy" is not shown to anyone (D-51). |
 | Filters and dealbreakers in discovery | Planned | real people | – | |
 | Pause discovery independent of learning | Partially Implemented | real people | 0.7 | Exists: the visible switch. Missing: a separate pause control and its test. |
+| In a conversation the Explore tab becomes "Chat" with an unread count; one tap opens it; "Visible in Explore" hidden until it ends | Tested | real people | 0.8.8 | D-73. Two-phone walk. The server refusal is from script 04. |
 
 ## F. Conversation and decision
 

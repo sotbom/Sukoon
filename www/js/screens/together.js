@@ -898,6 +898,7 @@ function LiveChat(p) {
       nodes.set(m.id, [node, !!m.deleted]);
     }
     paintPins(); paintState();
+    if (!dead && !document.hidden) Live.markRead(id);   // the messenger tab counts only what was not seen here (D-73)
     if (added || first) toBottom(!first);
   }
   async function poll() {
