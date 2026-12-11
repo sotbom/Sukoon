@@ -1088,3 +1088,7 @@ details.tg-row > :not(summary) { margin-top: 12px; }
 .adm-sub { margin-top: 18px; }
 .danger-link { color: var(--rose-deep); }
 .adm-steps { margin: -6px 0 14px; }
+.privacy-more { margin: 14px 0 4px; padding: 10px 14px; border-radius: 16px; background: var(--mist); }
+.privacy-more summary { cursor: pointer; font-weight: 500; font-size: 14.5px; }
+.privacy-more .plain { margin-top: 10px; }
+.adm-code { font: 500 20px/1.2 var(--sans); letter-spacing: .12em; user-select: all; }

@@ -14,6 +14,7 @@ import { guide } from '../guide.js';
 import { GUIDE } from '../content/together.js';
 import { sfx } from '../sound.js';
 import { rosette, sceneGate, letter } from '../art.js';
+import { PROMISES, PRIVACY, TERMS_VERSION } from '../content/privacy.js';
 
 const meta = (p) => [p.age, p.region].filter(Boolean).join(', ');
 // A comparison line: the icon is ours, the words may be another person's, so they go in as text.
@@ -54,20 +55,29 @@ const personRow = (p, note, to) => h('button', { class: 'row', onclick: () => go
 const li = (b, t) => h('li', {}, h('b', {}, b), ' ', t);
 export function visibleSheet(done) {
   if (Live.openChatId()) { toast('You are in a conversation. Explore stays paused until it ends.'); return; }
+  // The closed pilot (0.9.4, supabase/14_pilot.sql): the server says whether a code is needed and which promises
+  // were accepted. It also refuses Explore without them; this sheet only asks. Null: a server without step 16.
+  Srv.pilotStatus().catch(() => null).then((pilot) => openVisibleSheet(pilot, done));
+}
+export const privacyList = () => h('ul', { class: 'plain privacy' }, PRIVACY.map(([b, t]) => li(b, t)));
+function openVisibleSheet(pilot, done) {
   const d = discoveryData();
   const thin = !d.narratives.length && d.answers.length < 3;
-  const ticks = [
-    'I am 18 or older, and free and able to marry.',
-    'I understand that the people here are real, and I will be honest and kind with them.',
-    'I understand my card is kept on the server while I am visible, and that I can step out of Explore at any time.',
-  ].map((text) => ({ box: h('input', { type: 'checkbox' }), text }));
+  const needCode = !!(pilot?.invite_only && !pilot.member);
+  const code = needCode ? h('input', { type: 'text', maxlength: 12, autocapitalize: 'characters', autocomplete: 'off', placeholder: 'ABCD2345', 'aria-label': 'Invitation code' }) : null;
+  const ticks = PROMISES.map((text) => ({ box: h('input', { type: 'checkbox' }), text }));
   const go2 = h('button', { class: 'btn btn-primary', disabled: true }, 'Appear in Explore');
-  ticks.forEach((t) => t.box.addEventListener('change', () => { go2.disabled = !ticks.every((x) => x.box.checked); }));
+  const ready = () => { go2.disabled = !ticks.every((x) => x.box.checked) || (needCode && code.value.trim().length < 8); };
+  ticks.forEach((t) => t.box.addEventListener('change', ready));
+  code?.addEventListener('input', ready);
   sheet((close) => {
     go2.onclick = async () => {
       go2.disabled = true; go2.textContent = 'One moment…';
-      try { await Live.setVisible(true); close(); haptic('success'); sfx.good(); toast('You are in Explore'); done?.(); }
-      catch (e) { go2.disabled = false; go2.textContent = 'Appear in Explore'; toast(e.message || 'That did not work. Try again.', 4500); }
+      try {
+        if (needCode) await Srv.redeemInvite(code.value);
+        if (pilot && pilot.terms !== TERMS_VERSION) await Srv.acceptTerms(TERMS_VERSION);
+        await Live.setVisible(true); close(); haptic('success'); sfx.good(); toast('You are in Explore'); done?.();
+      } catch (e) { go2.textContent = 'Appear in Explore'; ready(); toast(e.message || 'That did not work. Try again.', 5000); }
     };
     return h('div', { class: 'sheet-body' },
       guide('Being seen is a choice. Make it slowly, and know you can undo it.'),
@@ -76,7 +86,10 @@ export function visibleSheet(done) {
         li('Interest stays private.', 'They learn you are interested only if they are interested in you too.'),
         li('Nothing is rated.', 'There are no scores, and nobody sees who passed.')),
       thin && h('p', { class: 'note-card', html: icon('info', 17) + '<span>Your card is nearly empty. “Tell me about you” (in Me) makes it truer, and the comparisons more honest.</span>' }),
-      h('div', { class: 'wali-form' }, ticks.map((t) => h('label', { class: 'pledge' }, t.box, h('span', {}, t.text)))),
+      h('details', { class: 'privacy-more' }, h('summary', {}, 'How your data is used, in plain words'), privacyList()),
+      h('div', { class: 'wali-form' },
+        needCode && h('label', {}, h('span', {}, 'Your invitation code'), code, h('small', { class: 'muted' }, 'Sukoon is a closed pilot. The person who invited you has your code.')),
+        ticks.map((t) => h('label', { class: 'pledge' }, t.box, h('span', {}, t.text)))),
       go2,
       h('button', { class: 'btn btn-quiet', onclick: close }, 'Not now'));
   }, { title: 'Appear in Explore' });

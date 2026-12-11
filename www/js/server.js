@@ -225,7 +225,11 @@ export const sealLight = (pathId, light, body) => rpc('seal_light', { p_path: pa
 export const chooseFurther = (pathId, yes) => rpc('choose_further', { p_path: pathId, p_yes: !!yes });
 export const endPath = (pathId) => rpc('end_path', { p_path: pathId });
 // without a wali: the reason stays with the service's admin and its author; the other side learns only that
-export const declareNoWali = (category, reason) => rpc('declare_no_wali', { p_category: category, p_reason: reason });
+// From 0.9.4 the server keeps the time of the pledges (supabase/14_pilot.sql); an older server does not know p_pledged.
+export async function declareNoWali(category, reason) {
+  try { return await rpc16('declare_no_wali', { p_category: category, p_reason: reason, p_pledged: true }); }
+  catch (e) { if (e.kind === 'missing') return rpc('declare_no_wali', { p_category: category, p_reason: reason }); throw e; }
+}
 export const withdrawNoWali = () => rpc('withdraw_no_wali');
 export const proceedWithoutWali = (pathId) => rpc('proceed_without_wali', { p_path: pathId });
 
@@ -364,8 +368,28 @@ export async function deleteMyAccount() {
 }
 
 // v0.9.3 (supabase/13_names_and_steps.sql): which setup steps the server has run (B-22). Null if step 15 is missing.
-export const SETUP_STEPS = [1, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+export const SETUP_STEPS = [1, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
 export async function setupSteps() {
   const r = await rest('rpc/setup_steps', { method: 'POST', body: {} });
   return r.ok && Array.isArray(r.json) ? r.json : null;
 }
+
+// v0.9.4 (supabase/14_pilot.sql): the closed pilot. Invitation codes, the promises before Explore.
+async function rpc16(name, body = {}) {
+  const r = await rest('rpc/' + name, { method: 'POST', body });
+  if (!r.ok) {
+    if (r.status === 404) throw new ServerError('missing', 'The server does not know this yet. Has step 16 (14_pilot.sql) been run in Supabase?');
+    throw said(r, 'That did not work (' + r.status + ').');
+  }
+  return r.json;
+}
+// Null on a server without step 16: then Explore works as before, with no code and no promises kept.
+export async function pilotStatus() {
+  try { return await rpc16('pilot_status'); } catch (e) { if (e.kind === 'missing') return null; throw e; }
+}
+export const redeemInvite = (code) => rpc16('redeem_invite', { p_code: code });
+export const acceptTerms = (version) => rpc16('accept_terms', { p_version: version });
+export const adminInvites = () => rpc16('admin_invites');
+export const adminCreateInvite = (uses, note) => rpc16('admin_create_invite', { p_uses: uses, p_note: note || null });
+export const adminRevokeInvite = (code) => rpc16('admin_revoke_invite', { p_code: code });
+export const adminSetInviteOnly = (on) => rpc16('admin_set_invite_only', { p_on: !!on });

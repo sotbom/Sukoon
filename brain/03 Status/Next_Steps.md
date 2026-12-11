@@ -63,6 +63,8 @@ updated: 2026-12-11
 
 **v0.9.3: unique names and setup steps (D-79).** **Tested**. **Owner:** merge after 0.9.2, run `supabase/13_names_and_steps.sql` (step 15), build the APK; Admin shows "The server has run every setup step".
 
+**v0.9.4: the closed pilot (D-80).** **Tested**. **Owner:** merge after 0.9.3, run `supabase/14_pilot.sql` (step 16), build the APK. Testers already signed up keep their place. For each new tester: Admin › Invites › Make a code, and send it to them yourself.
+
 **v0.9 continued with the Admin screen inside the app (D-63, re-confirmed D-76):** reports, no-wali reasons, ban and unban, all checked by the database.
 
 ### v0.9: "Safe enough for family testers" (was v0.8)
