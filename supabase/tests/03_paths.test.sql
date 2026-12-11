@@ -37,6 +37,10 @@ begin
     (A,'seeker','Quiet River','woman'), (B,'seeker','Steady Cedar','man'), (C,'seeker','Hidden Oak','man'), (D,'seeker','Soft Lantern','woman'),
     (W,'wali','Guardian','man'), (E,'seeker','Amber Dune','woman'), (F,'seeker','Calm Harbour','man'), (X,'seeker','Wide Sky','woman'),
     (Z,'seeker','Stray Wind','man');
+  -- from step 16 (14_pilot.sql) appearing in Explore needs the promises: these people have accepted them
+  if to_regclass('public.consents') is not null then
+    execute 'insert into public.consents (user_id, version) select unnest($1), 1' using array[A,B,C,D,E,F,X,Z];
+  end if;
   update public.profiles set visible = true where id in (B,D,E,F,X);
 
   -- ───────── Explore ─────────

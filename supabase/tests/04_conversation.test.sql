@@ -61,6 +61,10 @@ begin
     (W,'wali','Guardian','man',false), (D,'seeker','Soft Lantern','woman',true), (F,'seeker','Calm Harbour','man',true),
     (G,'seeker','Amber Dune','woman',true), (H,'seeker','Tall Pine','man',true), (I,'seeker','Wide Sky','woman',true),
     (J,'seeker','Still Lake','man',true), (E,'seeker','Bright Moon','woman',true);
+  -- from step 16 (14_pilot.sql) appearing in Explore needs the promises: these people have accepted them
+  if to_regclass('public.consents') is not null then
+    execute 'insert into public.consents (user_id, version) select unnest($1), 1' using array[A,B,C,D,F,G,H,I,J,E];
+  end if;
 
   -- ───────── nothing can be read or written directly ─────────
   perform t.as_user(A);

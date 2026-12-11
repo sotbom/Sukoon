@@ -81,6 +81,10 @@ begin
   -- no reason at all, and a block
   execute 'reset role';
   delete from public.paths where id in (pid, pid2);
+  -- from step 16 (14_pilot.sql) appearing in Explore needs the promises: everyone here has accepted them
+  if to_regclass('public.consents') is not null then
+    execute 'insert into public.consents (user_id, version) select id, 1 from public.profiles on conflict do nothing';
+  end if;
   update public.profiles set visible = true where id in (B, D, E, F);   -- a conversation takes both out of Explore
   pid := t.ready_pair(E, B);
   perform t.as_user(E); perform public.start_conversation(pid);
