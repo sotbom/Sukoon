@@ -20,6 +20,7 @@ import { Photos } from './screens/photos.js';
 import { Profile, ProspectPreview } from './screens/profile.js';
 import { Me, Card, About } from './screens/me.js';
 import { NoticesScreen } from './screens/notices.js';
+import { Admin } from './screens/admin.js';
 import * as Notices from './notices.js';
 import * as Push from './push.js';
 import * as Live from './live.js';
@@ -32,7 +33,7 @@ const TABS = [
   ['journal', 'Journal', 'journal'],
   ['me', 'Me', 'me'],
 ];
-const ROUTES = { journey: Journey, review: Review, explore: Explore, journal: Journal, me: Me, lesson: Lesson, person: Person, mutual: Mutual, entry: Entry, card: Card, about: About, taaruf: Taaruf, wali: Wali, chat: Chat, decide: Decide, profile: Profile, preview: ProspectPreview, photos: Photos, notices: NoticesScreen };
+const ROUTES = { journey: Journey, review: Review, explore: Explore, journal: Journal, me: Me, lesson: Lesson, person: Person, mutual: Mutual, entry: Entry, card: Card, about: About, taaruf: Taaruf, wali: Wali, chat: Chat, decide: Decide, profile: Profile, preview: ProspectPreview, photos: Photos, notices: NoticesScreen, admin: Admin };
 const isTab = (name) => TABS.some((t) => t[0] === name);
 
 const view = $('#view');

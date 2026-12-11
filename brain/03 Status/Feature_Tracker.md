@@ -136,7 +136,7 @@ The rule "a wali cannot read the conversation" is a restriction, not a feature. 
 | Feature | Status | Scope | Notes |
 |---|---|---|---|
 | Report and block | Tested | real people | 0.8, inside the conversation. A report goes to the admin only; a block ends the conversation and closes the path. The other person is told only that it ended. **Not yet run on the real server.** |
-| Admin screen (read no-wali reasons, reports, bans) | Planned | real people | Today the admin is the owner, in the Supabase dashboard. |
+| Admin screen: reports (deal with them), no-wali reasons, look a person up, suspend and lift, log of admin actions (D-63, D-76, D-77) | Tested | real people | 0.9.1 | Script 11 (49 SQL checks) and `tests/browser-admin.mjs`. Only admin IDs see the row in Me; the database checks every action. The owner becomes admin with `make_admin` in the SQL Editor. **Not yet run on the real server.** |
 | Moderation and incident process | Planned | n/a | People, not code. |
 | Retention and deletion policy and jobs | Partially Implemented | real people | Exists (0.8): `purge_ended_conversations()` deletes messages 30 days after a conversation ends; the admin runs or schedules it. Missing: policy text, account deletion, other data. |
 | Push or live updates | Implemented | real people | 0.8.3: script 07 (22 SQL checks), Edge Function `push` (unit tests), app opt-in, daily review reminder (D-62). **Cannot be tested here**: needs Firebase, a real phone and the Actions build. |

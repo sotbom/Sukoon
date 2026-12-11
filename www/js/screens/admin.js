@@ -1,0 +1,172 @@
+// The Admin screen (0.9.1, D-63, D-76): reports, no-wali reasons, suspend and lift, and the log of admin actions.
+// Shown only to accounts the server calls admins. The screen only asks and shows: every function in
+// supabase/11_admin.sql checks on the server that the caller is an admin, and refuses everyone else.
+// Everything people wrote (names, notes, reasons) is shown as text only.
+import { h, icon, back, toast, sheet, confirmSheet, haptic } from '../dom.js';
+import { S } from '../store.js';
+import * as Srv from '../server.js';
+
+const CATEGORY = { disrespect: 'Disrespect', pressure: 'Pressure', inappropriate: 'Inappropriate', not_genuine: 'Not genuine', safety: 'Safety', other: 'Other' };
+const NO_WALI = { none: 'Has no wali', unsafe: 'Not safe to involve family', blocking: 'Family is blocking', other: 'Other' };
+const ACTION = { ban: 'Suspended', unban: 'Lifted the suspension of', resolve_report: 'Dealt with a report about' };
+const when = (at) => (at ? new Date(at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '');
+const who = (p) => (p ? `${p.handle || (p.role === 'wali' ? 'A wali' : 'No name')} (${p.sign_in || '?'})` : 'An account that was deleted');
+
+let tab = 'reports';      // kept while the app is open, so a redraw stays on the same tab
+let showAll = false;      // reports: open only, or all
+
+export function Admin() {
+  const counts = h('div', { class: 'adm-counts' });
+  const body = h('div', { class: 'adm-body', 'aria-live': 'polite' });
+  const tabs = h('div', { class: 'adm-tabs', role: 'tablist' });
+  const TABS = [['reports', 'Reports'], ['nowali', 'No wali'], ['people', 'People'], ['log', 'Log']];
+
+  const busy = (text = 'Loading…') => body.replaceChildren(h('p', { class: 'muted' }, text));
+  const failed = (e) => body.replaceChildren(h('p', { class: 'lock-msg' }, e?.message || 'That did not work. Check the connection and try again.'));
+
+  async function paintCounts() {
+    try {
+      const o = await Srv.adminOverview();
+      counts.replaceChildren(...[[o.open_reports, 'open reports'], [o.no_wali, 'without a wali'], [o.banned, 'suspended'], [o.seekers, 'seekers'], [o.walis, 'walis'], [o.visible, 'in Explore'], [o.conversations, 'conversations open']]
+        .map(([n, l]) => h('div', {}, h('b', {}, String(n ?? 0)), h('span', {}, l))));
+    } catch (e) {
+      if (/Only an admin/.test(e.message || '')) { S.admin = false; }
+      counts.replaceChildren(h('p', { class: 'lock-msg' }, e.message || 'The overview could not be read.'));
+    }
+  }
+
+  function banSheet(person, after) {
+    const why = h('textarea', { rows: 3, maxlength: 500, placeholder: 'For example: insulting messages, reported twice', 'aria-label': 'Reason' });
+    sheet((close) => {
+      const go = h('button', { class: 'btn btn-danger' }, `Suspend ${person.handle || person.sign_in}`);
+      go.onclick = async () => {
+        go.disabled = true;
+        try { await Srv.adminBan(person.id, why.value); haptic('success'); toast('Suspended. They cannot sign in, and are out of Explore.', 4200); close(); after(); }
+        catch (e) { go.disabled = false; toast(e.message || 'That did not work.'); }
+      };
+      return h('div', { class: 'sheet-body wali-form' },
+        h('p', { class: 'muted small' }, `${who(person)} will not be able to sign in. They leave Explore at once, their interest is withdrawn, and their open introductions and conversation come to rest. Nobody is told why. You can lift it later.`),
+        h('label', {}, h('span', {}, 'Reason (only admins read it)'), why), go);
+    }, { title: 'Suspend this person?' });
+  }
+  async function unban(person, after) {
+    if (!(await confirmSheet({ title: 'Lift the suspension?', body: `${who(person)} can sign in again. They stay out of Explore until they switch it on themselves. Introductions that came to rest do not come back.`, yes: 'Lift it', no: 'Cancel' }))) return;
+    try { await Srv.adminUnban(person.id); toast('The suspension is lifted.'); after(); } catch (e) { toast(e.message || 'That did not work.'); }
+  }
+  const personActions = (p, after) => p && !p.admin && h('div', { class: 'adm-actions' },
+    p.banned ? h('button', { class: 'btn btn-quiet', onclick: () => unban(p, after) }, 'Lift the suspension')
+      : h('button', { class: 'btn btn-quiet adm-danger', onclick: () => banSheet(p, after) }, 'Suspend'));
+
+  // ── Reports ──
+  async function reports() {
+    busy();
+    try {
+      const list = await Srv.adminReports(!showAll);
+      const toggle = h('button', { class: 'btn-link', onclick: () => { showAll = !showAll; reports(); } }, showAll ? 'Show open reports only' : 'Show all reports, also those dealt with');
+      if (!list.length) return body.replaceChildren(h('p', { class: 'muted' }, showAll ? 'No reports yet.' : 'No open reports. Nothing waits for you.'), toggle);
+      body.replaceChildren(...list.map((r) => {
+        const resolve = !r.resolved_at && h('button', { class: 'btn btn-quiet', onclick: () => resolveSheet(r) }, 'Mark as dealt with');
+        return h('article', { class: 'adm-card' + (r.resolved_at ? ' done' : '') },
+          h('div', { class: 'adm-head' }, h('b', {}, CATEGORY[r.category] || r.category), h('small', {}, when(r.created_at))),
+          h('p', {}, h('span', { class: 'muted' }, 'About: '), who(r.reported), r.reported?.banned ? h('em', { class: 'adm-tag' }, 'suspended') : null),
+          h('p', {}, h('span', { class: 'muted' }, 'From: '), who(r.reporter)),
+          r.against > 1 && h('p', { class: 'adm-warn' }, `${r.against} reports about this person in all`),
+          r.note ? h('blockquote', { class: 'adm-note' }, r.note) : h('p', { class: 'muted small' }, 'No note.'),
+          r.resolved_at && h('p', { class: 'muted small' }, `Dealt with ${when(r.resolved_at)}${r.resolution ? ': ' + r.resolution : ''}`),
+          h('div', { class: 'adm-actions' }, resolve, r.reported && !r.reported.banned && !r.reported.admin && h('button', { class: 'btn btn-quiet adm-danger', onclick: () => banSheet(r.reported, reload) }, 'Suspend')));
+      }), toggle);
+    } catch (e) { failed(e); }
+  }
+  function resolveSheet(r) {
+    const note = h('textarea', { rows: 2, maxlength: 500, placeholder: 'Optional: what you did', 'aria-label': 'What you did' });
+    sheet((close) => {
+      const go = h('button', { class: 'btn btn-primary' }, 'Mark as dealt with');
+      go.onclick = async () => {
+        go.disabled = true;
+        try { await Srv.adminResolveReport(r.id, note.value); toast('Marked as dealt with.'); close(); reload(); }
+        catch (e) { go.disabled = false; toast(e.message || 'That did not work.'); }
+      };
+      return h('div', { class: 'sheet-body wali-form' }, h('p', { class: 'muted small' }, 'The report leaves the open list. Nobody is told.'), h('label', {}, h('span', {}, 'Note (only admins read it)'), note), go);
+    }, { title: 'This report' });
+  }
+
+  // ── No wali ──
+  async function noWali() {
+    busy();
+    try {
+      const list = await Srv.adminNoWali();
+      if (!list.length) return body.replaceChildren(h('p', { class: 'muted' }, 'Nobody has chosen to go on without a wali.'));
+      body.replaceChildren(h('p', { class: 'muted small' }, 'Reasons people gave for going on without a wali. The other person is only told that they have none.'),
+        ...list.map((d) => h('article', { class: 'adm-card' },
+          h('div', { class: 'adm-head' }, h('b', {}, NO_WALI[d.category] || d.category), h('small', {}, when(d.created_at))),
+          h('p', {}, who(d.person), d.person?.banned ? h('em', { class: 'adm-tag' }, 'suspended') : null),
+          h('blockquote', { class: 'adm-note' }, d.reason),
+          personActions(d.person, reload))));
+    } catch (e) { failed(e); }
+  }
+
+  // ── People: look one up by sign-in ID; everyone suspended ──
+  async function people() {
+    busy();
+    const id = h('input', { type: 'text', placeholder: 'SK-XXXX-XXXX', maxlength: 14, autocapitalize: 'characters', 'aria-label': 'Sign-in ID' });
+    const found = h('div', { 'aria-live': 'polite' });
+    const find = h('button', { class: 'btn btn-primary' }, 'Look up');
+    const look = async () => {
+      const v = id.value.trim().toUpperCase();
+      if (!/^SK-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(v)) { found.replaceChildren(h('p', { class: 'lock-msg' }, 'Enter an ID as SK-XXXX-XXXX.')); return; }
+      find.disabled = true;
+      try {
+        const p = await Srv.adminPerson(v);
+        found.replaceChildren(p ? h('article', { class: 'adm-card' },
+          h('div', { class: 'adm-head' }, h('b', {}, who(p)), h('small', {}, p.role === 'wali' ? 'wali' : 'seeker')),
+          h('p', { class: 'small' }, [`Joined ${when(p.created_at)}`, p.visible ? 'in Explore' : 'not in Explore', p.in_conversation ? 'in a conversation' : null, p.no_wali ? 'no wali' : null, `${p.reports_against} reports about them`, `${p.reports_made} made`].filter(Boolean).join(' · ')),
+          p.admin && h('p', { class: 'muted small' }, 'An admin. Admins cannot be suspended here.'),
+          p.banned && h('p', { class: 'adm-warn' }, `Suspended ${when(p.banned_at)}${p.ban_reason ? ': ' + p.ban_reason : ''}`),
+          personActions(p, reload)) : h('p', { class: 'muted' }, 'No account with that ID.'));
+      } catch (e) { found.replaceChildren(h('p', { class: 'lock-msg' }, e.message || 'That did not work.')); }
+      find.disabled = false;
+    };
+    find.onclick = look;
+    id.addEventListener('keydown', (e) => { if (e.key === 'Enter') look(); });
+    let banned = [];
+    try { banned = await Srv.adminBanned(); } catch (e) { return failed(e); }
+    body.replaceChildren(
+      h('div', { class: 'wali-form' }, h('label', {}, h('span', {}, 'Find a person by sign-in ID'), id), find), found,
+      h('h2', { class: 'block-h adm-sub' }, 'Suspended now'),
+      ...(banned.length ? banned.map((p) => h('article', { class: 'adm-card' },
+        h('div', { class: 'adm-head' }, h('b', {}, who(p)), h('small', {}, when(p.banned_at))),
+        p.ban_reason && h('blockquote', { class: 'adm-note' }, p.ban_reason),
+        personActions(p, reload))) : [h('p', { class: 'muted' }, 'Nobody is suspended.')]));
+  }
+
+  // ── Log ──
+  async function log() {
+    busy();
+    try {
+      const list = await Srv.adminActions();
+      if (!list.length) return body.replaceChildren(h('p', { class: 'muted' }, 'No admin actions yet.'));
+      body.replaceChildren(h('div', { class: 'rows' }, list.map((a) => h('div', { class: 'row' },
+        h('span', { class: 'row-main' }, h('b', {}, `${ACTION[a.action] || a.action} ${who(a.target)}`),
+          h('small', {}, `${when(a.at)} · by ${a.admin || 'a removed admin'}${a.note ? ' · ' + a.note : ''}`))))));
+    } catch (e) { failed(e); }
+  }
+
+  const PAINT = { reports, nowali: noWali, people, log };
+  function paintTabs() {
+    tabs.replaceChildren(...TABS.map(([id, label]) => h('button', { class: 'adm-tab' + (id === tab ? ' on' : ''), role: 'tab', 'aria-selected': String(id === tab),
+      onclick: () => { tab = id; haptic(); paintTabs(); PAINT[tab](); } }, label)));
+  }
+  function reload() { paintCounts(); PAINT[tab](); }
+
+  paintTabs();
+  const el = h('section', { class: 'screen admin' },
+    h('header', { class: 'top top-bar' },
+      h('button', { class: 'icon-btn', 'aria-label': 'Back', onclick: () => back('#me'), html: icon('back') }),
+      h('span', { class: 'top-title' }, 'Admin'),
+      h('button', { class: 'icon-btn', 'aria-label': 'Refresh', onclick: () => { haptic(); reload(); }, html: icon('refresh') })),
+    h('div', { class: 'scroll' }, counts, tabs, body,
+      h('p', { class: 'fineprint' }, 'Every action here is checked by the server and written to the log. You see sign-in IDs, chosen names, report notes and no-wali reasons. Never messages, answers, photos or journals.')));
+  el.onShown = reload;
+  if (!Srv.signedIn()) body.replaceChildren(h('p', { class: 'lock-msg' }, 'Sign in first.'));
+  return el;
+}

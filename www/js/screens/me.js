@@ -15,7 +15,7 @@ import { waliSheet, noWaliSheet } from './together.js';
 import { canVault, hasVault, vaultId, removeVault, settled, lockNow } from '../vault.js';
 import { backupNow } from '../backup.js';
 import { changePassword } from '../password.js';
-import { forgetPushToken } from '../server.js';
+import { forgetPushToken, learnAdmin, signedIn } from '../server.js';
 import * as Notices from '../notices.js';
 import * as Push from '../push.js';
 import * as Live from '../live.js';
@@ -94,7 +94,7 @@ export function Me() {
     [S.journal.length, 'private reflections'],
     [myCards().length, 'cards kept'],
   ];
-  return h('section', { class: 'screen me' },
+  const el = h('section', { class: 'screen me' },
     h('header', { class: 'top' }, h('h1', {}, 'Me')),
     h('div', { class: 'scroll' },
       h('div', { class: 'me-id' },
@@ -108,6 +108,11 @@ export function Me() {
         h('div', { class: 'stats' }, stats.map(([n, l]) => h('div', {}, h('b', {}, n), h('span', {}, l)))),
         h('p', { class: 'muted small' }, 'Only you see this. It counts effort, not worth.')),
       h('div', { class: 'rows' },
+        // Only the row is hidden here; every admin action is checked by the database (supabase/11_admin.sql).
+        S.admin && h('button', { class: 'row', onclick: () => go('#admin') },
+          h('span', { class: 'row-ic on', html: icon('shield', 18) }),
+          h('span', { class: 'row-main' }, h('b', {}, 'Admin'), h('small', {}, 'Reports, no-wali reasons, suspend and lift')),
+          h('span', { class: 'row-go', html: icon('next', 18) })),
         h('button', { class: 'row', onclick: () => go('#notices') },
           h('span', { class: 'row-ic' + (Notices.unread() ? ' on' : ''), html: icon('star', 18) }),
           h('span', { class: 'row-main' }, h('b', {}, Notices.unread() ? `Notices (${Notices.unread()} new)` : 'Notices'), h('small', {}, 'Interest, replies, your wali and your daily review')),
@@ -187,6 +192,9 @@ export function Me() {
           resetAll(); go('#journey', true); refresh();
         } }, h('span', { class: 'row-main' }, h('b', {}, 'Erase everything on this device'), h('small', {}, 'Start again from the welcome screen')))),
       h('p', { class: 'fineprint' }, `${BRAND.name} prototype ${BRAND.version}. Working title.`)));
+  // Ask the server again each time Me opens, so a new admin (or a removed one) sees the change at once.
+  el.onShown = () => { if (!signedIn()) return; const was = !!S.admin; learnAdmin().then((now) => { if (now !== was) refresh(); }).catch(() => {}); };
+  return el;
 }
 
 // which light asks each question, for "not answered yet" hints

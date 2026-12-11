@@ -10,7 +10,7 @@ import { clouds } from '../guide.js';
 import { sfx } from '../sound.js';
 import { canVault, createVault, unlock, newId, vaultId, destroyVault, accounts, useAccount, useGuest } from '../vault.js';
 import { backupNow, restore } from '../backup.js';
-import { signUp, signIn, reconnect, pullProfile, pushProfile, syncProfile, ServerError, signedIn } from '../server.js';
+import { signUp, signIn, reconnect, pullProfile, pushProfile, syncProfile, ServerError, signedIn, learnAdmin } from '../server.js';
 
 const shell = (cls, ...kids) => h('section', { class: 'screen gate ' + cls }, clouds(), h('div', { class: 'scroll gate-body' }, kids));
 const withBack = (el, onBack) => { if (onBack) el.prepend(cornerBack(() => { haptic(); onBack(); })); return el; };
@@ -47,6 +47,7 @@ export function SignIn(onDone, onBack) {
       await signIn(who, pw.value);
       const session = S.session;
       const mine = await pullProfile();
+      await learnAdmin().catch(() => {});
       // The locked copy from the server (D-69): everything this ID had, on the old phone or before the app was removed.
       go.textContent = 'Bringing back your progress…';
       let restored = null;
@@ -128,6 +129,7 @@ export function Lock(onOpen) {
       const finish = async () => {
         try { await reconnect(pw.value); } catch { return; }
         await syncProfile();
+        learnAdmin().catch(() => {});
         backupNow();
         Push.resume().catch(() => {});   // notifications for this account, if it had them on
         if (!was && signedIn()) onOpen();

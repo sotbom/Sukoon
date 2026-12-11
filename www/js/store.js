@@ -29,6 +29,7 @@ const fresh = () => ({
   account: null,                          // { id, pending, synced }: the account on the server
   waliLink: null,                         // { id, code, status, wali_id }: my invitation to my wali, as the server has it
   session: null,                          // server session tokens (encrypted on the phone with everything else)
+  admin: false,                           // the server said this account is an admin (only shows the row; the server checks every action)
   live: { peers: {}, listed: [], sent: [], admirers: [], visible: false, at: 0 }, // real people from the server (live.js); peers are keyed 'u-<id>'
   shared: {},       // candidateId -> the shared path after mutual interest (see shared-path.js)
   reveals: {},      // candidateId -> { promptId, text, at }
