@@ -24,7 +24,7 @@ grant execute on function auth.uid() to anon, authenticated;
 alter default privileges in schema public grant all on tables to anon, authenticated;
 alter default privileges in schema public grant all on functions to anon, authenticated;
 SQL
-for f in 01_foundation 02_wali_requests 03_paths 04_conversation 05_family_notices 06_photos 07_push 08_interest_and_parting 09_backup 10_push_count 11_admin 12_account 13_names_and_steps 14_pilot 15_explore_rotation 16_admins_deletion_stars 17_private_chat 18_admin_console 19_admin_roles 20_cases; do
+for f in 01_foundation 02_wali_requests 03_paths 04_conversation 05_family_notices 06_photos 07_push 08_interest_and_parting 09_backup 10_push_count 11_admin 12_account 13_names_and_steps 14_pilot 15_explore_rotation 16_admins_deletion_stars 17_private_chat 18_admin_console 19_admin_roles 20_cases 21_report_messages; do
   psql -q -v ON_ERROR_STOP=1 -d "$DB" -f "$HERE/$f.sql" >/dev/null
 done
 # The older walks predate the closed pilot (14_pilot.sql): open it here. 14_pilot.test.sql turns it on again.

@@ -77,9 +77,11 @@ updated: 2026-12-11
 
 **v0.10.0: cases, warnings and suspensions for some days (D-90).** **Tested** (SQL 20, `tests/browser-admin.mjs`). **Owner:** merge, run `supabase/20_cases.sql` (step 22), build the APK. Then Admin controls › Cases: each case shows the reported person and the reporter with their sign-in IDs and records, and Warn and Suspend for each (1, 3, 7, 14, 30 days, or until lifted). A warned person sees "A message from Sukoon" the next time they open the app.
 
-**Approved, next after 0.10.0 (owner said "go", 12 Dec):** quick unlock with a 4-digit PIN or fingerprint, backed by the Android Keystore; the password stays the key; about 5 wrong PINs ask for the password; the password resets the PIN; no recovery keys for now.
+**v0.10.1: messages shared in a report (D-91).** **Tested** (SQL 21, `tests/e2e.test.mjs`, `tests/browser-two-phones.mjs`, `tests/browser-admin.mjs`). **Owner:** merge, run `supabase/21_report_messages.sql` (step 23), build the APK. Then in a test conversation: shield › Report › choose Last 5 or From a point (drag the pointer, or tap a message), send; in Admin controls › Cases press "Read the shared messages".
 
-**Next (planned 12 Dec, [[Decision_Log]] D-87):** sharing the last 5, 10 or 15 messages, or from a chosen point, in a report, proved by the fingerprints.
+**Moved to its own thread (owner, 12 Dec):** full-screen yellow warning and red suspension screens, and suspension blocking only Explore and conversations (learning stays open): script 22, step 24, D-92.
+
+**Approved, next after 0.10.0 (owner said "go", 12 Dec):** quick unlock with a 4-digit PIN or fingerprint, backed by the Android Keystore; the password stays the key; about 5 wrong PINs ask for the password; the password resets the PIN; no recovery keys for now.
 
 **Backlog (owner idea, 12 Dec, not for now):** show in Explore only people whose non-negotiables are the same or similar to mine, so each person's Explore fits them (D-86). Needs a clear list of which answers count as non-negotiable, and the owner's yes on how strict "similar" is.
 

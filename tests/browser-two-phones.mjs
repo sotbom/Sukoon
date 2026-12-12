@@ -521,9 +521,22 @@ try {
   await click(B, `Report ${hA}`); await B.wait(500);
   await B.page.getByText('Disrespectful or hurtful').click();
   await B.page.getByLabel('What happened').fill('Only a test.');
+  // share messages with it (D-91): the last 5, then three from a point chosen with the timeline pointer
+  const shown = await B.page.locator('.rp-msg').count();
+  assert.ok(shown >= 4, 'the messages on this phone can be chosen: ' + shown);
+  await B.page.getByRole('radio', { name: 'Last 5' }).click(); await B.wait(300);
+  assert.equal(await B.page.locator('.rp-msg.on').count(), Math.min(5, shown), 'Last 5 marks up to five');
+  await B.page.locator('.rp-pointer').fill(String(shown - 3)); await B.wait(400);
+  assert.equal(await B.page.locator('.rp-msg.on').count(), 3, 'the pointer moves the start');
+  assert.match(await text(B, '.rp-count'), /^3 messages, yours and theirs/, 'and says how many');
+  assert.equal(await B.page.getByRole('radio', { name: 'From a point' }).getAttribute('aria-checked'), 'true');
+  const chosen = await B.page.locator('.rp-msg.on span').allTextContents();
+  await shot(B, '36b-report-share');
   await B.page.locator('.sheet .talk-row input').check();
   await click(B, 'Send the report'); await B.wait(2000);
   assert.equal(await sql("select category || ':' || note from public.reports"), 'disrespect:Only a test.', 'the report reaches the admin');
+  assert.equal(await sql('select shared_count from public.reports'), '3', 'with three proven messages');
+  assert.deepEqual((await sql('select body from public.report_messages order by message_id')).split('\n'), chosen, 'exactly the words chosen');
   assert.equal(await sql('select count(*) from public.blocks'), '1', 'and the block');
   assert.equal(await sql('select status from public.paths'), 'closed');
   assert.ok((await text(B)).includes(`You blocked ${hA}`), 'B sees it has ended');
