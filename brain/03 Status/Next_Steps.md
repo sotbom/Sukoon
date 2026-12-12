@@ -73,6 +73,10 @@ updated: 2026-12-11
 
 **v0.9.8: the admin console (D-88).** **Tested** (SQL 18, `tests/browser-admin.mjs`, `tests/browser-pilot.mjs`). **Owner:** merge, run `supabase/18_admin_console.sql` (step 20), build the APK, then Me › Admin controls: Overview shows the counts and six weekly graphs; Cases, People (with the no-wali reasons), Admins (add one by ID), Log, Pilot. On a computer browser the tabs become a side bar.
 
+**v0.9.9: admin roles and approvals (D-89).** **Tested** (SQL 19, `tests/browser-admin.mjs`). **Owner:** merge, run `supabase/19_admin_roles.sql` (step 21; you and every admin already there become owners), build the APK. Then Admin controls › Admins: add a helper with a role, or change one; a dependent moderator's proposals wait in Approvals.
+
+**Option waiting for the owner's go-ahead (12 Dec):** quick unlock with a 4-digit PIN or fingerprint, backed by the Android Keystore; the password stays the key; 5 wrong PINs ask for the password (see the plan doc).
+
 **Next (planned 12 Dec, [[Decision_Log]] D-87):** admin roles (owner, independent moderator, dependent moderator, viewer); cases with warnings and suspensions for some days or for good; sharing the last 5, 10 or 15 messages, or from a chosen point, in a report, proved by the fingerprints.
 
 **Backlog (owner idea, 12 Dec, not for now):** show in Explore only people whose non-negotiables are the same or similar to mine, so each person's Explore fits them (D-86). Needs a clear list of which answers count as non-negotiable, and the owner's yes on how strict "similar" is.
