@@ -58,6 +58,7 @@ All v0.6 and v0.7 features for real people are **Tested and not Verified**. The 
 | Password encrypts on-device data; lock screen | Tested | n/a | 0.4 | No recovery, by design. |
 | Admin console with Overview graphs (D-88) | Tested | n/a | 0.9.8 | Tabs: Overview, Cases, People, Approvals, Admins, Log, Pilot. |
 | Admin roles and approvals (D-89) | Tested | n/a | 0.9.9 | Owner, independent moderator, dependent moderator, viewer. |
+| Cases, warnings, suspensions for some days (D-90) | Tested | n/a | 0.10.0 | Both IDs and records in a case; warn either side; suspend 1 to 365 days or until lifted. |
 | Private chat (end-to-end encryption, D-87) | Tested | n/a | 0.9.7 | Keys on the phones, locked messages, proof stamps for reports, the wali's locked copy. Server holds who and when, not what. |
 | Sign in on another phone | Verified | n/a | 0.5 | Owner report, 15 Nov. The card returns. From 0.8.6 the locked copy brings back everything else too (below). |
 | Locked copy of progress on the server; restored at sign-in after removing the app or on a new phone | Tested | n/a | 0.8.6 | D-69. Script 09 (12 SQL checks), unit tests, browser path test against an imitated server. Needs script 09 on the real server. |

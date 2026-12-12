@@ -11,12 +11,22 @@ import * as Srv from '../server.js';
 const CATEGORY = { disrespect: 'Disrespect', pressure: 'Pressure', inappropriate: 'Inappropriate', not_genuine: 'Not genuine', safety: 'Safety', other: 'Other' };
 const NO_WALI = { none: 'Has no wali', unsafe: 'Not safe to involve family', blocking: 'Family is blocking', other: 'Other' };
 const ACTION = { ban: 'Suspended', unban: 'Lifted the suspension of', resolve_report: 'Dealt with a report about', add_admin: 'Made an admin:', purge_suspended: 'Deleted after 30 days suspended:',
-  set_role: 'Changed the role of', remove_admin: 'Removed as admin:', propose: 'Proposed, about', approve: 'Approved a proposal about', decline: 'Declined a proposal about' };
+  set_role: 'Changed the role of', remove_admin: 'Removed as admin:', propose: 'Proposed, about', approve: 'Approved a proposal about', decline: 'Declined a proposal about',
+  warn: 'Warned', suspension_ended: 'The suspension ended for' };
+const AUTOMATIC = new Set(['purge_suspended', 'suspension_ended']);
 // Roles (0.9.9, D-89). The server checks every action; the app only shows the buttons a role may use.
 const ROLES = { owner: 'Owner', moderator: 'Independent moderator', dependent: 'Dependent moderator', viewer: 'Viewer' };
-const ROLE_NOTE = { owner: 'Everything, and adds, changes or removes admins.', moderator: 'Acts at once: suspend, lift, close cases, invitations.',
+const ROLE_NOTE = { owner: 'Everything, and adds, changes or removes admins.', moderator: 'Acts at once: warn, suspend, lift, close cases, invitations.',
   dependent: 'Proposes; an owner or an independent moderator approves.', viewer: 'Looks, never acts.' };
-const PROPOSE = { ban: 'Suspend', unban: 'Lift the suspension of', resolve_report: 'Close a case', invite: 'Make an invitation code' };
+const PROPOSE = { ban: 'Suspend', unban: 'Lift the suspension of', resolve_report: 'Close a case', invite: 'Make an invitation code', warn: 'Warn', suspend: 'Suspend' };
+// Suspensions for some days end by themselves (D-90); "until lifted" is the 0.9 kind, deleted after 30 days if not lifted.
+const DAYS = [[1, '1 day'], [3, '3 days'], [7, '7 days'], [14, '14 days'], [30, '30 days'], [null, 'Until lifted']];
+const forDays = (d) => (d == null ? 'until lifted' : d === 1 ? 'for 1 day' : `for ${d} days`);
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+// A person's record in one line: warnings, suspensions, reports. From step 22 (20_cases.sql).
+const history = (x) => (x ? [plural(Number(x.warnings) || 0, 'warning', 'warnings'), plural(Number(x.suspensions) || 0, 'suspension', 'suspensions'),
+  `${Number(x.reports_against) || 0} reported about them`, `${Number(x.reports_made) || 0} made`].join(' · ') : '');
+const until = (p) => (p?.banned ? (p.banned_until ? `suspended until ${new Date(p.banned_until).toLocaleDateString([], { dateStyle: 'medium' })}` : 'suspended until lifted') : '');
 const day = (at) => (at ? new Date(at).toLocaleDateString([], { dateStyle: 'medium' }) : '');
 const when = (at) => (at ? new Date(at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '');
 const who = (p) => (p ? `${p.handle || (p.role === 'wali' ? 'A wali' : 'No name')} (${p.sign_in || '?'})` : 'An account that was deleted');
@@ -65,29 +75,82 @@ export function Admin() {
         h('label', {}, h('span', {}, 'Reason (only admins read it)'), why), go);
     }, { title: 'Propose this?' });
   }
-  function banSheet(person, after) {
-    if (proposes()) return proposeSheet('ban', person, {}, after);
+  // Suspend for some days, or until lifted (D-90). A dependent moderator proposes the same choice.
+  function suspendSheet(person, after) {
+    let days = 3;
     const why = h('textarea', { rows: 3, maxlength: 500, placeholder: 'For example: insulting messages, reported twice', 'aria-label': 'Reason' });
+    const note = h('p', { class: 'muted small' });
+    const chips = h('div', { class: 'adm-chips', role: 'radiogroup', 'aria-label': 'How long' });
+    const paint = () => {
+      chips.replaceChildren(...DAYS.map(([d, label]) => h('button', { type: 'button', class: 'adm-chip' + (d === days ? ' on' : ''), role: 'radio', 'aria-checked': String(d === days),
+        onclick: () => { days = d; paint(); } }, label)));
+      note.textContent = days == null
+        ? `${who(person)} cannot sign in until an admin lifts it. If it is not lifted within 30 days, the account and its data are deleted for good. For something that cannot be tolerated.`
+        : `${who(person)} cannot sign in ${forDays(days)}; then they can, by themselves. For a smaller wrong.`;
+      go.textContent = proposes() ? 'Send the proposal' : `Suspend ${forDays(days)}`;
+    };
+    const go = h('button', { class: proposes() ? 'btn btn-primary' : 'btn btn-danger' });
     sheet((close) => {
-      const go = h('button', { class: 'btn btn-danger' }, `Suspend ${person.handle || person.sign_in}`);
       go.onclick = async () => {
         go.disabled = true;
-        try { await Srv.adminBan(person.id, why.value); haptic('success'); toast('Suspended. They cannot sign in, and are out of Explore.', 4200); close(); after(); }
-        catch (e) { go.disabled = false; toast(e.message || 'That did not work.'); }
+        try {
+          if (proposes()) { await Srv.adminPropose('suspend', person.id, { days }, why.value); toast('Proposed. An owner or an independent moderator will decide.', 4200); }
+          else {
+            await Srv.adminSuspend(person.id, why.value, days).catch((e) => { if (e.kind === 'missing' && days == null) return Srv.adminBan(person.id, why.value); throw e; });
+            toast(`Suspended ${forDays(days)}. They cannot sign in, and are out of Explore.`, 4200);
+          }
+          haptic('success'); close(); after();
+        } catch (e) { go.disabled = false; toast(e.message || 'That did not work.', 4500); }
+      };
+      paint();
+      return h('div', { class: 'sheet-body wali-form' },
+        h('label', {}, h('span', {}, 'How long'), chips), note,
+        h('p', { class: 'muted small' }, 'They leave Explore at once, their interest is withdrawn, and their open introductions and conversation come to rest. Nobody is told why.'),
+        h('label', {}, h('span', {}, 'Reason (only admins read it)'), why),
+        proposes() && h('p', { class: 'muted small' }, 'Your role proposes; it happens only when someone else approves.'), go);
+    }, { title: proposes() ? 'Propose a suspension?' : 'Suspend this person?' });
+  }
+  // A written warning the person reads in the app as "A message from Sukoon" (D-90). It never names the reporter.
+  const WARN_TEXT = ['Please speak with respect. Another report like this will mean a suspension.',
+    'Please keep to what was agreed: no pressure, and no asking for contact details outside Sukoon.',
+    'Please report only what happened. Reports are for keeping people safe.'];
+  function warnSheet(person, report, after) {
+    const msg = h('textarea', { rows: 4, maxlength: 1000, placeholder: 'Write to them plainly and kindly. They will read exactly this.', 'aria-label': 'The warning' });
+    const why = h('textarea', { rows: 2, maxlength: 500, placeholder: 'Why? Only admins read it.', 'aria-label': 'Reason' });
+    sheet((close) => {
+      const go = h('button', { class: 'btn btn-primary' }, proposes() ? 'Send the proposal' : 'Send the warning');
+      go.onclick = async () => {
+        go.disabled = true;
+        try {
+          if (proposes()) { await Srv.adminPropose('warn', person.id, { message: msg.value.trim(), ...(report ? { report } : {}) }, why.value); toast('Proposed. An owner or an independent moderator will decide.', 4200); }
+          else { await Srv.adminWarn(person.id, msg.value, report); toast('Sent. They will see it next time they open Sukoon.', 4200); }
+          haptic('success'); close(); after();
+        } catch (e) { go.disabled = false; toast(e.message || 'That did not work.', 4500); }
       };
       return h('div', { class: 'sheet-body wali-form' },
-        h('p', { class: 'muted small' }, `${who(person)} will not be able to sign in. They leave Explore at once, their interest is withdrawn, and their open introductions and conversation come to rest. Nobody is told why. You can lift it later. If it is not lifted within 30 days, the account and its data are deleted for good.`),
-        h('label', {}, h('span', {}, 'Reason (only admins read it)'), why), go);
-    }, { title: 'Suspend this person?' });
+        h('p', { class: 'muted small' }, `${who(person)} reads this as “A message from Sukoon”, with a notification that names nobody. They are not told who reported them, or which admin wrote.`),
+        h('div', { class: 'adm-chips' }, WARN_TEXT.map((t) => h('button', { type: 'button', class: 'adm-chip', onclick: () => { msg.value = t; msg.focus(); } }, t.split('.')[0]))),
+        h('label', {}, h('span', {}, 'The warning'), msg),
+        proposes() && h('label', {}, h('span', {}, 'Reason for the proposal'), why), go);
+    }, { title: proposes() ? 'Propose a warning?' : `Warn ${person.handle || person.sign_in}?` });
   }
   async function unban(person, after) {
     if (proposes()) return proposeSheet('unban', person, {}, after);
     if (!(await confirmSheet({ title: 'Lift the suspension?', body: `${who(person)} can sign in again. They stay out of Explore until they switch it on themselves. Introductions that came to rest do not come back.`, yes: 'Lift it', no: 'Cancel' }))) return;
     try { await Srv.adminUnban(person.id); toast('The suspension is lifted.'); after(); } catch (e) { toast(e.message || 'That did not work.'); }
   }
-  const personActions = (p, after) => p && !p.admin && acts() && h('div', { class: 'adm-actions' },
+  const personActions = (p, after, report = null) => p && !p.admin && p.id !== S.session?.uid && acts() && h('div', { class: 'adm-actions' },
+    h('button', { class: 'btn btn-quiet', onclick: () => warnSheet(p, report, after) }, proposes() ? 'Propose a warning' : 'Warn'),
     p.banned ? h('button', { class: 'btn btn-quiet', onclick: () => unban(p, after) }, proposes() ? 'Propose lifting' : 'Lift the suspension')
-      : h('button', { class: 'btn btn-quiet adm-danger', onclick: () => banSheet(p, after) }, proposes() ? 'Propose suspension' : 'Suspend'));
+      : h('button', { class: 'btn btn-quiet adm-danger', onclick: () => suspendSheet(p, after) }, proposes() ? 'Propose suspension' : 'Suspend'));
+  // One side of a case: the ID large enough to read out, the record, and what can be done.
+  const party = (label, p, hist, report) => h('section', { class: 'adm-party' },
+    h('div', { class: 'adm-party-head' }, h('small', {}, label),
+      p ? h('b', { class: 'adm-id', title: 'Sign-in ID' }, p.sign_in || '?') : h('b', {}, 'Deleted'),
+      p?.banned ? h('em', { class: 'adm-tag' }, until(p)) : null, p?.admin ? h('em', { class: 'adm-tag adm-tag-quiet' }, 'admin') : null),
+    p && h('p', {}, p.handle || (p.role === 'wali' ? 'A wali' : 'No name'), h('span', { class: 'muted' }, p.role === 'wali' ? ' · wali' : ' · seeker')),
+    hist && h('p', { class: 'muted small adm-hist' }, history(hist)),
+    !report?.resolved_at && personActions(p, reload, report?.id));
   // Another admin, by sign-in ID (D-77, 0.9.6). Only the SQL Editor can remove an admin (remove_admin).
   async function makeAdmin(p, after) {
     if (!(await confirmSheet({ title: `Make ${who(p)} an admin?`, body: 'They start as a viewer: they can look, but not act. Choose another role for them in the Admins tab.', yes: 'Make admin', no: 'Cancel' }))) return;
@@ -103,14 +166,17 @@ export function Admin() {
       if (!list.length) return body.replaceChildren(h('p', { class: 'muted' }, showAll ? 'No reports yet.' : 'No open reports. Nothing waits for you.'), toggle);
       body.replaceChildren(...list.map((r) => {
         const resolve = !r.resolved_at && acts() && h('button', { class: 'btn btn-quiet', onclick: () => resolveSheet(r) }, proposes() ? 'Propose closing' : 'Mark as dealt with');
-        return h('article', { class: 'adm-card' + (r.resolved_at ? ' done' : '') },
+        const warned = Array.isArray(r.warned) ? r.warned : [];
+        return h('article', { class: 'adm-card adm-case' + (r.resolved_at ? ' done' : '') },
           h('div', { class: 'adm-head' }, h('b', {}, CATEGORY[r.category] || r.category), h('small', {}, when(r.created_at))),
-          h('p', {}, h('span', { class: 'muted' }, 'About: '), who(r.reported), r.reported?.banned ? h('em', { class: 'adm-tag' }, 'suspended') : null),
-          h('p', {}, h('span', { class: 'muted' }, 'From: '), who(r.reporter)),
-          r.against > 1 && h('p', { class: 'adm-warn' }, `${r.against} reports about this person in all`),
           r.note ? h('blockquote', { class: 'adm-note' }, r.note) : h('p', { class: 'muted small' }, 'No note.'),
+          h('div', { class: 'adm-parties' },
+            party('Reported', r.reported, r.reported_history || (r.against ? { reports_against: r.against } : null), r),
+            party('Reporter', r.reporter, r.reporter_history, r)),
+          warned.length > 0 && h('div', { class: 'adm-warned' }, h('small', { class: 'muted' }, 'Warnings in this case'),
+            ...warned.map((w) => h('p', { class: 'small' }, h('b', {}, w.who || '?'), ` · ${when(w.at)} · by ${w.by || 'a removed admin'}: `, h('span', { class: 'muted' }, w.message)))),
           r.resolved_at && h('p', { class: 'muted small' }, `Dealt with ${when(r.resolved_at)}${r.resolution ? ': ' + r.resolution : ''}`),
-          h('div', { class: 'adm-actions' }, resolve, acts() && r.reported && !r.reported.banned && !r.reported.admin && h('button', { class: 'btn btn-quiet adm-danger', onclick: () => banSheet(r.reported, reload) }, proposes() ? 'Propose suspension' : 'Suspend')));
+          resolve && h('div', { class: 'adm-actions adm-close' }, resolve));
       }), toggle);
     } catch (e) { failed(e); }
   }
@@ -157,9 +223,12 @@ export function Admin() {
         const p = await Srv.adminPerson(v);
         found.replaceChildren(p ? h('article', { class: 'adm-card' },
           h('div', { class: 'adm-head' }, h('b', {}, who(p)), h('small', {}, p.role === 'wali' ? 'wali' : 'seeker')),
-          h('p', { class: 'small' }, [`Joined ${when(p.created_at)}`, p.visible ? 'in Explore' : 'not in Explore', p.in_conversation ? 'in a conversation' : null, p.no_wali ? 'no wali' : null, `${p.reports_against} reports about them`, `${p.reports_made} made`].filter(Boolean).join(' · ')),
-          p.admin && h('p', { class: 'muted small' }, 'An admin. Admins cannot be suspended here.'),
-          p.banned && h('p', { class: 'adm-warn' }, `Suspended ${when(p.banned_at)}${p.ban_reason ? ': ' + p.ban_reason : ''}`),
+          h('p', { class: 'small' }, [`Joined ${when(p.created_at)}`, p.visible ? 'in Explore' : 'not in Explore', p.in_conversation ? 'in a conversation' : null, p.no_wali ? 'no wali' : null].filter(Boolean).join(' · ')),
+          h('p', { class: 'muted small adm-hist' }, history(p)),
+          p.admin && h('p', { class: 'muted small' }, 'An admin. Admins cannot be warned or suspended here.'),
+          p.banned && h('p', { class: 'adm-warn' }, `${until(p).replace(/^s/, 'S')}, since ${when(p.banned_at)}${p.ban_reason ? ': ' + p.ban_reason : ''}`),
+          Array.isArray(p.warning_list) && p.warning_list.length > 0 && h('details', { class: 'adm-table' }, h('summary', {}, plural(p.warning_list.length, 'warning', 'warnings') + ' given'),
+            ...p.warning_list.map((w) => h('p', { class: 'small' }, `${when(w.at)} · by ${w.by || 'a removed admin'}${w.seen_at ? ' · read' : ' · not read yet'}: `, h('span', { class: 'muted' }, w.message)))),
           personActions(p, reload),
           role === 'owner' && !p.admin && !p.banned && h('div', { class: 'adm-actions' }, h('button', { class: 'btn btn-quiet', onclick: () => makeAdmin(p, reload) }, 'Make admin'))) : h('p', { class: 'muted' }, 'No account with that ID.'));
       } catch (e) { found.replaceChildren(h('p', { class: 'lock-msg' }, e.message || 'That did not work.')); }
@@ -175,6 +244,7 @@ export function Admin() {
       h('h2', { class: 'block-h adm-sub' }, 'Suspended now'),
       ...(banned.length ? banned.map((p) => h('article', { class: 'adm-card' },
         h('div', { class: 'adm-head' }, h('b', {}, who(p)), h('small', {}, when(p.banned_at))),
+        h('p', { class: 'small' }, p.banned_until ? `Until ${when(p.banned_until)}; then they can sign in again by themselves.` : 'Until lifted.'),
         p.ban_reason && h('blockquote', { class: 'adm-note' }, p.ban_reason),
         p.purge_at && h('p', { class: 'adm-warn small' }, `Deleted for good on ${day(p.purge_at)} unless the suspension is lifted.`),
         personActions(p, reload))) : [h('p', { class: 'muted' }, 'Nobody is suspended.')]),
@@ -328,13 +398,14 @@ export function Admin() {
         return h('div', { class: 'sheet-body wali-form' }, h('p', { class: 'muted small' }, yes ? 'It happens in your name; the log also names who proposed it.' : 'The proposal is closed and nothing changes.'), h('label', {}, h('span', {}, 'Note (only admins read it)'), note), go);
       }, { title: yes ? 'Approve this proposal?' : 'Decline this proposal?' });
     };
-    const what = (x) => `${PROPOSE[x.action] || x.action}${x.target ? ' ' + who(x.target) : ''}${x.action === 'invite' ? ` (for ${Number(x.args?.uses) || 1})` : ''}`;
+    const what = (x) => `${PROPOSE[x.action] || x.action}${x.target ? ' ' + who(x.target) : ''}${x.action === 'invite' ? ` (for ${Number(x.args?.uses) || 1})` : ''}${x.action === 'suspend' ? ' ' + forDays(x.args?.days ?? null) : ''}`;
     body.replaceChildren(
       h('p', { class: 'muted small' }, decides ? 'A dependent moderator proposed these. Approving does it now, in your name.' : 'Proposals wait here for an owner or an independent moderator.'),
       ...(list.length ? list.map((x) => h('article', { class: 'adm-card' + (x.decided_at ? ' done' : '') },
         h('div', { class: 'adm-head' }, h('b', {}, what(x)), h('small', {}, when(x.created_at))),
         h('p', {}, h('span', { class: 'muted' }, 'Proposed by: '), who(x.proposer)),
         h('blockquote', { class: 'adm-note' }, x.reason),
+        x.action === 'warn' && h('p', { class: 'small' }, h('span', { class: 'muted' }, 'The warning they would read: '), x.args?.message || ''),
         x.decided_at && h('p', { class: 'muted small' }, `${x.approved ? 'Approved' : 'Declined'} by ${who(x.decider)}, ${when(x.decided_at)}${x.outcome ? ' · ' + x.outcome : ''}${x.decision ? ' · ' + x.decision : ''}`),
         !x.decided_at && decides && x.proposer?.id !== S.session?.uid && h('div', { class: 'adm-actions' },
           h('button', { class: 'btn btn-primary', onclick: () => decide(x, true) }, 'Approve'),
@@ -351,7 +422,7 @@ export function Admin() {
       if (!list.length) return body.replaceChildren(h('p', { class: 'muted' }, 'No admin actions yet.'));
       body.replaceChildren(h('div', { class: 'rows' }, list.map((a) => h('div', { class: 'row' },
         h('span', { class: 'row-main' }, h('b', {}, `${ACTION[a.action] || a.action} ${a.action === 'purge_suspended' ? (a.note || '') : who(a.target)}`),
-          h('small', {}, a.action === 'purge_suspended' ? `${when(a.at)} · automatic` : `${when(a.at)} · by ${a.admin || 'a removed admin'}${a.proposed_by && a.action !== 'propose' ? ', proposed by ' + a.proposed_by : ''}${a.note ? ' · ' + a.note : ''}`))))));
+          h('small', {}, AUTOMATIC.has(a.action) ? `${when(a.at)} · automatic` : `${when(a.at)} · by ${a.admin || 'a removed admin'}${a.proposed_by && a.action !== 'propose' ? ', proposed by ' + a.proposed_by : ''}${a.note ? ' · ' + a.note : ''}`))))));
     } catch (e) { failed(e); }
   }
 
