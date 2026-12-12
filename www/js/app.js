@@ -1,11 +1,11 @@
 // Boot, routing, tab bar, mist between screens, and the thin bridge to Android (back button, haptics).
 
 import { Lock, RoleChoice, WaliHome, CreateKey, SignIn, Accounts } from './screens/gate.js';
-import { syncProfile } from './server.js';
+import { syncProfile, signedIn, myWarnings, seenWarning } from './server.js';
 import { canVault, hasVault, vaultLocked, seal, destroyVault, choosing } from './vault.js';
 import { backupNow } from './backup.js';
 import { useVault, flushSave } from './store.js';
-import { h, $, icon, toast, noteRoute, go, back, canGoBack, closeTopSheet, closeAllSheets, setNativeHaptics } from './dom.js';
+import { h, $, icon, toast, sheet, noteRoute, go, back, canGoBack, closeTopSheet, closeAllSheets, setNativeHaptics } from './dom.js';
 import { S, save, exploreOpen, dueCards } from './store.js';
 import { Welcome } from './screens/welcome.js';
 import { Journey } from './screens/journey.js';
@@ -221,15 +221,36 @@ async function checkNotices() {
   if (!tabs.hidden) paintTabs(currentName);
 }
 setInterval(checkNotices, 60000);
+// A warning from an admin (D-90): shown once as "A message from Sukoon", to seekers and walis alike. It never says
+// who reported or which admin wrote. Pressing "I understand" marks it read on the server.
+let warningOpen = false;
+async function checkWarnings() {
+  if (warningOpen || vaultLocked() || !S.onboarded || !signedIn()) return;
+  let list = [];
+  try { list = (await myWarnings()).filter((w) => !w.seen_at); } catch { return; }
+  if (!list.length) return;
+  warningOpen = true;
+  sheet((close) => h('div', { class: 'sheet-body warn-sheet' },
+    ...list.map((w) => h('article', { class: 'warn-card' },
+      h('small', { class: 'muted' }, new Date(w.created_at).toLocaleDateString([], { dateStyle: 'medium' })),
+      h('p', {}, w.message))),
+    h('p', { class: 'muted small' }, 'This comes from the people who look after Sukoon, after a report or something they noticed. Please take it to heart. If it happens again, the account can be suspended.'),
+    h('button', { class: 'btn btn-primary', onclick: async () => {
+      await Promise.all(list.map((w) => seenWarning(w.id).catch(() => {})));
+      close();
+    } }, 'I understand')), { title: 'A message from Sukoon', onDismiss: () => { warningOpen = false; } });
+}
+setInterval(checkWarnings, 5 * 60000);
 // Notifications while the app is closed (D-62): a tap opens the right place; a push while open refreshes the notices.
 const openFromPush = (kind) => {
   if (S.role === 'wali') return render();
   go(kind === 'review' ? '#review' : '#notices');
 };
-window.addEventListener('app:push', () => checkNotices());
+window.addEventListener('app:push', () => { checkNotices(); checkWarnings(); });
 setTimeout(() => { Push.resume(openFromPush).catch(() => {}); }, 2000);
 setTimeout(checkNotices, 1500);
-document.addEventListener('visibilitychange', () => { if (document.hidden) { flushSave(); syncProfile(); backupNow(); } else { checkNotices(); Push.seen(); } });
+setTimeout(checkWarnings, 2500);
+document.addEventListener('visibilitychange', () => { if (document.hidden) { flushSave(); syncProfile(); backupNow(); } else { checkNotices(); checkWarnings(); Push.seen(); } });
 setTimeout(() => Push.seen(), 2500);   // opening the app starts the message count on notifications again (D-74)
 // The locked copy on the server (D-69): sent when the app goes to the background, and every few minutes if anything changed.
 setInterval(() => backupNow(), 5 * 60000);

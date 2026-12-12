@@ -75,9 +75,11 @@ updated: 2026-12-11
 
 **v0.9.9: admin roles and approvals (D-89).** **Tested** (SQL 19, `tests/browser-admin.mjs`). **Owner:** merge, run `supabase/19_admin_roles.sql` (step 21; you and every admin already there become owners), build the APK. Then Admin controls › Admins: add a helper with a role, or change one; a dependent moderator's proposals wait in Approvals.
 
-**Option waiting for the owner's go-ahead (12 Dec):** quick unlock with a 4-digit PIN or fingerprint, backed by the Android Keystore; the password stays the key; 5 wrong PINs ask for the password (see the plan doc).
+**v0.10.0: cases, warnings and suspensions for some days (D-90).** **Tested** (SQL 20, `tests/browser-admin.mjs`). **Owner:** merge, run `supabase/20_cases.sql` (step 22), build the APK. Then Admin controls › Cases: each case shows the reported person and the reporter with their sign-in IDs and records, and Warn and Suspend for each (1, 3, 7, 14, 30 days, or until lifted). A warned person sees "A message from Sukoon" the next time they open the app.
 
-**Next (planned 12 Dec, [[Decision_Log]] D-87):** admin roles (owner, independent moderator, dependent moderator, viewer); cases with warnings and suspensions for some days or for good; sharing the last 5, 10 or 15 messages, or from a chosen point, in a report, proved by the fingerprints.
+**Approved, next after 0.10.0 (owner said "go", 12 Dec):** quick unlock with a 4-digit PIN or fingerprint, backed by the Android Keystore; the password stays the key; about 5 wrong PINs ask for the password; the password resets the PIN; no recovery keys for now.
+
+**Next (planned 12 Dec, [[Decision_Log]] D-87):** sharing the last 5, 10 or 15 messages, or from a chosen point, in a report, proved by the fingerprints.
 
 **Backlog (owner idea, 12 Dec, not for now):** show in Explore only people whose non-negotiables are the same or similar to mine, so each person's Explore fits them (D-86). Needs a clear list of which answers count as non-negotiable, and the owner's yes on how strict "similar" is.
 

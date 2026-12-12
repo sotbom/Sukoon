@@ -130,14 +130,41 @@ try {
   await waitFor(A, 'My family is not safe to involve.');
   done.push('the admin reads the no-wali reason');
 
-  // 4. suspend from the report
+  // 3b. the case shows both IDs with their record; the admin warns the reported person (0.10.0, D-90)
   await A.page.getByRole('tab', { name: /^Cases/ }).click(); await A.wait(1200);
-  await A.page.locator('.adm-card').first().getByRole('button', { name: 'Suspend', exact: true }).click(); await A.wait(500);
+  const parties = A.page.locator('.adm-card').first().locator('.adm-party');
+  assert.equal(await parties.count(), 2, 'a case has two sides');
+  assert.equal((await parties.nth(0).locator('.adm-id').textContent()), idB, 'the reported person\'s ID');
+  assert.equal((await parties.nth(1).locator('.adm-id').textContent()), idA, 'the reporter\'s ID');
+  assert.match(await parties.nth(0).textContent(), /0 warnings · 0 suspensions · 1 reported about them/, 'and their record');
+  await shot(A, 'admin-case');
+  await parties.nth(0).getByRole('button', { name: 'Warn', exact: true }).click(); await A.wait(500);
+  await A.page.getByLabel('The warning').fill('Please speak with respect. Another report will mean a suspension.');
+  await shot(A, 'admin-warn');
+  await click(A, 'Send the warning', A.page.locator('.sheet')); await A.wait(1600);
+  assert.equal(await sql(`select count(*) from public.warnings where user_id = '${uidB}'`), '1', 'the warning is kept');
+  await waitFor(A, 'Warnings in this case');
+  assert.match(await parties.nth(0).textContent(), /1 warning · 0 suspensions/, 'the record counts it');
+  // B reads it as "A message from Sukoon" and says they understand
+  await B.page.evaluate(() => window.dispatchEvent(new Event('app:push'))); await B.wait(1500);
+  await waitFor(B, 'A message from Sukoon');
+  await waitFor(B, 'Please speak with respect.');
+  assert.ok(!(await text(B, '.sheet')).includes(idA), 'the warning does not name the reporter');
+  await shot(B, 'warning-received');
+  await click(B, 'I understand'); await B.wait(1200);
+  assert.equal(await sql(`select seen_at is not null from public.warnings where user_id = '${uidB}'`), 't', 'marked as read');
+  done.push('a case shows both IDs and records; the admin warns, and the person reads it without learning who reported');
+
+  // 4. suspend from the report, for some days (D-90)
+  await parties.nth(0).getByRole('button', { name: 'Suspend', exact: true }).click(); await A.wait(500);
+  await A.page.locator('.sheet').getByRole('radio', { name: '3 days' }).click();
   await A.page.getByLabel('Reason').fill('Rude in a report');
   await shot(A, 'admin-suspend');
-  await A.page.getByRole('button', { name: /^Suspend Rude/ }).click(); await A.wait(1600);
+  await A.page.getByRole('button', { name: 'Suspend for 3 days' }).click(); await A.wait(1600);
   assert.equal(await sql(`select banned_at is not null and not visible from public.profiles where id = '${uidB}'`), 't', 'suspended and out of Explore');
-  done.push('the admin suspends; the person is out of Explore');
+  assert.equal(await sql(`select banned_until between now() + interval '71 hours' and now() + interval '73 hours' from auth.users where id = '${uidB}'`), 't', 'sign-in opens again in 3 days');
+  await waitFor(A, 'suspended until');
+  done.push('the admin suspends for 3 days; the person is out of Explore');
 
   // 5. the suspended person cannot sign in again
   await B.page.evaluate(async (id) => { const { signIn } = await import('/js/server.js'); try { await signIn(id, 'correct horse 42'); window.__r = 'signed in'; } catch (e) { window.__r = e.message; } }, idB);
@@ -156,13 +183,14 @@ try {
   await A.page.getByRole('tab', { name: 'People', exact: true }).click(); await A.wait(1200);
   await A.wait(800); await shot(A, 'admin-people');
   await waitFor(A, 'Rude in a report');
-  await waitFor(A, 'unless the suspension is lifted');    // D-77: deleted after 30 days
+  await waitFor(A, 'then they can sign in again by themselves');    // D-90: a suspension for some days is never deleted
   await A.page.getByRole('button', { name: 'Lift the suspension', exact: true }).first().click(); await A.wait(500);
   await click(A, 'Lift it'); await A.wait(1500);
   await waitFor(A, 'Nobody is suspended.');
   assert.equal(await sql(`select banned_until is null from auth.users where id = '${uidB}'`), 't');
   await A.page.getByLabel('Sign-in ID').fill(idB.toLowerCase()); await click(A, 'Look up'); await A.wait(1200);
-  await waitFor(A, '1 reports about them');
+  await waitFor(A, '1 warning · 1 suspension · 1 reported about them');
+  await waitFor(A, '1 warning given');
   done.push('the suspension is lifted; a person can be looked up by ID');
 
   // 7b. make B an admin from the app (D-77, 0.9.6)
