@@ -1,7 +1,8 @@
 // Boot, routing, tab bar, mist between screens, and the thin bridge to Android (back button, haptics).
 
 import { Lock, RoleChoice, WaliHome, CreateKey, SignIn, Accounts } from './screens/gate.js';
-import { syncProfile, signedIn, myWarnings, seenWarning } from './server.js';
+import { syncProfile, signedIn } from './server.js';
+import * as Standing from './standing.js';
 import { canVault, hasVault, vaultLocked, seal, destroyVault, choosing } from './vault.js';
 import { backupNow } from './backup.js';
 import { useVault, flushSave } from './store.js';
@@ -53,7 +54,7 @@ function paintTabs(name) {
   tabs.replaceChildren(...TABS.map(([id, label, ic]) => {
     const due = id === 'review' ? dueCards().length : 0, fresh = id === 'me' ? Notices.unread() : 0;
     // In a conversation (0.8.8, D-73) Explore is paused, so its place becomes the conversation itself, with the unread count.
-    if (id === 'explore' && chatId) {
+    if (id === 'explore' && chatId && !Standing.suspended()) {
       const n = Live.unreadCount(chatId);
       return h('button', { class: 'tab tab-chat', 'aria-label': n ? `Conversation, ${n} unread` : 'Conversation', onclick: () => go('#chat-' + chatId) },
         h('span', { class: 'tab-ic', html: icon('chat', 23) }),
@@ -66,7 +67,7 @@ function paintTabs(name) {
     },
       h('span', { class: 'tab-ic', html: icon(ic, 23) }),
       h('span', { class: 'tab-l' }, label),
-      id === 'explore' && !exploreOpen() && h('span', { class: 'tab-lock', html: icon('lock', 10) }),
+      id === 'explore' && (!exploreOpen() || Standing.suspended()) && h('span', { class: 'tab-lock', html: icon('lock', 10) }),
       due > 0 && id !== name && h('span', { class: 'tab-dot', 'aria-label': `${due} cards to review` }),
       fresh > 0 && h('span', { class: 'tab-dot', 'aria-label': `${fresh} new notices` }));
   }));
@@ -123,7 +124,11 @@ function render({ soft = false } = {}) {
   if (!tabs.hidden) paintTabs(name);
   if (keep != null) { const sc = el.querySelector('.scroll, .j-scroll'); if (sc) sc.scrollTop = keep; }
   else el.onShown?.();
+  // a new sign-in (or another account opened on this phone): ask about warnings and suspensions at once
+  const who = name !== 'welcome' && signedIn() ? S.session?.uid || '' : '';
+  if (who && who !== lastChecked) { lastChecked = who; setTimeout(checkWarnings, 600); }
 }
+let lastChecked = '';
 
 window.addEventListener('app:renamed', (e) => toast(`Someone here already uses the name ${e.detail.was}, so you are now ${e.detail.next}. You can choose another in Me.`, 7000));
 window.addEventListener('app:storageerror', () => toast('Device storage is unavailable or full. Changes are only in memory; keep the app open.', 6000));
@@ -221,28 +226,13 @@ async function checkNotices() {
   if (!tabs.hidden) paintTabs(currentName);
 }
 setInterval(checkNotices, 60000);
-// A warning from an admin (D-90): shown once as "A message from Sukoon", to seekers and walis alike. It never says
-// who reported or which admin wrote. Pressing "I understand" marks it read on the server.
-let warningOpen = false;
-async function checkWarnings() {
-  if (warningOpen || vaultLocked() || !S.onboarded || !signedIn()) return;
-  let list = [];
-  try { list = (await myWarnings()).filter((w) => !w.seen_at); } catch { return; }
-  if (!list.length) return;
-  warningOpen = true;
-  sheet((close) => h('div', { class: 'sheet-body warn-sheet' },
-    ...list.map((w) => h('article', { class: 'warn-card' },
-      h('small', { class: 'muted' }, new Date(w.created_at).toLocaleDateString([], { dateStyle: 'medium' })),
-      h('p', {}, w.message))),
-    h('p', { class: 'muted small' }, 'This comes from the people who look after Sukoon, after a report or something they noticed. Please take it to heart. If it happens again, the account can be suspended.'),
-    h('button', { class: 'btn btn-primary', onclick: async () => {
-      await Promise.all(list.map((w) => seenWarning(w.id).catch(() => {})));
-      close();
-    } }, 'I understand')), { title: 'A message from Sukoon', onDismiss: () => { warningOpen = false; } });
-}
-setInterval(checkWarnings, 5 * 60000);
+// Warnings and suspensions take the whole screen (D-92, www/js/standing.js): checked on opening, after a sign-in,
+// every minute while open, when a notification arrives, and on coming back to the app.
+const checkWarnings = () => Standing.check().catch(() => {});
+setInterval(checkWarnings, 60000);
 // Notifications while the app is closed (D-62): a tap opens the right place; a push while open refreshes the notices.
 const openFromPush = (kind) => {
+  if (kind === 'warning' || kind === 'suspended') { checkWarnings(); return; }
   if (S.role === 'wali') return render();
   go(kind === 'review' ? '#review' : '#notices');
 };

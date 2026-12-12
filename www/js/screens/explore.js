@@ -15,6 +15,8 @@ import { GUIDE } from '../content/together.js';
 import { sfx } from '../sound.js';
 import { rosette, sceneGate, letter } from '../art.js';
 import { PROMISES, PRIVACY, TERMS_VERSION } from '../content/privacy.js';
+import * as Standing from '../standing.js';
+import { pausedLine } from '../standing-words.js';
 
 const meta = (p) => [p.age, p.region].filter(Boolean).join(', ');
 // A comparison line: the icon is ours, the words may be another person's, so they go in as text.
@@ -113,6 +115,22 @@ function mutualSheet(p) {
 // ───────────── Explore ─────────────
 let polling = 0;
 export function Explore() {
+  // Suspended (D-92): Explore is closed, learning is not. The database refuses interest, messages and appearing here.
+  if (Standing.suspended() && Live.active()) {
+    const st = Standing.current();
+    const line = h('p', { class: 'small', role: 'timer' }, pausedLine(st));
+    const el = h('section', { class: 'screen explore' },
+      h('header', { class: 'top' }, h('h1', {}, 'Explore')),
+      h('div', { class: 'scroll' }, h('div', { class: 'empty ex-suspended' },
+        h('div', { class: 'ex-sus-sign', html: icon('lock', 30) }),
+        h('h2', {}, 'Explore is closed for now'),
+        h('p', {}, 'Your account is suspended, so you cannot see people, send interest or talk here.'),
+        line,
+        h('p', { class: 'muted small' }, 'Your lessons, review and journal stay open.'),
+        h('button', { class: 'btn btn-primary', onclick: () => go('#journey', true) }, 'Go to the path'))));
+    const tick = setInterval(() => { if (!line.isConnected) return clearInterval(tick); line.textContent = pausedLine(Standing.current()); }, 30000);
+    return el;
+  }
   if (!exploreOpen()) {
     const first = LIGHTS[0];
     const done = first.lessons.filter((l) => lessonDone(l.id)).length;
