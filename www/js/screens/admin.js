@@ -10,7 +10,13 @@ import * as Srv from '../server.js';
 
 const CATEGORY = { disrespect: 'Disrespect', pressure: 'Pressure', inappropriate: 'Inappropriate', not_genuine: 'Not genuine', safety: 'Safety', other: 'Other' };
 const NO_WALI = { none: 'Has no wali', unsafe: 'Not safe to involve family', blocking: 'Family is blocking', other: 'Other' };
-const ACTION = { ban: 'Suspended', unban: 'Lifted the suspension of', resolve_report: 'Dealt with a report about', add_admin: 'Made an admin:', purge_suspended: 'Deleted after 30 days suspended:' };
+const ACTION = { ban: 'Suspended', unban: 'Lifted the suspension of', resolve_report: 'Dealt with a report about', add_admin: 'Made an admin:', purge_suspended: 'Deleted after 30 days suspended:',
+  set_role: 'Changed the role of', remove_admin: 'Removed as admin:', propose: 'Proposed, about', approve: 'Approved a proposal about', decline: 'Declined a proposal about' };
+// Roles (0.9.9, D-89). The server checks every action; the app only shows the buttons a role may use.
+const ROLES = { owner: 'Owner', moderator: 'Independent moderator', dependent: 'Dependent moderator', viewer: 'Viewer' };
+const ROLE_NOTE = { owner: 'Everything, and adds, changes or removes admins.', moderator: 'Acts at once: suspend, lift, close cases, invitations.',
+  dependent: 'Proposes; an owner or an independent moderator approves.', viewer: 'Looks, never acts.' };
+const PROPOSE = { ban: 'Suspend', unban: 'Lift the suspension of', resolve_report: 'Close a case', invite: 'Make an invitation code' };
 const day = (at) => (at ? new Date(at).toLocaleDateString([], { dateStyle: 'medium' }) : '');
 const when = (at) => (at ? new Date(at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '');
 const who = (p) => (p ? `${p.handle || (p.role === 'wali' ? 'A wali' : 'No name')} (${p.sign_in || '?'})` : 'An account that was deleted');
@@ -23,8 +29,11 @@ export function Admin() {
   const steps = h('p', { class: 'muted small adm-steps' });
   const body = h('div', { class: 'adm-body', 'aria-live': 'polite' });
   const tabs = h('div', { class: 'adm-tabs', role: 'tablist' });
-  const TABS = [['overview', 'Overview', 'compass'], ['reports', 'Cases', 'shield'], ['people', 'People', 'me'], ['admins', 'Admins', 'lock'], ['log', 'Log', 'journal'], ['invites', 'Pilot', 'seal']];
-  let openReports = 0;
+  const TABS = [['overview', 'Overview', 'compass'], ['reports', 'Cases', 'shield'], ['people', 'People', 'me'], ['approvals', 'Approvals', 'check'], ['admins', 'Admins', 'lock'], ['log', 'Log', 'journal'], ['invites', 'Pilot', 'seal']];
+  let openReports = 0, openProposals = 0;
+  let role = 'owner';                       // until the server says (a server without step 21 has owners only)
+  const acts = () => role === 'owner' || role === 'moderator' || role === 'dependent';
+  const proposes = () => role === 'dependent';
 
   const busy = (text = 'Loading…') => body.replaceChildren(h('p', { class: 'muted' }, text));
   const failed = (e) => body.replaceChildren(h('p', { class: 'lock-msg' }, e?.message || 'That did not work. Check the connection and try again.'));
@@ -41,7 +50,23 @@ export function Admin() {
     }
   }
 
+  // A dependent moderator's way to act: a proposal with a reason, for an owner or an independent moderator to decide.
+  function proposeSheet(action, target, args, after, hint = '') {
+    const why = h('textarea', { rows: 3, maxlength: 500, placeholder: 'Why? For example: insulting messages, reported twice', 'aria-label': 'Reason' });
+    sheet((close) => {
+      const go = h('button', { class: 'btn btn-primary' }, 'Send the proposal');
+      go.onclick = async () => {
+        go.disabled = true;
+        try { await Srv.adminPropose(action, target?.id || null, args || {}, why.value); haptic('success'); toast('Proposed. An owner or an independent moderator will decide.', 4200); close(); after(); }
+        catch (e) { go.disabled = false; toast(e.message || 'That did not work.', 4500); }
+      };
+      return h('div', { class: 'sheet-body wali-form' },
+        h('p', { class: 'muted small' }, `${PROPOSE[action]}${target ? ' ' + who(target) : ''}. ${hint}Your role proposes; it happens only when someone else approves.`),
+        h('label', {}, h('span', {}, 'Reason (only admins read it)'), why), go);
+    }, { title: 'Propose this?' });
+  }
   function banSheet(person, after) {
+    if (proposes()) return proposeSheet('ban', person, {}, after);
     const why = h('textarea', { rows: 3, maxlength: 500, placeholder: 'For example: insulting messages, reported twice', 'aria-label': 'Reason' });
     sheet((close) => {
       const go = h('button', { class: 'btn btn-danger' }, `Suspend ${person.handle || person.sign_in}`);
@@ -56,15 +81,16 @@ export function Admin() {
     }, { title: 'Suspend this person?' });
   }
   async function unban(person, after) {
+    if (proposes()) return proposeSheet('unban', person, {}, after);
     if (!(await confirmSheet({ title: 'Lift the suspension?', body: `${who(person)} can sign in again. They stay out of Explore until they switch it on themselves. Introductions that came to rest do not come back.`, yes: 'Lift it', no: 'Cancel' }))) return;
     try { await Srv.adminUnban(person.id); toast('The suspension is lifted.'); after(); } catch (e) { toast(e.message || 'That did not work.'); }
   }
-  const personActions = (p, after) => p && !p.admin && h('div', { class: 'adm-actions' },
-    p.banned ? h('button', { class: 'btn btn-quiet', onclick: () => unban(p, after) }, 'Lift the suspension')
-      : h('button', { class: 'btn btn-quiet adm-danger', onclick: () => banSheet(p, after) }, 'Suspend'));
+  const personActions = (p, after) => p && !p.admin && acts() && h('div', { class: 'adm-actions' },
+    p.banned ? h('button', { class: 'btn btn-quiet', onclick: () => unban(p, after) }, proposes() ? 'Propose lifting' : 'Lift the suspension')
+      : h('button', { class: 'btn btn-quiet adm-danger', onclick: () => banSheet(p, after) }, proposes() ? 'Propose suspension' : 'Suspend'));
   // Another admin, by sign-in ID (D-77, 0.9.6). Only the SQL Editor can remove an admin (remove_admin).
   async function makeAdmin(p, after) {
-    if (!(await confirmSheet({ title: `Make ${who(p)} an admin?`, body: 'They will see the Admin screen: reports, no-wali reasons, suspend and lift, invitation codes, and can add admins too. Removing an admin is done only in the Supabase SQL Editor (remove_admin).', yes: 'Make admin', no: 'Cancel' }))) return;
+    if (!(await confirmSheet({ title: `Make ${who(p)} an admin?`, body: 'They start as a viewer: they can look, but not act. Choose another role for them in the Admins tab.', yes: 'Make admin', no: 'Cancel' }))) return;
     try { await Srv.adminAddAdmin(p.sign_in); haptic('success'); toast(`${p.handle || p.sign_in} is an admin now.`); after(); } catch (e) { toast(e.message || 'That did not work.', 4500); }
   }
 
@@ -76,7 +102,7 @@ export function Admin() {
       const toggle = h('button', { class: 'btn-link', onclick: () => { showAll = !showAll; reports(); } }, showAll ? 'Show open reports only' : 'Show all reports, also those dealt with');
       if (!list.length) return body.replaceChildren(h('p', { class: 'muted' }, showAll ? 'No reports yet.' : 'No open reports. Nothing waits for you.'), toggle);
       body.replaceChildren(...list.map((r) => {
-        const resolve = !r.resolved_at && h('button', { class: 'btn btn-quiet', onclick: () => resolveSheet(r) }, 'Mark as dealt with');
+        const resolve = !r.resolved_at && acts() && h('button', { class: 'btn btn-quiet', onclick: () => resolveSheet(r) }, proposes() ? 'Propose closing' : 'Mark as dealt with');
         return h('article', { class: 'adm-card' + (r.resolved_at ? ' done' : '') },
           h('div', { class: 'adm-head' }, h('b', {}, CATEGORY[r.category] || r.category), h('small', {}, when(r.created_at))),
           h('p', {}, h('span', { class: 'muted' }, 'About: '), who(r.reported), r.reported?.banned ? h('em', { class: 'adm-tag' }, 'suspended') : null),
@@ -84,11 +110,12 @@ export function Admin() {
           r.against > 1 && h('p', { class: 'adm-warn' }, `${r.against} reports about this person in all`),
           r.note ? h('blockquote', { class: 'adm-note' }, r.note) : h('p', { class: 'muted small' }, 'No note.'),
           r.resolved_at && h('p', { class: 'muted small' }, `Dealt with ${when(r.resolved_at)}${r.resolution ? ': ' + r.resolution : ''}`),
-          h('div', { class: 'adm-actions' }, resolve, r.reported && !r.reported.banned && !r.reported.admin && h('button', { class: 'btn btn-quiet adm-danger', onclick: () => banSheet(r.reported, reload) }, 'Suspend')));
+          h('div', { class: 'adm-actions' }, resolve, acts() && r.reported && !r.reported.banned && !r.reported.admin && h('button', { class: 'btn btn-quiet adm-danger', onclick: () => banSheet(r.reported, reload) }, proposes() ? 'Propose suspension' : 'Suspend')));
       }), toggle);
     } catch (e) { failed(e); }
   }
   function resolveSheet(r) {
+    if (proposes()) return proposeSheet('resolve_report', null, { report: r.id }, reload, 'The case leaves the open list. ');
     const note = h('textarea', { rows: 2, maxlength: 500, placeholder: 'Optional: what you did', 'aria-label': 'What you did' });
     sheet((close) => {
       const go = h('button', { class: 'btn btn-primary' }, 'Mark as dealt with');
@@ -134,7 +161,7 @@ export function Admin() {
           p.admin && h('p', { class: 'muted small' }, 'An admin. Admins cannot be suspended here.'),
           p.banned && h('p', { class: 'adm-warn' }, `Suspended ${when(p.banned_at)}${p.ban_reason ? ': ' + p.ban_reason : ''}`),
           personActions(p, reload),
-          !p.admin && !p.banned && h('div', { class: 'adm-actions' }, h('button', { class: 'btn btn-quiet', onclick: () => makeAdmin(p, reload) }, 'Make admin'))) : h('p', { class: 'muted' }, 'No account with that ID.'));
+          role === 'owner' && !p.admin && !p.banned && h('div', { class: 'adm-actions' }, h('button', { class: 'btn btn-quiet', onclick: () => makeAdmin(p, reload) }, 'Make admin'))) : h('p', { class: 'muted' }, 'No account with that ID.'));
       } catch (e) { found.replaceChildren(h('p', { class: 'lock-msg' }, e.message || 'That did not work.')); }
       find.disabled = false;
     };
@@ -164,7 +191,9 @@ export function Admin() {
     const note = h('input', { type: 'text', maxlength: 200, placeholder: 'For example: Ayesha’s cousin', 'aria-label': 'Note' });
     const made = h('div', { 'aria-live': 'polite' });
     const make = h('button', { class: 'btn btn-primary' }, 'Make a code');
+    if (proposes()) make.textContent = 'Propose a code';
     make.onclick = async () => {
+      if (proposes()) return proposeSheet('invite', null, { uses: Number(uses.value) || 1, note: note.value }, invitesList);
       make.disabled = true;
       try {
         const c = await Srv.adminCreateInvite(Number(uses.value) || 1, note.value);
@@ -175,7 +204,7 @@ export function Admin() {
     };
     const switchRow = h('label', { class: 'row' },
       h('span', { class: 'row-main' }, h('b', {}, 'Invitation needed'), h('small', {}, x.invite_only ? 'A seeker needs a code before appearing in Explore. Walis never need one.' : 'Off: anyone with the app can appear in Explore.')),
-      (() => { const t = h('input', { type: 'checkbox', class: 'switch', 'aria-label': 'Invitation needed' }); t.checked = !!x.invite_only;
+      (() => { const t = h('input', { type: 'checkbox', class: 'switch', 'aria-label': 'Invitation needed' }); t.checked = !!x.invite_only; t.disabled = !acts() || proposes();
         t.addEventListener('change', async () => { try { await Srv.adminSetInviteOnly(t.checked); toast(t.checked ? 'Only invited people can appear in Explore.' : 'Anyone can appear in Explore now.'); } catch (e) { t.checked = !t.checked; toast(e.message || 'That did not work.'); } invites(); });
         return t; })());
     const list = h('div', { class: 'adm-body' });
@@ -186,14 +215,14 @@ export function Admin() {
           h('div', { class: 'adm-head' }, h('b', { class: 'adm-code' }, c.code), h('small', {}, when(c.created_at))),
           c.note && h('p', {}, c.note),
           h('p', { class: 'muted small' }, c.revoked ? `Revoked. Used by ${c.used}.` : `Used by ${c.used}; ${c.uses_left} left.`),
-          !c.revoked && c.uses_left > 0 && h('div', { class: 'adm-actions' }, h('button', { class: 'btn btn-quiet adm-danger', onclick: async () => {
+          !c.revoked && c.uses_left > 0 && acts() && !proposes() && h('div', { class: 'adm-actions' }, h('button', { class: 'btn btn-quiet adm-danger', onclick: async () => {
             if (!(await confirmSheet({ title: `Revoke ${c.code}?`, body: 'Nobody else can use it. People already admitted stay.', yes: 'Revoke', no: 'Keep it', danger: true }))) return;
             try { await Srv.adminRevokeInvite(c.code); invitesList(); } catch (e) { toast(e.message || 'That did not work.'); }
           } }, 'Revoke'))))
           : [h('p', { class: 'muted' }, 'No codes yet.')]));
     }
     body.replaceChildren(h('div', { class: 'rows' }, switchRow),
-      h('div', { class: 'wali-form' }, h('label', {}, h('span', {}, 'How many people may use the code'), uses), h('label', {}, h('span', {}, 'Note (only admins read it)'), note), make), made,
+      acts() && h('div', { class: 'wali-form' }, h('label', {}, h('span', {}, 'How many people may use the code'), uses), h('label', {}, h('span', {}, 'Note (only admins read it)'), note), make), made,
       h('h2', { class: 'block-h adm-sub' }, 'Codes'), list);
     invitesList();
   }
@@ -223,31 +252,95 @@ export function Admin() {
     body.replaceChildren(...parts);
   }
 
-  // ── Admins: who they are; add one by sign-in ID (D-82). Removing one is still done in the SQL Editor. ──
+  // ── Admins: who they are and their roles (D-89). Only an owner adds, changes or removes; the server checks. ──
+  const roleSelect = (value, label) => {
+    const sel = h('select', { 'aria-label': label });
+    for (const [k, v] of Object.entries(ROLES)) { const o = h('option', { value: k }, v); if (k === value) o.selected = true; sel.append(o); }
+    return sel;
+  };
   async function admins() {
     busy();
     let list;
     try { list = await Srv.adminList(); } catch (e) { if (e.kind !== 'missing') return failed(e); list = null; }
+    const owner = role === 'owner';
     const id = h('input', { type: 'text', placeholder: 'SK-XXXX-XXXX', maxlength: 14, autocapitalize: 'characters', 'aria-label': 'Sign-in ID of the new admin' });
+    const newRole = roleSelect('viewer', 'Role of the new admin');
     const add = h('button', { class: 'btn btn-primary' }, 'Make admin');
     const addIt = async () => {
-      const v = id.value.trim().toUpperCase();
+      const v = id.value.trim().toUpperCase(), r = newRole.value;
       if (!/^SK-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(v)) return toast('Enter an ID as SK-XXXX-XXXX.');
-      if (!(await confirmSheet({ title: `Make ${v} an admin?`, body: 'They will see these admin controls: cases, people, suspend and lift, invitation codes, and can add admins too. Removing an admin is done only in the Supabase SQL Editor (remove_admin).', yes: 'Make admin', no: 'Cancel' }))) return;
+      if (!(await confirmSheet({ title: `Make ${v} an admin?`, body: `Role: ${ROLES[r]}. ${ROLE_NOTE[r]} You can change it or remove them here at any time.`, yes: 'Make admin', no: 'Cancel' }))) return;
       add.disabled = true;
-      try { await Srv.adminAddAdmin(v); haptic('success'); toast(`${v} is an admin now.`); id.value = ''; admins(); }
-      catch (e) { toast(e.message || 'That did not work.', 4500); }
+      try {
+        await Srv.adminAddAdminAs(v, r).catch((e) => { if (e.kind === 'missing') return Srv.adminAddAdmin(v); throw e; });
+        haptic('success'); toast(`${v} is an admin now.`); id.value = ''; admins();
+      } catch (e) { toast(e.message || 'That did not work.', 4500); }
       add.disabled = false;
     };
     add.onclick = addIt;
     id.addEventListener('keydown', (e) => { if (e.key === 'Enter') addIt(); });
+    const card = (a) => {
+      const me = a.id === S.session?.uid;
+      const sel = owner && a.role && roleSelect(a.role, `Role of ${a.sign_in}`);
+      if (sel) sel.addEventListener('change', async () => {
+        const to = sel.value;
+        if (!(await confirmSheet({ title: `Make ${who(a)} ${ROLES[to].toLowerCase()}?`, body: ROLE_NOTE[to], yes: 'Change the role', no: 'Cancel' }))) { sel.value = a.role; return; }
+        try { await Srv.adminSetRole(a.id, to); toast('The role is changed.'); } catch (e) { sel.value = a.role; toast(e.message || 'That did not work.', 4500); }
+        admins();
+      });
+      return h('article', { class: 'adm-card' },
+        h('div', { class: 'adm-head' }, h('b', {}, who(a)), h('small', {}, me ? 'you' : '')),
+        h('p', { class: 'small' }, h('b', {}, ROLES[a.role] || 'Admin'), a.role ? ` · ${ROLE_NOTE[a.role]}` : ''),
+        h('p', { class: 'muted small' }, `Admin since ${when(a.added_at)}`),
+        owner && a.role && h('div', { class: 'adm-actions adm-role' }, sel,
+          h('button', { class: 'btn btn-quiet adm-danger', onclick: async () => {
+            if (!(await confirmSheet({ title: `Remove ${who(a)} as admin?`, body: 'They keep their account, and lose these controls at once.', yes: 'Remove', no: 'Cancel', danger: true }))) return;
+            try { await Srv.adminRemove(a.id); toast('Removed as admin.'); admins(); } catch (e) { toast(e.message || 'That did not work.', 4500); }
+          } }, me ? 'Step down' : 'Remove')));
+    };
     body.replaceChildren(
-      h('div', { class: 'wali-form' }, h('label', {}, h('span', {}, 'Add an admin by sign-in ID'), id), add),
+      h('p', { class: 'muted small' }, `Your role: ${ROLES[role] || 'Admin'}. ${ROLE_NOTE[role] || ''}`),
+      owner && h('div', { class: 'wali-form' }, h('label', {}, h('span', {}, 'Add an admin by sign-in ID'), id), h('label', {}, h('span', {}, 'Role'), newRole), add),
       h('h2', { class: 'block-h adm-sub' }, 'Admins now'),
-      ...(list ? list.map((a) => h('article', { class: 'adm-card' },
-        h('div', { class: 'adm-head' }, h('b', {}, who(a)), h('small', {}, a.id === S.session?.uid ? 'you' : '')),
-        h('p', { class: 'muted small' }, `Admin since ${when(a.added_at)}`)))
-        : [h('p', { class: 'muted small' }, 'Run step 20 (18_admin_console.sql) in Supabase to see the list of admins here.')]));
+      ...(list ? list.map(card) : [h('p', { class: 'muted small' }, 'Run step 20 (18_admin_console.sql) in Supabase to see the list of admins here.')]),
+      h('details', { class: 'adm-table' }, h('summary', {}, 'What each role may do'),
+        h('table', {}, h('tbody', {}, Object.entries(ROLES).map(([k, v]) => h('tr', {}, h('th', {}, v), h('td', {}, ROLE_NOTE[k])))))));
+  }
+
+  // ── Approvals: a dependent moderator's proposals, decided by an owner or an independent moderator (D-89) ──
+  let showDecided = false;
+  async function approvals() {
+    busy();
+    let list;
+    try { list = await Srv.adminProposals(!showDecided); }
+    catch (e) { if (e.kind === 'missing') return body.replaceChildren(h('p', { class: 'muted small' }, 'Run step 21 (19_admin_roles.sql) in Supabase to use roles and approvals.')); return failed(e); }
+    const decides = role === 'owner' || role === 'moderator';
+    const toggle = h('button', { class: 'btn-link', onclick: () => { showDecided = !showDecided; approvals(); } }, showDecided ? 'Show waiting proposals only' : 'Show decided proposals too');
+    const decide = async (x, yes) => {
+      const note = h('textarea', { rows: 2, maxlength: 500, placeholder: 'Optional note', 'aria-label': 'Note' });
+      sheet((close) => {
+        const go = h('button', { class: 'btn ' + (yes ? 'btn-primary' : 'btn-quiet') }, yes ? 'Approve, and do it now' : 'Decline');
+        go.onclick = async () => {
+          go.disabled = true;
+          try { const r = await Srv.adminDecide(x.id, yes, note.value); haptic('success'); toast(yes ? `Approved: ${r?.outcome || 'done'}.` : 'Declined. Nothing changes.', 4200); close(); reload(); }
+          catch (e) { go.disabled = false; toast(e.message || 'That did not work.', 4500); }
+        };
+        return h('div', { class: 'sheet-body wali-form' }, h('p', { class: 'muted small' }, yes ? 'It happens in your name; the log also names who proposed it.' : 'The proposal is closed and nothing changes.'), h('label', {}, h('span', {}, 'Note (only admins read it)'), note), go);
+      }, { title: yes ? 'Approve this proposal?' : 'Decline this proposal?' });
+    };
+    const what = (x) => `${PROPOSE[x.action] || x.action}${x.target ? ' ' + who(x.target) : ''}${x.action === 'invite' ? ` (for ${Number(x.args?.uses) || 1})` : ''}`;
+    body.replaceChildren(
+      h('p', { class: 'muted small' }, decides ? 'A dependent moderator proposed these. Approving does it now, in your name.' : 'Proposals wait here for an owner or an independent moderator.'),
+      ...(list.length ? list.map((x) => h('article', { class: 'adm-card' + (x.decided_at ? ' done' : '') },
+        h('div', { class: 'adm-head' }, h('b', {}, what(x)), h('small', {}, when(x.created_at))),
+        h('p', {}, h('span', { class: 'muted' }, 'Proposed by: '), who(x.proposer)),
+        h('blockquote', { class: 'adm-note' }, x.reason),
+        x.decided_at && h('p', { class: 'muted small' }, `${x.approved ? 'Approved' : 'Declined'} by ${who(x.decider)}, ${when(x.decided_at)}${x.outcome ? ' · ' + x.outcome : ''}${x.decision ? ' · ' + x.decision : ''}`),
+        !x.decided_at && decides && x.proposer?.id !== S.session?.uid && h('div', { class: 'adm-actions' },
+          h('button', { class: 'btn btn-primary', onclick: () => decide(x, true) }, 'Approve'),
+          h('button', { class: 'btn btn-quiet', onclick: () => decide(x, false) }, 'Decline'))))
+        : [h('p', { class: 'muted' }, showDecided ? 'No proposals yet.' : 'Nothing waits for approval.')]),
+      toggle);
   }
 
   // ── Log ──
@@ -258,16 +351,17 @@ export function Admin() {
       if (!list.length) return body.replaceChildren(h('p', { class: 'muted' }, 'No admin actions yet.'));
       body.replaceChildren(h('div', { class: 'rows' }, list.map((a) => h('div', { class: 'row' },
         h('span', { class: 'row-main' }, h('b', {}, `${ACTION[a.action] || a.action} ${a.action === 'purge_suspended' ? (a.note || '') : who(a.target)}`),
-          h('small', {}, a.action === 'purge_suspended' ? `${when(a.at)} · automatic` : `${when(a.at)} · by ${a.admin || 'a removed admin'}${a.note ? ' · ' + a.note : ''}`))))));
+          h('small', {}, a.action === 'purge_suspended' ? `${when(a.at)} · automatic` : `${when(a.at)} · by ${a.admin || 'a removed admin'}${a.proposed_by && a.action !== 'propose' ? ', proposed by ' + a.proposed_by : ''}${a.note ? ' · ' + a.note : ''}`))))));
     } catch (e) { failed(e); }
   }
 
-  const PAINT = { overview, reports, people, admins, invites, log };
+  const PAINT = { overview, reports, people, approvals, admins, invites, log };
   function paintTabs() {
     tabs.replaceChildren(...TABS.map(([id, label, ic]) => h('button', { class: 'adm-tab' + (id === tab ? ' on' : ''), role: 'tab', 'aria-selected': String(id === tab),
       onclick: () => { tab = id; haptic(); paintTabs(); PAINT[tab](); } },
       h('span', { class: 'adm-tab-ic', html: icon(ic, 18) }), h('span', {}, label),
-      id === 'reports' && openReports > 0 && h('span', { class: 'adm-badge', 'aria-label': `${openReports} open` }, String(openReports)))));
+      id === 'reports' && openReports > 0 && h('span', { class: 'adm-badge', 'aria-label': `${openReports} open` }, String(openReports)),
+      id === 'approvals' && openProposals > 0 && h('span', { class: 'adm-badge', 'aria-label': `${openProposals} waiting` }, String(openProposals)))));
   }
   async function paintSteps() {
     const have = await Srv.setupSteps().catch(() => null);
@@ -279,7 +373,13 @@ export function Admin() {
   }
   // Accounts whose time has come are deleted first (30 days suspended, or 14 days after asking): D-77, D-78.
   // Supabase Cron does this every night where it is on; opening this screen does it too.
-  async function reload() { await Srv.purgeDue().catch(() => 0); paintCounts(); paintSteps(); PAINT[tab](); }
+  async function reload() {
+    await Srv.purgeDue().catch(() => 0);
+    const me = await Srv.adminMe().catch(() => null);
+    if (me?.role) role = me.role;
+    Srv.adminProposals(true).then((x) => { openProposals = x.length; paintTabs(); }).catch(() => {});
+    paintCounts(); paintSteps(); PAINT[tab]();
+  }
 
   paintTabs();
   const el = h('section', { class: 'screen admin console' },

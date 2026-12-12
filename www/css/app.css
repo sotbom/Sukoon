@@ -1148,3 +1148,5 @@ body.adm-wide #app { max-width: none; }
   .console .adm-tab .adm-badge { margin-inline-start: auto; }
   .console .adm-main { padding: 8px 28px 40px; }
 }
+.adm-role { align-items: center; flex-wrap: wrap; }
+.adm-role select { max-width: none; }

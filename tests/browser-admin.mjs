@@ -178,10 +178,30 @@ try {
   await A.page.getByLabel('Sign-in ID of the new admin').fill(idB); await click(A, 'Make admin'); await A.wait(500);
   await A.page.locator('.sheet').last().getByRole('button', { name: 'Make admin', exact: true }).click(); await A.wait(1500);
   await waitFor(A, idB);
-  assert.equal(await sql(`select count(*) from public.admins where user_id = '${uidB}'`), '1', 'B is an admin again, from the Admins tab');
+  assert.equal(await sql(`select role from public.admins where user_id = '${uidB}'`), 'viewer', 'B is an admin again, from the Admins tab, as a viewer (D-89)');
+  // the owner makes B a dependent moderator (0.9.9, D-89)
+  await A.page.getByLabel(`Role of ${idB}`).selectOption('dependent'); await A.wait(500);
+  await click(A, 'Change the role'); await A.wait(1500);
+  assert.equal(await sql(`select role from public.admins where user_id = '${uidB}'`), 'dependent', 'the owner changes the role from the app');
+  assert.equal(await A.page.locator('.adm-card', { hasText: idB }).locator('p.small > b').textContent(), 'Dependent moderator', 'the card shows the new role');
   await shot(A, 'admin-admins');
+  done.push('the Admins tab lists the admins with roles, adds one by sign-in ID, and the owner changes a role');
+
+  // 7d. B proposes; A approves in the Approvals tab, and it happens in A's name with B named as proposer
+  await sql(`select set_config('request.jwt.claim.sub', '${uidB}', false); select public.admin_propose('invite', null, '{"uses": 2, "note": "cousins"}', 'Two cousins of a tester')`);
+  await A.page.getByRole('tab', { name: /^Overview/ }).click(); await A.wait(400);
+  await A.page.getByRole('button', { name: 'Refresh', exact: true }).click(); await A.wait(1800);
+  assert.equal((await text(A, '.adm-tab .adm-badge')).includes('1'), true, 'Approvals shows one waiting');
+  await A.page.getByRole('tab', { name: /^Approvals/ }).click(); await A.wait(1200);
+  await waitFor(A, 'Two cousins of a tester');
+  await shot(A, 'admin-approvals');
+  await click(A, 'Approve'); await A.wait(500);
+  await click(A, 'Approve, and do it now', A.page.locator('.sheet')); await A.wait(1600);
+  assert.equal(await sql(`select count(*) from public.invites where uses_left = 2 and note = 'cousins'`), '1', 'the approved code exists');
+  assert.equal(await sql(`select count(*) from public.admin_log where action = 'approve' and proposed_by = '${uidB}'`), '1', 'the log names who proposed it');
+  await waitFor(A, 'Nothing waits for approval.');
   await sql(`select public.remove_admin('${idB}')`);
-  done.push('the Admins tab lists the admins and adds one by sign-in ID');
+  done.push('a dependent moderator proposes; the owner approves, and it happens with both names in the log');
 
   // 8. the log
   await A.page.getByRole('tab', { name: 'Log', exact: true }).click(); await A.wait(1200);
