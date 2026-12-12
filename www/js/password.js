@@ -4,7 +4,8 @@
 // The old password must open this phone's box first. The server is changed before the phone, so a failure
 // there (no connection, same password) changes nothing at all.
 import { S } from './store.js';
-import { hasVault, checkPassword, rekey } from './vault.js';
+import { hasVault, checkPassword, rekey, vaultId } from './vault.js';
+import * as Quick from './quick.js';
 import * as Srv from './server.js';
 import { backupNow, forget } from './backup.js';
 
@@ -22,6 +23,7 @@ export async function changePassword(old, next, again = next) {
     await Srv.changePassword(next);
   }
   await rekey(next, JSON.stringify(S));
+  await Quick.clear(vaultId(), { keepOffered: false });   // the PIN kept the old key: it is set again (D-93)
   forget();
   await backupNow({ force: true });   // the copy on the server now opens with the new password
   return true;

@@ -1,6 +1,6 @@
 {
   "name": "sukoon-prototype",
-  "version": "0.10.1",
+  "version": "0.10.3",
   "private": true,
   "type": "module",
   "description": "Marriage preparation and intentional matchmaking: learning-first prototype (working title: Sukoon).",
@@ -25,7 +25,8 @@
     "@capacitor/core": "^8.0.0",
     "@capacitor/haptics": "^8.0.0",
     "@capacitor/local-notifications": "^8.3.1",
-    "@capacitor/push-notifications": "^8.1.3"
+    "@capacitor/push-notifications": "^8.1.3",
+    "@capgo/capacitor-native-biometric": "~8.9.3"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.0.0"

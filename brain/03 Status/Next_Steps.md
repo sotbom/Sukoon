@@ -81,7 +81,7 @@ updated: 2026-12-11
 
 **Moved to its own thread (owner, 12 Dec):** full-screen yellow warning and red suspension screens, and suspension blocking only Explore and conversations (learning stays open): script 22, step 24, D-92.
 
-**Approved, next after 0.10.0 (owner said "go", 12 Dec):** quick unlock with a 4-digit PIN or fingerprint, backed by the Android Keystore; the password stays the key; about 5 wrong PINs ask for the password; the password resets the PIN; no recovery keys for now.
+**v0.10.3: quick unlock with a PIN or fingerprint (D-93).** **Tested** (`tests/quick.test.mjs`, `tests/browser-quick.mjs` with a stand-in Keystore; the real Keystore only runs on a phone). **Owner:** merge, build the APK (it adds the Keystore plugin), install, then Me › Signed in as … › Quick unlock with a PIN: type your password, choose 4 digits twice, and try "Also use my fingerprint". Close the app fully and open it: the PIN pad or the fingerprint check opens it. No SQL step.
 
 **Backlog (owner idea, 12 Dec, not for now):** show in Explore only people whose non-negotiables are the same or similar to mine, so each person's Explore fits them (D-86). Needs a clear list of which answers count as non-negotiable, and the owner's yes on how strict "similar" is.
 

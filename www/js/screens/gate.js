@@ -8,7 +8,9 @@ import { BRAND } from '../content/brand.js';
 import { lantern, rosette, spot } from '../art.js';
 import { clouds } from '../guide.js';
 import { sfx } from '../sound.js';
-import { canVault, createVault, unlock, newId, vaultId, destroyVault, accounts, useAccount, useGuest } from '../vault.js';
+import { canVault, createVault, unlock, openWithBytes, newId, vaultId, destroyVault, accounts, useAccount, useGuest } from '../vault.js';
+import * as Quick from '../quick.js';
+import { pinPad, offerAfterPassword } from './quickui.js';
 import { backupNow, restore } from '../backup.js';
 import { signUp, signIn, reconnect, pullProfile, pushProfile, syncProfile, ServerError, signedIn, learnAdmin, myDeletion, keepMyAccount, signOut as dropSession } from '../server.js';
 
@@ -127,40 +129,77 @@ export function CreateKey(onDone, role = 'seeker', onBack) {
 
 // ── 4. Locked ──
 export function Lock(onOpen) {
+  const id = vaultId();
   const pw = h('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Password', 'aria-label': 'Password' });
   const msg = h('p', { class: 'lock-msg', 'aria-live': 'polite' });
   const go = h('button', { class: 'btn btn-primary' }, 'Unlock');
+  // What happens once the box is open. With the password, a lost server sign-in is made again; with a PIN or a
+  // fingerprint there is no password to sign in with, so the app carries on with the sign-in it kept.
+  const opened = (password) => {
+    sfx.good(); onOpen();
+    const was = signedIn();
+    (async () => {
+      if (password) { try { await reconnect(password); } catch { return; } }
+      if (!signedIn()) return;
+      if (!(await keepIfLeaving().catch(() => false))) return;
+      await syncProfile();
+      learnAdmin().catch(() => {});
+      backupNow();
+      Push.resume().catch(() => {});   // notifications for this account, if it had them on
+      if (!was && signedIn()) onOpen();
+    })();
+    if (password) setTimeout(() => offerAfterPassword(password).catch(() => {}), 900);   // a PIN, once (D-93)
+  };
   const open = async () => {
     if (!pw.value) return;
     go.disabled = true; go.textContent = 'Unlocking…'; msg.textContent = '';
-    try {
-      adopt(await unlock(pw.value)); sfx.good(); onOpen();
-      // If the server sign-in was lost (or never made), the same password signs in again. Then the screen
-      // is drawn once more, so a wali's screen finds its sign-in.
-      const was = signedIn();
-      const finish = async () => {
-        try { await reconnect(pw.value); } catch { return; }
-        if (!(await keepIfLeaving().catch(() => false))) return;
-        await syncProfile();
-        learnAdmin().catch(() => {});
-        backupNow();
-        Push.resume().catch(() => {});   // notifications for this account, if it had them on
-        if (!was && signedIn()) onOpen();
-      };
-      finish();
-    }
+    try { adopt(await unlock(pw.value)); opened(pw.value); }
     catch { go.disabled = false; go.textContent = 'Unlock'; msg.textContent = 'That password does not open this app.'; pw.select(); }
   };
   go.onclick = open;
   pw.addEventListener('keydown', (e) => { if (e.key === 'Enter') open(); });
+  const passwordForm = h('div', { class: 'wali-form' }, h('label', {}, h('span', {}, 'Your password'), withEye(pw)), msg, go);
+
+  // Quick unlock (D-93): a PIN pad, and the fingerprint, when this account set them on this phone.
+  const st = Quick.status(id);
+  const quick = h('div', { class: 'quick-lock', hidden: true });
+  const qmsg = h('p', { class: 'lock-msg', 'aria-live': 'polite' });
+  const toPassword = (why) => { quick.hidden = true; passwordForm.hidden = false; usePw.hidden = true; if (why) msg.textContent = why; setTimeout(() => pw.focus(), 50); };
+  const withBytes = async (bits) => { adopt(await openWithBytes(bits)); opened(null); };
+  const bio = st.bio ? async () => {
+    qmsg.textContent = '';
+    try { await withBytes(await Quick.openBio(id)); }
+    catch (e) { qmsg.textContent = e.message || 'Fingerprint not checked.'; if (!Quick.status(id).pin) toPassword(e.message); }
+  } : null;
+  const pad = pinPad(async (pin) => {
+    qmsg.textContent = '';
+    try { await withBytes(await Quick.openPin(id, pin)); }
+    catch (e) {
+      pad.shake();
+      if (e.kind === 'locked' || e.kind === 'lost' || e.kind === 'off') return toPassword(e.message);
+      qmsg.textContent = e.message || 'That PIN is not right.';
+    }
+  }, { bio, label: 'PIN' });
+  const usePw = h('button', { class: 'btn-link', onclick: () => toPassword('') }, 'Use my password instead');
+  usePw.hidden = true;
+  if (st.pin || st.bio) {
+    Quick.available().then((av) => {
+      if (!av.pin) return;                        // a browser: the password only
+      quick.hidden = false; passwordForm.hidden = true; usePw.hidden = false;
+      if (st.pin) quick.append(h('p', { class: 'muted quick-say' }, 'Enter your PIN'), pad, qmsg);
+      else quick.append(h('button', { class: 'btn btn-primary', onclick: bio, html: icon('finger', 20) + '<span>Use my fingerprint</span>' }), qmsg);
+      if (bio) setTimeout(bio, 350);              // the fingerprint check opens by itself
+      else setTimeout(() => pad.focus(), 50);
+    });
+  }
   return shell('gate-lock',
     h('div', { class: 'gate-hero' }, h('span', { class: 'gate-lan', html: lantern('lilac', true) }),
       h('em', {}, BRAND.name), h('h1', {}, 'Welcome back')),
-    h('div', { class: 'key-id' }, h('small', {}, 'Signed in as'), h('b', {}, vaultId() || '')),
-    h('div', { class: 'wali-form' }, h('label', {}, h('span', {}, 'Your password'), withEye(pw)), msg, go),
+    h('div', { class: 'key-id' }, h('small', {}, 'Signed in as'), h('b', {}, id || '')),
+    quick, passwordForm, usePw,
     h('button', { class: 'btn-link', onclick: async () => {
       if (!(await confirmSheet({ title: 'Erase this app’s data?', body: 'Without the password, nothing saved for this ID can be read, on this phone or in the copy on the server, by you or by us. Erasing removes this ID from this phone so you can start again. This cannot be undone. Other accounts on this phone are not touched.', yes: 'Erase and start again', no: 'Keep trying', danger: true }))) return;
-      destroyVault(); location.hash = ''; location.reload();
+      await Quick.clear(id, { keepOffered: false }); destroyVault(); location.hash = ''; location.reload();
     } }, 'I forgot my password'),
     h('button', { class: 'btn-link', onclick: () => { useAccount(null); location.hash = ''; location.reload(); } }, 'Use another account'));
 }
@@ -171,7 +210,7 @@ export function Accounts(onChosen, onSignIn) {
     h('button', { class: 'role-main', style: 'background:none;border:0;padding:0;text-align:start;font:inherit;color:inherit;cursor:pointer;flex:1', onclick: () => pick(id) }, h('b', {}, id), h('small', {}, 'Kept on this phone, locked with its password')),
     h('button', { class: 'btn-link', 'aria-label': 'Remove ' + id + ' from this phone', onclick: async () => {
       if (!(await confirmSheet({ title: `Remove ${id} from this phone?`, body: 'Its data on this phone is deleted. If it has a copy on the server, signing in again with its ID and password brings it back.', yes: 'Remove from this phone', no: 'Keep it', danger: true }))) return;
-      destroyVault(id); onChosen();
+      await Quick.clear(id, { keepOffered: false }); destroyVault(id); onChosen();
     } }, 'Remove'));
   return shell('gate-role',
     h('div', { class: 'gate-hero' }, h('span', { class: 'gate-lan', html: lantern('honey', true) }),
