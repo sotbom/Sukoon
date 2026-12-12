@@ -1,4 +1,6 @@
-# Sukoon — marriage preparation and intentional matchmaking (prototype 0.9.5)
+# Sukoon — marriage preparation and intentional matchmaking (prototype 0.9.6)
+
+**New in 0.9.6:** admins can add admins from the Admin screen; a suspension not lifted in 30 days ends in deletion; Delete my account waits 14 days and can be undone by signing in; a taken name is kept with a number; a private Star on introductions, and starred people near the top of Explore. Database step 18 (`supabase/16_admins_deletion_stars.sql`).
 
 **New in 0.9 (0.9.0 to 0.9.5):** an eye on every password box; an Admin screen inside the app (reports, no-wali reasons, suspend and lift, invitation codes, a log); delete my account and sign out; unique chosen names; a closed pilot with invitation codes, the promises before Explore and a privacy statement in plain words; Explore shows a fair, different slice each day. Database steps 13 to 17 (`supabase/11_admin.sql` to `15_explore_rotation.sql`). The steps for the owner are in `brain/03 Status/Next_Steps.md`.
 

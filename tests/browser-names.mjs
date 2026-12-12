@@ -100,19 +100,20 @@ try {
   await B.page.getByRole('listbox', { name: 'Adjectives', exact: true }).selectOption(adj);
   await B.page.getByRole('listbox', { name: 'Elements', exact: true }).selectOption(el);
   await click(B, 'Use this name'); await B.wait(800);
-  await waitFor(B, 'Someone here already uses this name. Try another.');
+  await waitFor(B, `Someone here already uses ${hA}, so you will be shown as ${hA} 2.`);
   await shot(B, 'names-taken');
-  await click(B, 'Cancel'); await B.wait(300);
-  done.push('the name picker refuses a name another person has');
+  await click(B, 'Use this name'); await B.wait(1500);
+  assert.equal(await mine(B, (S) => S.profile.handle), `${hA} 2`);
+  done.push('a name another person has is kept with a number (D-79): ' + hA + ' 2');
 
   // 2. a phone that still holds a taken name
   await mine(B, (S, save, n) => { S.profile.handle = n; save(); }, hA);
   await B.page.evaluate(async () => { const { pushProfile } = await import('/js/server.js'); await pushProfile('seeker'); });
   await waitFor(B, `Someone here already uses the name ${hA}`);
   const now = await mine(B, (S) => S.profile.handle);
-  assert.notEqual(now, hA);
+  assert.equal(now, `${hA} 2`);
   assert.equal(await sql(`select handle from public.profiles where id = '${uidB}'`), now, 'the server has the new name');
-  done.push('a taken name is replaced by a free one when the profile is saved, and the person is told');
+  done.push('a taken name gets a number when the profile is saved, and the person is told');
 
   assert.deepEqual(errors, []);
   console.log('PASS (names):\n - ' + done.join('\n - '));

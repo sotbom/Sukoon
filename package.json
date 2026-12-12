@@ -1,6 +1,6 @@
 {
   "name": "sukoon-prototype",
-  "version": "0.9.5",
+  "version": "0.9.6",
   "private": true,
   "type": "module",
   "description": "Marriage preparation and intentional matchmaking: learning-first prototype (working title: Sukoon).",
@@ -11,10 +11,11 @@
     "android:open": "cap open android",
     "test": "node --test tests/*.test.mjs",
     "test:browser": "node tests/browser-smoke.mjs && node tests/browser-path.mjs",
-    "test:sql": "./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/01_02_foundation.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/04_conversation.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/08_interest_and_parting.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/09_backup.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/10_push_count.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/15_explore_rotation.test.sql",
+    "test:sql": "./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/01_02_foundation.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/04_conversation.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/08_interest_and_parting.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/09_backup.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/10_push_count.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/16_admins_deletion_stars.test.sql",
     "test:admin": "./supabase/tests/harness.sh sukoon_e2e && node tests/browser-admin.mjs",
     "test:pilot": "./supabase/tests/harness.sh sukoon_e2e && node tests/browser-pilot.mjs",
     "test:names": "./supabase/tests/harness.sh sukoon_e2e && node tests/browser-names.mjs",
+    "test:stars": "./supabase/tests/harness.sh sukoon_e2e && node tests/browser-stars.mjs",
     "test:account": "./supabase/tests/harness.sh sukoon_e2e && node tests/browser-account.mjs",
     "test:two-phones": "./supabase/tests/harness.sh sukoon_e2e && node tests/browser-two-phones.mjs"
   },

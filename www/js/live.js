@@ -49,7 +49,7 @@ export function peerFrom({ uid, handle, gender, card, pathId = null }) {
 // ───────────── Explore ─────────────
 let busy = null, lastRefresh = 0;
 const ids = () => Object.keys(S.live.peers);
-const snapshot = () => JSON.stringify([S.live.peers, S.live.listed, S.live.sent, S.live.admirers, ids().map((id) => [S.people[id], S.shared[id]])]);
+const snapshot = () => JSON.stringify([S.live.peers, S.live.listed, S.live.sent, S.live.admirers, ids().map((id) => [S.people[id], S.shared[id], !!S.stars[id]])]);
 
 // Bring Explore up to date: my card (when I am visible), the people I may see, and my shared paths.
 // Resolves { changed, newlyMutual: [ids] }. Calls close together share one request.
@@ -63,15 +63,21 @@ export function refresh({ force = false } = {}) {
       if (S.live.visible) await Srv.syncProfile();
       const paths = await Srv.myPaths();
       const found = S.live.visible ? await Srv.explorePeople() : [];
+      const stars = S.live.visible ? await Srv.myStars().catch(() => null) : null;
       lastRefresh = Date.now();
-      return apply(found, paths);
+      return apply(found, paths, stars);
     } finally { busy = null; }
   })();
   return busy;
 }
 
-function apply(found, paths) {
+function apply(found, paths, stars = null) {
   const before = snapshot();
+  // My stars on real people (D-81): the server's list is the truth. Null: an older server, keep what this phone has.
+  if (Array.isArray(stars)) {
+    for (const id of Object.keys(S.stars)) if (id.startsWith('u-')) delete S.stars[id];
+    for (const uid of stars) S.stars[idFor(uid)] = true;
+  }
   const was = Object.fromEntries(ids().map((id) => [id, S.people[id]]));
   const peers = {}, listed = [], sent = [], admirers = [];
   for (const row of found) {
@@ -99,6 +105,13 @@ function apply(found, paths) {
   S.live.peers = peers; S.live.listed = listed; S.live.sent = sent; S.live.admirers = admirers; S.live.at = Date.now();
   save();
   return { changed: snapshot() !== before, newlyMutual };
+}
+
+// Star a person (D-81): kept for me only, the other person is never told. Real people: on the server too.
+export async function star(p, on) {
+  if (p?.live) await Srv.starPerson(p.uid, on);
+  if (on) S.stars[p.id] = true; else delete S.stars[p.id];
+  save();
 }
 
 export async function setVisible(on) {

@@ -11,7 +11,7 @@ The full project knowledge is in the Obsidian vault `brain/` (the "Project Brain
 - Stack: **plain HTML, CSS and JavaScript** in `www/` (ES modules, **no build step**, no framework).
 - Android: the same `www/` wrapped by **Capacitor 8** (`capacitor.config.json`, app id `app.sukoon.prototype`).
 - Server: **Supabase** (Postgres, sign-in, row-level security). All rules between two people are SQL functions
-  in `supabase/01_foundation.sql` to `15_explore_rotation.sql` (run by hand, in order), plus the Edge Function `supabase/functions/push`.
+  in `supabase/01_foundation.sql` to `16_admins_deletion_stars.sql` (run by hand, in order), plus the Edge Function `supabase/functions/push`.
 - Version: `"version"` in `package.json`, and the version text shown on the Me screen.
 
 ## 2. Commands

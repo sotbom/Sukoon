@@ -10,7 +10,7 @@ import { clouds } from '../guide.js';
 import { sfx } from '../sound.js';
 import { canVault, createVault, unlock, newId, vaultId, destroyVault, accounts, useAccount, useGuest } from '../vault.js';
 import { backupNow, restore } from '../backup.js';
-import { signUp, signIn, reconnect, pullProfile, pushProfile, syncProfile, ServerError, signedIn, learnAdmin } from '../server.js';
+import { signUp, signIn, reconnect, pullProfile, pushProfile, syncProfile, ServerError, signedIn, learnAdmin, myDeletion, keepMyAccount, signOut as dropSession } from '../server.js';
 
 const shell = (cls, ...kids) => h('section', { class: 'screen gate ' + cls }, clouds(), h('div', { class: 'scroll gate-body' }, kids));
 const withBack = (el, onBack) => { if (onBack) el.prepend(cornerBack(() => { haptic(); onBack(); })); return el; };
@@ -30,6 +30,17 @@ export function RoleChoice(onChosen, onSignIn) {
     h('p', { class: 'hint', html: icon('lock', 14) + '<span>You can change this until you begin. A wali never needs to make a profile.</span>' }));
 }
 
+// An account that asked to be deleted is kept 14 days (D-78, 0.9.6). Signing in within them asks: keep it?
+// Resolves true when the account is (still) the person's to use, false when they leave it to be deleted.
+async function keepIfLeaving() {
+  const at = await myDeletion().catch(() => null);
+  if (!at) return true;
+  const keep = await confirmSheet({ title: 'Keep your account?', body: `You asked to delete this account. It will be deleted for good on ${at.toLocaleDateString([], { dateStyle: 'medium' })}. Keep it, and everything saved comes back. Introductions that came to rest do not come back, and you appear in Explore again only when you choose.`, yes: 'Keep my account', no: 'Let it be deleted' });
+  if (!keep) { dropSession(); return false; }
+  try { await keepMyAccount(); toast('Your account is kept.'); return true; }
+  catch (e) { dropSession(); throw e; }
+}
+
 // ── 1b. Coming back on a new phone, or after erasing ──
 export function SignIn(onDone, onBack) {
   const id = h('input', { type: 'text', placeholder: 'SK-XXXX-XXXX', maxlength: 14, autocapitalize: 'characters', autocomplete: 'username', 'aria-label': 'Sign-in ID' });
@@ -45,6 +56,7 @@ export function SignIn(onDone, onBack) {
     try {
       const guest = { ...S, session: null };   // what was on this phone without an ID
       await signIn(who, pw.value);
+      if (!(await keepIfLeaving())) { go.disabled = false; go.textContent = 'Sign in'; msg.textContent = 'Not signed in. The account stays set to be deleted.'; return; }
       const session = S.session;
       const mine = await pullProfile();
       await learnAdmin().catch(() => {});
@@ -128,6 +140,7 @@ export function Lock(onOpen) {
       const was = signedIn();
       const finish = async () => {
         try { await reconnect(pw.value); } catch { return; }
+        if (!(await keepIfLeaving().catch(() => false))) return;
         await syncProfile();
         learnAdmin().catch(() => {});
         backupNow();

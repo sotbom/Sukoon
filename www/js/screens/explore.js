@@ -1,7 +1,7 @@
 // Explore: meeting people through what they have said matters to them.
 // No photos, no names, no scores, and only a few introductions a day (blueprint 5C, 7).
 
-import { h, icon, toast, sheet, go, back, refresh, haptic } from '../dom.js';
+import { h, icon, toast, sheet, go, back, refresh, haptic, confirmSheet } from '../dom.js';
 import { S, save, exploreOpen, lessonDone, today } from '../store.js';
 import { LIGHTS } from '../content/journey.js';
 import { PEOPLE, personById, todaysPeople, compare, optionLabel } from '../content/people.js';
@@ -30,6 +30,8 @@ function settleReplies() {
 
 // Is this person interested in me, and have I not answered yet? (D-65: shown in the app, never on the lock screen)
 const admires = (p) => !!p?.live && (S.live.admirers || []).includes(p.id) && !S.people[p.id];
+// Starred by me (D-81): private, nobody is told. Only people I have not answered or sent interest to.
+const starred = (p) => !!p && !!S.stars[p.id] && !S.people[p.id];
 function personCard(p) {
   const c = compare(S.answers, p);
   const about = p.about || p.stage || p.said?.[0]?.text || '';
@@ -38,6 +40,7 @@ function personCard(p) {
     h('span', { class: 'pc-arch', html: rosette(p.handle) }),
     h('span', { class: 'pc-main' },
       glow && h('span', { class: 'pc-admires' }, 'Interested in you'),
+      starred(p) && h('span', { class: 'pc-star', html: icon('star', 13) + '<span>Starred</span>' }),
       h('b', { class: 'pc-name' }, p.handle),
       h('small', {}, meta(p)),
       about && h('span', { class: 'pc-about' }, about),
@@ -129,12 +132,16 @@ export function Explore() {
   const peers = S.live.peers;
   const realMutual = live ? Object.values(peers).filter((p) => S.people[p.id] === 'mutual') : [];
   const talking = live ? realMutual.find((p) => S.shared[p.id]?.conv?.state === 'open') : null; // exclusive mode (0.8)
-  const realAdmirers = live && S.live.visible ? (S.live.admirers || []).map((id) => peers[id]).filter(admires) : [];
-  const realToday = live && S.live.visible ? S.live.listed.map((id) => peers[id]).filter((p) => p && !S.people[p.id] && !admires(p)) : [];
+  // The order (D-81): interest I sent, then people I starred, then people interested in me, then everyone else.
+  const realStarred = live && S.live.visible ? S.live.listed.map((id) => peers[id]).filter(starred) : [];
+  const realAdmirers = live && S.live.visible ? (S.live.admirers || []).map((id) => peers[id]).filter((p) => admires(p) && !starred(p)) : [];
+  const realToday = live && S.live.visible ? S.live.listed.map((id) => peers[id]).filter((p) => p && !S.people[p.id] && !admires(p) && !starred(p)) : [];
   const realSent = live ? S.live.sent.map((id) => peers[id]).filter((p) => p && S.people[p.id] === 'sent') : [];
   const mutual = [...realMutual, ...(samples ? PEOPLE.filter((p) => S.people[p.id] === 'mutual') : [])];
   const sent = samples ? PEOPLE.filter((p) => S.people[p.id] === 'sent') : [];
-  const todays = samples ? todaysPeople(S.profile.gender, today(), S.people) : [];
+  const sampleStarred = samples ? PEOPLE.filter((p) => starred(p) && p.g !== S.profile.gender) : [];
+  const todays = samples ? todaysPeople(S.profile.gender, today(), S.people).filter((p) => !starred(p)) : [];
+  const stars = [...realStarred, ...sampleStarred];
   if (fresh) setTimeout(() => toast(fresh > 1 ? 'Two people are interested too' : `${mutual[mutual.length - 1].handle} is interested too`), 500);
 
   const stateLine = h('p', { class: 'muted small live-state', role: 'status' });
@@ -168,13 +175,22 @@ export function Explore() {
         h('p', {}, 'You are not in Explore yet, so you cannot see anyone, and nobody can see you. Appearing is your choice, and you can step out again whenever you like.'),
         h('button', { class: 'btn btn-primary', onclick: () => visibleSheet(() => refresh()) }, 'Appear in Explore')),
       mutual.length === 0 && (todays.length > 0 || realToday.length > 0) && guide('Read slowly. Each of these is a person, not a profile. You are looking for someone you could talk to for forty years.'),
+      mutual.length > 0 && h('div', { class: 'block' },
+        h('h2', { class: 'block-h' }, 'Mutual interest'),
+        h('div', { class: 'rows' }, mutual.map((p) => personRow(p, stageLabel(p.id), '#mutual-')))),
+      realSent.length > 0 && h('div', { class: 'block' },
+        h('h2', { class: 'block-h' }, 'Interest you have sent'),
+        h('p', { class: 'muted small' }, live ? 'Each one sees that you are interested, and answers when they are ready. A no is never shown to you as a no.' : 'Each person sees it only if they are interested too.'),
+        h('div', { class: 'rows' }, realSent.map((p) => personRow(p, meta(p) || 'Waiting', '#person-'))),
+        guide(GUIDE.interestSent)),
+      stars.length > 0 && h('div', { class: 'block' },
+        h('h2', { class: 'block-h' }, 'Starred by you'),
+        h('p', { class: 'muted small' }, 'Kept near the top for you. Nobody is told that you starred them.'),
+        h('div', { class: 'pcs' }, stars.map(personCard))),
       realAdmirers.length > 0 && h('div', { class: 'block glow-block' },
         h('h2', { class: 'block-h' }, realAdmirers.length > 1 ? 'They are interested in you' : 'Someone is interested in you'),
         guide(GUIDE.admired),
         h('div', { class: 'pcs' }, realAdmirers.map(personCard))),
-      mutual.length > 0 && h('div', { class: 'block' },
-        h('h2', { class: 'block-h' }, 'Mutual interest'),
-        h('div', { class: 'rows' }, mutual.map((p) => personRow(p, stageLabel(p.id), '#mutual-')))),
       live && S.live.visible && h('div', { class: 'block' },
         h('h2', { class: 'block-h' }, 'People here'),
         realToday.length
@@ -183,11 +199,6 @@ export function Explore() {
             h('p', {}, S.live.at ? 'There is no one new to meet right now.' : 'Looking for people…'),
             h('p', { class: 'muted small' }, 'Only people who chose to appear are here. New people arrive as they join; there is no endless feed, on purpose.'),
             h('button', { class: 'btn-link', onclick: () => check({ force: true, quiet: false }) }, 'Look again'))),
-      realSent.length > 0 && h('div', { class: 'block' },
-        h('h2', { class: 'block-h' }, 'Interest you have sent'),
-        h('p', { class: 'muted small' }, live ? 'Each one sees that you are interested, and answers when they are ready. A no is never shown to you as a no.' : 'Each person sees it only if they are interested too.'),
-        h('div', { class: 'rows' }, realSent.map((p) => personRow(p, meta(p) || 'Waiting', '#person-'))),
-        guide(GUIDE.interestSent)),
       samples && h('div', { class: 'block' },
         h('h2', { class: 'block-h' }, live ? 'Fictional samples' : 'Today'),
         live && h('p', { class: 'muted small' }, 'These are made up, for trying the app alone. They are not real people.'),
@@ -218,6 +229,17 @@ export function Explore() {
     el.onHide = () => { dead = true; clearTimeout(timer); };
   }
   return el;
+}
+
+// A private star (D-81): keeps a person near the top of Explore, without telling them.
+function starButton(p) {
+  const on = !!S.stars[p.id];
+  return h('button', { class: 'star-btn' + (on ? ' on' : ''), 'aria-pressed': String(on), html: icon('star', 16) + `<span>${on ? 'Starred' : 'Star'}</span>`,
+    onclick: async (e) => {
+      const btn = e.currentTarget; btn.disabled = true;
+      try { await Live.star(p, !on); haptic(); toast(on ? 'Star taken away' : 'Starred. Only you can see this.'); refresh(); }
+      catch (err) { btn.disabled = false; toast(err.message || 'That did not work. Try again.', 4500); }
+    } });
 }
 
 // ───────────── one person ─────────────
@@ -277,6 +299,7 @@ export function Person({ id }) {
         h('span', { class: 'p-arch', html: rosette(p.handle) }),
         admires(p) && h('p', { class: 'p-admires' }, `${p.handle} is interested in you`),
         h('h1', {}, p.handle),
+        !status && starButton(p),
         h('p', { class: 'p-meta' }, meta(p)),
         p.stage && h('p', { class: 'p-stage' }, p.stage),
         h('div', { class: 'tags' }, (p.langs || []).map((l) => h('span', { class: 'tag' }, l)), p.family && h('span', { class: 'tag' }, optionLabel('family_now', p.family)))),

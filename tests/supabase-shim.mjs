@@ -104,7 +104,7 @@ export function createShim({ db }) {
       const sql = kind === 'table' ? `select coalesce(json_agg(t), '[]'::json) from ${call} t` : kind === 'void' ? `select ${call}` : `select to_json(${call})`;
       const r = await psql(asUser(uid, sql));
       if (r.code) return dbError(r.err);
-      return kind === 'void' ? { status: 204, body: undefined } : { status: 200, body: JSON.parse(r.out) };
+      return kind === 'void' ? { status: 204, body: undefined } : { status: 200, body: r.out === '' ? null : JSON.parse(r.out) };   // a SQL null comes back as JSON null, as from PostgREST
     }
     const table = rel.split('?')[0];
     if (!TABLES.has(table)) return { status: 404, body: { message: 'unknown table' } };

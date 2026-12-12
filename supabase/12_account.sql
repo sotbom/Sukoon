@@ -1,6 +1,8 @@
 -- Sukoon, step 14 (v0.9.2): a person deletes their own account (B-02).
 -- Paste the whole file into Supabase > SQL Editor > New query, then press Run. Safe to run more than once.
 -- Run it after 01 to 11.
+-- Step 18 (16_admins_deletion_stars.sql) replaces delete_my_account with a 14-day wait (D-78). If you run this file
+-- again after step 18, run step 18 again too.
 --
 -- What it adds:
 --   delete_my_account()   the signed-in person deletes their own account, at once and for good

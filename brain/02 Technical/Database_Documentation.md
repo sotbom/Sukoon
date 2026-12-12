@@ -31,6 +31,7 @@ Source: owner report, 15 Nov: the owner ran script 01. Unknown: scripts 02 and 0
 | `13_names_and_steps.sql` | unique index `profiles_handle_unique` on `lower(handle)` (earlier duplicates get " (2)" until the app picks a new name); `name_free()`; `schema_steps` and `setup_steps()` (B-05, B-22). Script 03 now stops with a clear message if 02 has not run | 01 to 12 |
 | `14_pilot.sql` | `pilot_settings` (invite_only), `invites`, `pilot_members` (seekers already there on the first run are admitted), `consents`; `no_wali_declarations.pledged_at`; `pilot_status()`, `redeem_invite()`, `accept_terms()`; `declare_no_wali(category, reason, pledged)` replaces the two-argument one; trigger `profiles_visible_pilot` (promises, and an admission while invite-only); `admin_invites()`, `admin_create_invite()`, `admin_revoke_invite()`, `admin_set_invite_only()`; `admin_no_wali()` adds `pledged_at` (B-06, B-07, B-12). The test harness turns invite_only off for the older walks | 01 to 13 |
 | `15_explore_rotation.sql` | replaces `explore_people()`: still 60 at most and admirers first; then the people I am interested in; then a shuffle seeded by viewer, person and the date in Pakistan (B-20) | 01 to 14 |
+| `16_admins_deletion_stars.sql` | `admin_add_admin(sign_in)` (an admin adds an admin; logged `add_admin`); `profiles.delete_after`; `delete_my_account()` now closes everything at once and sets `delete_after` = now + 14 days; `my_deletion()`, `keep_my_account()`; triggers refuse Explore and interest while waiting; `purge_due()` deletes accounts 14 days after asking or 30 days after an unlifted suspension (logs `purge_suspended`), scheduled nightly with pg_cron where available; `admin_banned()` adds `purge_at`; table `stars` (no direct access), `star_person(id, on)`, `my_stars()`; `explore_people()` order: interested, starred, admires, daily shuffle (D-82 to D-86) |
 | `step2-check.html` | not a migration: a browser page the owner used to check sign-up and RLS | – |
 
 Each script ends with a one-row success message ("Sukoon step N is in place…"). Script 03 ends with `notify pgrst, 'reload schema'` so the Data API sees new functions at once.
@@ -56,6 +57,7 @@ Three numbers name the same work. Use the script file name first. Rule: say "scr
 | `13_names_and_steps.sql` | step 15 ("Sukoon step 15 is in place: chosen names are unique, and the server remembers which steps have run.") | 0.9.3 |
 | `14_pilot.sql` | step 16 ("Sukoon step 16 is in place: invitation codes, the promises before Explore, and the no-wali pledges.") | 0.9.4 |
 | `15_explore_rotation.sql` | step 17 ("Sukoon step 17 is in place: Explore shows a fair, different slice each day.") | 0.9.5 |
+| `16_admins_deletion_stars.sql` | step 18 ("Sukoon step 18 is in place: admins can add admins, deletion waits 14 days, long suspensions end in deletion, and people can star.") | 0.9.6 |
 
 If a result says `relation public.wali_requests does not exist`, script 02 was not run. Run 02 first, then 03.
 
@@ -205,6 +207,8 @@ stateDiagram-v2
 `supabase/tests/14_pilot.test.sql`: 27 checks (it runs the 13 chain first, then script 14 again): no Explore before the promises or without an admission; an old version of the promises is refused; codes are not readable or makeable from the app; codes avoid confusable letters, work in small letters and with a dash, are used up, can be revoked; a wali needs no code; an admin is always admitted; with invite-only off the promises are enough; the owner in the SQL Editor is not stopped; the no-wali pledges are kept with a time (an older app is accepted without one).
 
 `supabase/tests/15_explore_rotation.test.sql`: 8 checks: at most 60, the admirer first even if newest, my own interest stays listed, only the other gender, two viewers see different orders, one viewer the same order all day, newer people are no longer always left out, the date is in the seed.
+
+`supabase/tests/16_admins_deletion_stars.test.sql`: about 40 checks (it runs the 15 chain first, then script 16 again): only an admin adds an admin, and it is logged; removing stays SQL Editor only; stars are private (no table access, no glow, no notification) and change the order; deletion waits 14 days, refuses Explore and interest while waiting, can be undone, and then deletes; a wali leaves the ward's invitation at once; a suspension is deleted after 30 days (not before, never once lifted) and logged.
 
 `supabase/tests/01_02_foundation.test.sql`: 26 checks for scripts 01 and 02 as they stand after later steps: a person creates, reads and changes only their own profile and never their role; markup in a name refused; visitors read nothing; one wali at a time; only a seeker invites; nobody lists codes; only a wali accepts, once, in any letter case; a wali sees no name; requests store no name, go only to one's own wali, are answered only by that wali with approved or declined; removing the wali removes the requests.
 

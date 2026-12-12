@@ -93,7 +93,8 @@ try {
   const A = await phone('A'), B = await phone('B');
   await Promise.all([seeker(A, 'woman'), seeker(B, 'man')]);
   const idA = await mine(A, (S) => S.account.id), uidA = await mine(A, (S) => S.session.uid), uidB = await mine(B, (S) => S.session.uid);
-  const hA = await mine(A, (S) => S.profile.handle);
+  const hA = await mine(A, (S) => S.profile.handle), idB = await mine(B, (S) => S.account.id), hB = await mine(B, (S) => S.profile.handle);
+  await mine(B, (S, save) => { S.lessons['niyyah-1'] = { at: 2 }; save(); });
   await sql(`insert into public.interests (from_id, to_id) values ('${uidA}', '${uidB}'), ('${uidB}', '${uidA}')`);
   const pid = await sql(`insert into public.paths (a_id, b_id) values ('${uidA}', '${uidB}') returning id`);
   const P = pid.split('\n')[0];
@@ -116,16 +117,33 @@ try {
   await shot(B, 'account-delete-confirm');
   await B.page.locator('.sheet').last().getByRole('button', { name: 'Delete my account' }).click();
   await B.page.getByText('Who is holding this phone?').waitFor({ timeout: 15000 });
-  assert.equal(await sql(`select count(*) from auth.users where id = '${uidB}'`), '0', 'the sign-in is gone');
-  assert.equal(await sql(`select count(*) from public.profiles where id = '${uidB}'`), '0', 'the profile is gone');
-  assert.equal(await sql(`select count(*) from public.paths where a_id = '${uidB}' or b_id = '${uidB}'`), '0', 'the introduction is gone');
+  assert.equal(await sql(`select (delete_after > now() + interval '13 days') from public.profiles where id = '${uidB}'`), 't', 'deleted in 14 days (D-78)');
+  assert.equal(await sql(`select count(*) from public.paths where (a_id = '${uidB}' or b_id = '${uidB}') and status = 'open'`), '0', 'the introduction came to rest');
   assert.equal(await B.page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('sukoon.vault')).length), 0, 'nothing of the account stays on the phone');
-  done.push('B deletes their account: the server holds nothing of them and the phone starts afresh');
+  done.push('B asks to delete their account: it leaves the phone, rests on the server for 14 days');
 
   // 2. A's Chat tab goes
-  await A.page.evaluate(async () => { await (await import('/js/live.js')).refresh({ force: true }); });
-  assert.equal(await A.page.evaluate(async () => (await import('/js/live.js')).openChatId()), null, 'no Chat tab pointing at nothing');
-  done.push('the other person no longer has a conversation pointing at nothing');
+  await A.page.evaluate(async () => { const L = await import('/js/live.js'); await L.refresh({ force: true }); for (const id of Object.keys((await import('/js/store.js')).S.live.peers)) await L.syncPath(id, { force: true }); });
+  assert.equal(await A.page.evaluate(async () => (await import('/js/live.js')).openChatId()), null, 'no open Chat tab');
+  done.push('the other person\'s conversation comes to rest');
+
+  // 2b. B changes their mind within the 14 days
+  await click(B, 'I already have a Sukoon ID'); await B.wait(600);
+  await B.page.getByLabel('Sign-in ID').fill(idB); await B.page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+  await click(B, 'Sign in');
+  await B.page.getByText('Keep your account?').waitFor({ timeout: 15000 });
+  await shot(B, 'account-keep');
+  await click(B, 'Let it be deleted');
+  await B.page.getByText('Not signed in. The account stays set to be deleted.').waitFor({ timeout: 5000 });
+  assert.equal(await sql(`select delete_after is not null from public.profiles where id = '${uidB}'`), 't', 'still waiting');
+  await click(B, 'Sign in');
+  await B.page.getByText('Keep your account?').waitFor({ timeout: 15000 });
+  await click(B, 'Keep my account');
+  await B.page.getByText('Assalamu alaikum').first().waitFor({ timeout: 15000 }); await B.wait(800);
+  assert.equal(await sql(`select delete_after is null from public.profiles where id = '${uidB}'`), 't', 'no longer waiting to be deleted');
+  assert.equal(await mine(B, (S) => S.profile.handle), hB);
+  assert.ok(await mine(B, (S) => !!S.lessons['niyyah-1']), 'B\'s progress came back');
+  done.push('B signs in within 14 days and keeps the account: progress comes back (undo)');
 
   // 3. A signs out of the phone, then signs in again
   await nav(A, '#me');
