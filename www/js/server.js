@@ -370,7 +370,7 @@ export async function deleteMyAccount() {
 }
 
 // v0.9.3 (supabase/13_names_and_steps.sql): which setup steps the server has run (B-22). Null if step 15 is missing.
-export const SETUP_STEPS = [1, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19];
+export const SETUP_STEPS = [1, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
 export async function setupSteps() {
   const r = await rest('rpc/setup_steps', { method: 'POST', body: {} });
   return r.ok && Array.isArray(r.json) ? r.json : null;
@@ -443,3 +443,15 @@ export const sendSealed = (pathId, body, frank, topic, replyTo) =>
   rpc19('send_sealed', { p_path: pathId, p_body: body, p_frank: frank, p_topic: topic || null, p_reply_to: replyTo || null });
 export const shareSealedCopy = (pathId, box, upto) => rpc19('share_sealed_copy', { p_path: pathId, p_box: box, p_upto: upto });
 export const mySealedCopies = () => rpc19('my_sealed_copies').then((x) => x || []);
+
+// v0.9.8 (supabase/18_admin_console.sql, step 20): the admin console's graphs and list of admins (D-88).
+async function rpc20(name, body = {}) {
+  const r = await rest('rpc/' + name, { method: 'POST', body });
+  if (!r.ok) {
+    if (r.status === 404) throw new ServerError('missing', 'The server does not know this yet. Has step 20 (18_admin_console.sql) been run in Supabase?');
+    throw said(r, 'That did not work (' + r.status + ').');
+  }
+  return r.json;
+}
+export const adminStats = (weeks = 12) => rpc20('admin_stats', { p_weeks: weeks });
+export const adminList = () => rpc20('admin_list').then((x) => x || []);

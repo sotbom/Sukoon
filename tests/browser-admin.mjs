@@ -111,6 +111,13 @@ try {
   await A.page.getByRole('button', { name: /^Admin/ }).click(); await A.wait(1500);
   await waitFor(A, 'open reports');
   await waitFor(A, 'The server has run every setup step');
+  // the console opens on its Overview (0.9.8, D-88): counts, and a graph per measure with a table behind it
+  await waitFor(A, 'Reports made');
+  assert.equal(await A.page.locator('.adm-chart svg[role="img"]').count(), 6, 'six weekly graphs');
+  assert.ok((await A.page.locator('.adm-chart svg').first().getAttribute('aria-label')).includes('in 12 weeks'), 'each graph says what it shows');
+  assert.equal(await A.page.locator('.adm-tab .adm-badge').count(), 1, 'Cases shows how many reports wait');
+  await shot(A, 'admin-overview');
+  await A.page.getByRole('tab', { name: /^Cases/ }).click(); await A.wait(1200);
   const report = A.page.locator('.adm-card').first();
   const rt = (await report.textContent()).replace(/\s+/g, ' ');
   assert.ok(rt.includes('Rude Stone') && rt.includes(idB) && rt.includes('<img src=x onerror=alert(1)> was rude'), 'names and notes are shown as text: ' + rt);
@@ -118,13 +125,13 @@ try {
   await shot(A, 'admin-reports');
   done.push('after make_admin the row appears; the report shows who and why, as text only');
 
-  // 3. no-wali reasons
-  await A.page.getByRole('tab', { name: 'No wali', exact: true }).click(); await A.wait(1200);
+  // 3. no-wali reasons, now under People
+  await A.page.getByRole('tab', { name: 'People', exact: true }).click(); await A.wait(1500);
   await waitFor(A, 'My family is not safe to involve.');
   done.push('the admin reads the no-wali reason');
 
   // 4. suspend from the report
-  await A.page.getByRole('tab', { name: 'Reports', exact: true }).click(); await A.wait(1200);
+  await A.page.getByRole('tab', { name: /^Cases/ }).click(); await A.wait(1200);
   await A.page.locator('.adm-card').first().getByRole('button', { name: 'Suspend', exact: true }).click(); await A.wait(500);
   await A.page.getByLabel('Reason').fill('Rude in a report');
   await shot(A, 'admin-suspend');
@@ -150,7 +157,7 @@ try {
   await A.wait(800); await shot(A, 'admin-people');
   await waitFor(A, 'Rude in a report');
   await waitFor(A, 'unless the suspension is lifted');    // D-77: deleted after 30 days
-  await click(A, 'Lift the suspension'); await A.wait(500);
+  await A.page.getByRole('button', { name: 'Lift the suspension', exact: true }).first().click(); await A.wait(500);
   await click(A, 'Lift it'); await A.wait(1500);
   await waitFor(A, 'Nobody is suspended.');
   assert.equal(await sql(`select banned_until is null from auth.users where id = '${uidB}'`), 't');
@@ -165,11 +172,29 @@ try {
   await sql(`select public.remove_admin('${idB}')`);
   done.push('an admin makes another person an admin by sign-in ID');
 
+  // 7c. the Admins tab lists the admins and adds one by ID (0.9.8)
+  await A.page.getByRole('tab', { name: 'Admins', exact: true }).click(); await A.wait(1200);
+  await waitFor(A, idA);
+  await A.page.getByLabel('Sign-in ID of the new admin').fill(idB); await click(A, 'Make admin'); await A.wait(500);
+  await A.page.locator('.sheet').last().getByRole('button', { name: 'Make admin', exact: true }).click(); await A.wait(1500);
+  await waitFor(A, idB);
+  assert.equal(await sql(`select count(*) from public.admins where user_id = '${uidB}'`), '1', 'B is an admin again, from the Admins tab');
+  await shot(A, 'admin-admins');
+  await sql(`select public.remove_admin('${idB}')`);
+  done.push('the Admins tab lists the admins and adds one by sign-in ID');
+
   // 8. the log
   await A.page.getByRole('tab', { name: 'Log', exact: true }).click(); await A.wait(1200);
   const log = await text(A, '.adm-body');
   assert.ok(log.indexOf('Made an admin:') < log.indexOf('Lifted the suspension') && log.indexOf('Lifted the suspension') < log.indexOf('Dealt with a report') && log.indexOf('Dealt with a report') < log.indexOf('Suspended Rude'), 'the log, newest first: ' + log);
   await shot(A, 'admin-log');
+  // on a computer the tabs become a side bar and the console uses the whole window (0.9.8)
+  await A.page.setViewportSize({ width: 1280, height: 800 });
+  await A.page.getByRole('tab', { name: 'Overview', exact: true }).click(); await A.wait(1500);
+  const side = await A.page.locator('.adm-nav').boundingBox(), main = await A.page.locator('.adm-main').boundingBox();
+  assert.ok(side && main && side.x + side.width <= main.x + 1 && main.width > 800, 'a side bar beside a wide main area');
+  await shot(A, 'admin-desktop');
+  await A.page.setViewportSize({ width: 390, height: 844 });
   done.push('the log lists every action, newest first');
 
   // 9. removed as admin: the row goes

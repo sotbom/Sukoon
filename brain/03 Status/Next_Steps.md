@@ -71,7 +71,9 @@ updated: 2026-12-11
 
 **v0.9.7: private chat (D-87).** **Tested** (SQL 17, `tests/e2e.test.mjs`, the two-phone walk with locked messages). **Owner:** merge after 0.9.6 (PR 24), run `supabase/17_private_chat.sql` (step 19), build the APK, install it on **every** test phone (seekers and walis) and open the app once on each, so each sends its key. Old test messages on the server are erased on the first run; the phones keep their own copy. Then send a message, and in Supabase › Table Editor › messages check that `body` starts with `s1.` and cannot be read. An older app is told "Please update Sukoon".
 
-**Next (planned 12 Dec, [[Decision_Log]] D-87):** the admin console from Settings (Overview graphs, Cases, People, Approvals, Admins, Log, Pilot); admin roles (owner, independent moderator, dependent moderator, viewer); cases with warnings and suspensions for some days or for good; sharing the last 5, 10 or 15 messages, or from a chosen point, in a report, proved by the fingerprints.
+**v0.9.8: the admin console (D-88).** **Tested** (SQL 18, `tests/browser-admin.mjs`, `tests/browser-pilot.mjs`). **Owner:** merge, run `supabase/18_admin_console.sql` (step 20), build the APK, then Me › Admin controls: Overview shows the counts and six weekly graphs; Cases, People (with the no-wali reasons), Admins (add one by ID), Log, Pilot. On a computer browser the tabs become a side bar.
+
+**Next (planned 12 Dec, [[Decision_Log]] D-87):** admin roles (owner, independent moderator, dependent moderator, viewer); cases with warnings and suspensions for some days or for good; sharing the last 5, 10 or 15 messages, or from a chosen point, in a report, proved by the fingerprints.
 
 **Backlog (owner idea, 12 Dec, not for now):** show in Explore only people whose non-negotiables are the same or similar to mine, so each person's Explore fits them (D-86). Needs a clear list of which answers count as non-negotiable, and the owner's yes on how strict "similar" is.
 
