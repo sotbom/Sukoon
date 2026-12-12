@@ -800,6 +800,15 @@ function LiveChat(p) {
   const pins = h('div', { class: 'ch-pins' });
   const count = h('small', {});
   const ended = h('div', { class: 'ch-done', hidden: true });
+  // Private chat (D-87): said once at the top, and again if the other person's key changes.
+  const keyNote = h('p', { class: 'ch-private small' });
+  const paintKey = () => {
+    const at = P.path(id).keyChangedAt;
+    keyNote.classList.toggle('warn', !!at);
+    keyNote.textContent = at
+      ? `${p.handle}'s security key changed on ${new Date(at).toLocaleDateString()}. This happens when someone sets up Sukoon again after a forgotten password. If you are unsure, ask them in your own words before you share anything personal.`
+      : 'Messages are locked on your phones. Nobody else can read them, not even Sukoon\'s team.';
+  };
   const replyBar = h('div', { class: 'ch-replybar', hidden: true });
   const family = h('div', { class: 'ch-family', hidden: true, 'aria-live': 'polite' });
   // "Take this forward to our families?" once I have talked through all seven lights (D-58)
@@ -852,7 +861,7 @@ function LiveChat(p) {
   };
   const bubble = (m) => {
     const quoted = m.replyTo && msgById(m.replyTo);
-    return h('div', { class: 'ch-msg ' + (m.mine ? 'me' : 'them') + (m.deleted ? ' gone' : ''), tabindex: m.deleted ? null : 0,
+    return h('div', { class: 'ch-msg ' + (m.mine ? 'me' : 'them') + (m.deleted ? ' gone' : m.locked ? ' gone locked' : ''), tabindex: m.deleted ? null : 0,
       'aria-label': m.deleted ? null : 'Message. Press for reply' + (m.mine ? ' or delete' : ''),
       onclick: () => options(m), onkeydown: (e) => { if (e.key === 'Enter') options(m); } },
       m.replyTo && !m.deleted && h('blockquote', { class: 'ch-quote' }, h('b', {}, quoted?.mine ? 'You' : quoted ? p.handle : ''), h('span', {}, snippet(quoted))),
@@ -871,6 +880,7 @@ function LiveChat(p) {
     count.textContent = `${P.liveTalkedCount(id)} of 7 talked through`;
   };
   const paintState = () => {
+    paintKey();
     const c = P.path(id).conv;
     const open = c?.state === 'open';
     compose.hidden = !open;
@@ -929,12 +939,12 @@ function LiveChat(p) {
   const menu = () => sheet((close) => h('div', { class: 'sheet-body' },
     h('p', { class: 'muted small' }, P.path(id).receipt
       ? `You shared a copy with your wali on ${fmtDate(P.path(id).receipt.at)}. They see no names.`
-      : 'A wali cannot read this conversation, unless you share a copy with your own wali.'),
+      : 'Nobody can read this conversation but the two of you, not even Sukoon\'s team or a wali, unless you share a copy with your own wali.'),
     h('div', { class: 'stack' },
       h('button', { class: 'btn btn-quiet', onclick: async () => {
         close();
         const again = !!P.path(id).receipt;
-        if (!(await confirmSheet({ title: again ? 'Update the copy for your wali?' : 'Share a copy with your wali?', body: `Your wali will be able to read this conversation up to now, without names: your words as yours, ${p.handle}’s as “a potential spouse”. Messages deleted for everyone stay hidden. You can take the copy back at any time.`, yes: again ? 'Update the copy' : 'Share a copy' }))) return;
+        if (!(await confirmSheet({ title: again ? 'Update the copy for your wali?' : 'Share a copy with your wali?', body: `Your wali will be able to read this conversation up to now, without names: your words as yours, ${p.handle}’s as “a potential spouse”. Messages deleted for everyone stay hidden. The copy is locked on your phone for your wali alone. It shows the conversation up to now: to add later messages, update it. You can take the copy back at any time.`, yes: again ? 'Update the copy' : 'Share a copy' }))) return;
         try { await Live.shareReceipt(p); } catch (e) { return toast(e.message || 'That did not work. Try again.', 4500); }
         haptic('success'); toast('Your wali can now read a copy');
       } }, P.path(id).receipt ? 'Update the copy for my wali' : 'Share a copy with my wali'),
@@ -974,7 +984,7 @@ function LiveChat(p) {
     h('div', { class: 'ch-pinbar' },
       h('div', { class: 'ch-pinhead' }, h('em', {}, 'Seven lights to talk through'), count),
       pins),
-    list, ended, family, replyBar, compose);
+    keyNote, list, ended, family, replyBar, compose);
 
   el.onShown = () => { paint(true); timer = setTimeout(poll, 300); };
   el.onHide = () => { dead = true; clearTimeout(timer); };

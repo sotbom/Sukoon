@@ -426,3 +426,20 @@ export async function numberedName(handle) {
   for (let n = 2; n < 100; n++) { const next = `${base} ${n}`; if (next.length <= 40 && await nameFree(next)) return next; }
   return null;
 }
+
+// v0.9.7 (supabase/17_private_chat.sql, step 19): private chat (D-87). The server keeps public keys and locked bytes.
+async function rpc19(name, body = {}) {
+  const r = await rest('rpc/' + name, { method: 'POST', body });
+  if (!r.ok) {
+    if (r.status === 404) throw new ServerError('missing', 'The server does not know this yet. Has step 19 (17_private_chat.sql) been run in Supabase?');
+    throw said(r, 'That did not work (' + r.status + ').');
+  }
+  return r.json;
+}
+export const setChatKey = (pub, replace = false) => rpc19('set_chat_key', { p_pub: pub, p_replace: !!replace });
+export const chatPeerKey = (pathId) => rpc19('chat_peer_key', { p_path: pathId });
+export const myWaliKey = () => rpc19('my_wali_key');
+export const sendSealed = (pathId, body, frank, topic, replyTo) =>
+  rpc19('send_sealed', { p_path: pathId, p_body: body, p_frank: frank, p_topic: topic || null, p_reply_to: replyTo || null });
+export const shareSealedCopy = (pathId, box, upto) => rpc19('share_sealed_copy', { p_path: pathId, p_box: box, p_upto: upto });
+export const mySealedCopies = () => rpc19('my_sealed_copies').then((x) => x || []);

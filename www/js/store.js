@@ -41,6 +41,7 @@ const fresh = () => ({
   notices: { list: [], seenAt: 0, toasted: {} }, // the Notices list (notices.js); seenAt = when the list was last opened
   waliSeen: {},     // a wali's phone: news already acknowledged and shared conversations already opened (screens/wali.js)
   backup: null,     // { at }: when the locked copy of this state last reached the server (backup.js)
+  chatKey: null,    // { priv, pub, at }: this account's key pair for private chat (e2e.js, D-87). Only ever stored locked
 });
 
 function load(given) {
@@ -117,7 +118,7 @@ export function resetAll() {
 export function keepGuest(guest) {
   try {
     const begun = guest?.onboarded || Object.keys(guest?.lessons || {}).length || guest?.journal?.length;
-    if (begun) localStorage.setItem(KEY, JSON.stringify({ ...guest, session: null, account: null }));
+    if (begun) localStorage.setItem(KEY, JSON.stringify({ ...guest, session: null, account: null, chatKey: null }));
     else localStorage.removeItem(KEY);
   } catch { /* ignore */ }
 }

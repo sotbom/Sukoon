@@ -34,6 +34,7 @@ const origin = `http://127.0.0.1:${web.address().port}`;
 const HOST = 'https://ksbsevfwrlyptysvoved.supabase.co';
 const shim = createShim({ db: process.env.E2E_DB || 'sukoon_e2e' });
 const sql = async (q) => { const r = await shim.psql(q); assert.equal(r.code, 0, r.err); return r.out; };
+await sql('update public.chat_settings set sealed_only = true');   // private chat (0.9.7, D-87): as on the real server
 
 const browser = await chromium.launch({ headless: true, executablePath: process.env.BROWSER_EXECUTABLE || undefined, args: ['--no-sandbox'] });
 const errors = [], done = [], phones = [];
@@ -334,7 +335,9 @@ try {
   const hello = 'Assalamu alaikum. <b onmouseover="window.__pwned=1">Where</b> would you like to begin?';
   await A.page.getByLabel('Message', { exact: true }).fill(hello);
   await A.page.getByRole('button', { name: 'Send', exact: true }).click(); await A.wait(1500);
-  assert.equal(await sql('select count(*) from public.messages'), '1', 'the message is on the server');
+  assert.equal(await sql('select count(*) from public.messages where sealed'), '1', 'the message is on the server, locked');
+  assert.equal(await sql("select count(*) from public.messages where body like '%alaikum%' or body like '%begin%'"), '0', 'the server cannot read it (D-87)');
+  assert.equal(await sql("select count(*) from public.chat_keys k join public.profiles p on p.id = k.user_id where p.role = 'seeker'"), '2', 'both phones sent their public key, and only that');
   await shot(A, '35-chat-sent');
   await nav(B, pathB);
   assert.ok((await text(B)).includes('The conversation is open'), 'B is told the conversation is open');
@@ -352,7 +355,8 @@ try {
   assert.ok((await text(A, '.ch-replybar')).includes(`Replying to ${hB}`), 'A sees what she is replying to');
   await A.page.getByLabel('Message', { exact: true }).fill('Then let us begin with niyyah.');
   await A.page.getByRole('button', { name: 'Send', exact: true }).click(); await A.wait(1500);
-  assert.equal(await sql("select count(*) from public.messages r join public.messages o on o.id = r.reply_to where r.body = 'Then let us begin with niyyah.' and o.body like 'Wa alaikum%'"), '1', 'the reply points to B’s message on the server');
+  assert.equal(await sql("select count(*) from public.messages r join public.messages o on o.id = r.reply_to where r.sealed and o.sealed and o.author_id <> r.author_id"), '1', 'the reply points to B’s message on the server');
+  assert.equal(await sql("select count(*) from public.messages where body like '%niyyah%'"), '0', 'no words of the conversation are readable on the server');
   await waitFor(B, 'Then let us begin with niyyah.', 12000);
   assert.ok((await text(B, '.ch-msg.them:last-of-type .ch-quote')).includes('Wa alaikum assalam'), 'B sees the quoted message above the reply');
   await A.page.getByLabel('Message', { exact: true }).fill('Sent by mistake');
@@ -433,7 +437,8 @@ try {
   await A.page.getByRole('button', { name: 'Share with my wali, end, report or block', exact: true }).click(); await A.wait(500);
   await click(A, 'Share a copy with my wali', A.page.locator('.sheet')); await A.wait(500);
   await click(A, 'Share a copy', A.page.locator('.sheet')); await A.wait(1500);
-  assert.equal(await sql('select count(*) from public.chat_receipts'), '1', 'the copy is recorded on the server');
+  assert.equal(await sql('select count(*) from public.sealed_copies'), '1', 'the copy is on the server, locked for the wali');
+  assert.equal(await sql("select count(*) from public.sealed_copies where box like '%niyyah%'"), '0', 'and the server cannot read it');
   await clickIf(WA, 'Check for new requests');
   assert.ok((await text(WA, '.gate-wali')).includes('Your daughter shared a copy of a conversation with you.'));
   await WA.page.locator('.wl-tabs').getByRole('button', { name: /^Notices/ }).click(); await WA.wait(500);
