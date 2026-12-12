@@ -81,7 +81,7 @@ updated: 2026-12-11
 
 **v0.10.2: full-screen warning and suspension; a suspension keeps learning open (D-92).** **Tested** (SQL 22, `tests/standing.test.mjs`, `tests/browser-admin.mjs`). **Owner:** merge, run `supabase/22_standing.sql` (step 24; it also lets anyone suspended before sign in again), build the APK. Then with a second test account: Admin controls › Cases or People › Warn: the other phone turns light yellow with the warning in the middle. Suspend for 3 days: it turns red with a countdown, "Continue to learning" goes back to the path, and Explore says "Explore is closed for now". With that app closed, the phone shows the notification instead.
 
-**Approved, next after 0.10.0 (owner said "go", 12 Dec):** quick unlock with a 4-digit PIN or fingerprint, backed by the Android Keystore; the password stays the key; about 5 wrong PINs ask for the password; the password resets the PIN; no recovery keys for now.
+**v0.10.3: quick unlock with a PIN or fingerprint (D-93).** **Tested** (`tests/quick.test.mjs`, `tests/browser-quick.mjs` with a stand-in Keystore; the real Keystore only runs on a phone). **Owner:** merge, build the APK (it adds the Keystore plugin), install, then Me › Signed in as … › Quick unlock with a PIN: type your password, choose 4 digits twice, and try "Also use my fingerprint". Close the app fully and open it: the PIN pad or the fingerprint check opens it. No SQL step.
 
 **Backlog (owner idea, 12 Dec, not for now):** show in Explore only people whose non-negotiables are the same or similar to mine, so each person's Explore fits them (D-86). Needs a clear list of which answers count as non-negotiable, and the owner's yes on how strict "similar" is.
 

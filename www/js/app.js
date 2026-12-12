@@ -3,7 +3,8 @@
 import { Lock, RoleChoice, WaliHome, CreateKey, SignIn, Accounts } from './screens/gate.js';
 import { syncProfile, signedIn } from './server.js';
 import * as Standing from './standing.js';
-import { canVault, hasVault, vaultLocked, seal, destroyVault, choosing } from './vault.js';
+import { canVault, hasVault, vaultLocked, seal, destroyVault, choosing, vaultId, settled } from './vault.js';
+import * as Quick from './quick.js';
 import { backupNow } from './backup.js';
 import { useVault, flushSave } from './store.js';
 import { h, $, icon, toast, sheet, noteRoute, go, back, canGoBack, closeTopSheet, closeAllSheets, setNativeHaptics } from './dom.js';
@@ -240,7 +241,15 @@ window.addEventListener('app:push', () => { checkNotices(); checkWarnings(); });
 setTimeout(() => { Push.resume(openFromPush).catch(() => {}); }, 2000);
 setTimeout(checkNotices, 1500);
 setTimeout(checkWarnings, 2500);
-document.addEventListener('visibilitychange', () => { if (document.hidden) { flushSave(); syncProfile(); backupNow(); } else { checkNotices(); checkWarnings(); Push.seen(); } });
+// With quick unlock on (D-93), coming back after 5 minutes away locks the app: the PIN or fingerprint opens it.
+let hiddenAt = 0;
+const LOCK_AFTER = 5 * 60000;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { hiddenAt = Date.now(); flushSave(); syncProfile(); backupNow(); return; }
+  const st = vaultId() && !vaultLocked() ? Quick.status(vaultId()) : null;
+  if (st && (st.pin || st.bio) && hiddenAt && Date.now() - hiddenAt > LOCK_AFTER) { settled().then(() => { location.hash = ''; location.reload(); }); return; }
+  checkNotices(); checkWarnings(); Push.seen();
+});
 setTimeout(() => Push.seen(), 2500);   // opening the app starts the message count on notifications again (D-74)
 // The locked copy on the server (D-69): sent when the app goes to the background, and every few minutes if anything changed.
 setInterval(() => backupNow(), 5 * 60000);

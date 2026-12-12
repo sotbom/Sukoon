@@ -117,6 +117,32 @@ export async function rekey(password, json) {
   put(dataKey(meta.id), box);
   put(metaKey(meta.id), { id: meta.id, salt: b64(salt), iter: ITER });
 }
+// ── quick unlock (D-93, 0.10.3): the key itself, as raw bytes, so a PIN or a fingerprint can keep it ──
+// The derived key is never stored by this file. With the password just typed, `keyBytes` gives the same 256 bits
+// that PBKDF2 makes for the key (deriveBits and deriveKey agree), after checking that they open this box.
+// quick.js keeps them wrapped by the Android Keystore; `openWithBytes` opens the box with them.
+export async function keyBytes(password) {
+  const meta = myMeta(), data = read(dataKey());
+  if (!meta || !data || !password) return null;
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: unb64(meta.salt), iterations: meta.iter }, base, 256));
+  try { await openBox(bits, data); } catch { return null; }
+  return bits;
+}
+async function openBox(bits, data) {
+  const k = await crypto.subtle.importKey('raw', bits, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(data.iv) }, k, unb64(data.ct));
+  return { k, text: new TextDecoder().decode(plain) };
+}
+// Returns the saved state as text, or throws if these bytes do not open the box.
+export async function openWithBytes(bits) {
+  const data = read(dataKey());
+  if (!myMeta() || !data) throw new Error('nothing to unlock');
+  const { k, text } = await openBox(bits, data);
+  key = k;
+  return text;
+}
+
 // Save, in order, one write at a time.
 export function seal(json) {
   if (!key) return;

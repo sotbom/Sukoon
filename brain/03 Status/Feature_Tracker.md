@@ -58,6 +58,7 @@ All v0.6 and v0.7 features for real people are **Tested and not Verified**. The 
 | Password encrypts on-device data; lock screen | Tested | n/a | 0.4 | No recovery, by design. |
 | Admin console with Overview graphs (D-88) | Tested | n/a | 0.9.8 | Tabs: Overview, Cases, People, Approvals, Admins, Log, Pilot. |
 | Admin roles and approvals (D-89) | Tested | n/a | 0.9.9 | Owner, independent moderator, dependent moderator, viewer. |
+| Quick unlock: PIN or fingerprint (D-93) | Tested | Android only | 0.10.3 | Keystore-backed; 5 wrong PINs need the password; password change turns it off. |
 | Full-screen warning and suspension; suspension keeps learning open (D-92) | Tested | n/a | 0.10.2 | Yellow warning and red suspension screens with a falling sign and a countdown; live, at sign-in and by notification; sign-in stays open; Explore shows "closed for now". |
 | Messages shared in a report (D-91) | Tested | n/a | 0.10.1 | Last 5/10/15 or from a point (timeline pointer); proven by fingerprints; admins read, viewers cannot; erased 90 days after the case closes. |
 | Cases, warnings, suspensions for some days (D-90) | Tested | n/a | 0.10.0 | Both IDs and records in a case; warn either side; suspend 1 to 365 days or until lifted. |

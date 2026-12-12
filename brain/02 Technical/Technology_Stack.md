@@ -14,6 +14,7 @@ updated: 2026-11-19
 | UI helper | `h()` DOM builder in `dom.js` | `html:` prop sets innerHTML before children are appended | Used with **text-only** values for another person's data |
 | Local storage | `localStorage` key `sukoon.state.v1` | JSON | Behind `store.js` so it can be swapped |
 | Device encryption | Web Crypto: AES-256-GCM, PBKDF2-SHA-256, 310,000 rounds | `vault.js` | Password-derived; no recovery |
+| Quick unlock | `@capgo/capacitor-native-biometric` ~8.9.3 (Android Keystore, BiometricPrompt) | `quick.js` | PIN or fingerprint keeps the vault key on the phone; Android app only (D-93) |
 | Native wrapper | Capacitor | `@capacitor/core, android, app, haptics` ^8.0.0; CLI ^8.0.0 | App id `app.sukoon.prototype`, name Sukoon; `webDir: www` |
 | Backend | Supabase (managed Postgres + Auth + Data API) | free plan for the pilot | Project created with: Data API on, "automatically expose new tables" off, automatic RLS on |
 | Auth | Supabase Auth, email+password with a placeholder email derived from the ID | Confirm email **off**; anonymous sign-ins **off** (Source: owner report, 15 Nov) | No real email or phone is collected |

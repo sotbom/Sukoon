@@ -1,5 +1,7 @@
 // Me: the pseudonym, private progress, the discovery card preview, and prototype controls.
 
+import * as Quick from '../quick.js';
+import { quickSheet, offerAfterPassword } from './quickui.js';
 import { h, icon, go, back, toast, confirmSheet, refresh, sheet, withEye } from '../dom.js';
 import { S, save, resetAll, litCount, myCards, flushSave } from '../store.js';
 import { LIGHTS, LESSONS, scaleSay } from '../content/journey.js';
@@ -34,12 +36,14 @@ function keySheet() {
       toast(ok ? 'Saved. Your progress is safe on the server.' : 'Not saved now. Check your connection; it will be tried again.'); close(); keySheet();
     } }, 'Save my progress now'),
     h('button', { class: 'btn btn-primary', onclick: async () => { await settled(); location.reload(); } }, 'Lock now'),
+    h('button', { class: 'btn btn-quiet', onclick: () => { close(); quickSheet(); } }, Quick.status(vaultId()).pin ? 'Quick unlock: PIN on' : 'Quick unlock with a PIN'),
     h('button', { class: 'btn btn-quiet', onclick: () => passwordSheet() }, 'Change password'),
     h('button', { class: 'btn btn-quiet', onclick: () => switchAccount() }, 'Switch account'),
     h('button', { class: 'btn btn-quiet', onclick: () => signOut() }, 'Sign out of this phone'),
     h('button', { class: 'btn btn-quiet', onclick: async () => {
       if (!(await confirmSheet({ title: 'Remove the password?', body: 'The app’s data will be stored unencrypted on this phone again, and your sign-in ID is discarded.', yes: 'Remove it', no: 'Keep it', danger: true }))) return;
       S.session = null; // signed out of the server: its session is never kept unencrypted
+      await Quick.clear(vaultId(), { keepOffered: false });
       await removeVault(JSON.stringify(S)); close(); toast('Password removed'); refresh();
     } }, 'Remove the password'),
     S.session && h('button', { class: 'btn-link danger-link', onclick: () => deleteAccount() }, 'Delete my account')), { title: 'Your key' });
@@ -61,6 +65,7 @@ export async function signOut() {
   const token = S.push?.token;
   if (token) { try { await forgetPushToken(token); } catch { /* the token is useless without the account on this phone */ } }
   await settled();
+  await Quick.clear(vaultId(), { keepOffered: false });
   dropOwnGuestCopy();
   resetAll();   // this account's box goes, and nothing of it stays in memory to be saved again
   location.hash = ''; location.reload();
@@ -93,7 +98,7 @@ export function passwordSheet() {
     const go = h('button', { class: 'btn btn-primary' }, 'Change password');
     go.onclick = async () => {
       go.disabled = true; go.textContent = 'Changing…'; msg.textContent = '';
-      try { await changePassword(old.value, p1.value, p2.value); close(); toast('Password changed. Use the new one from now on, on every phone.', 4200); }
+      try { await changePassword(old.value, p1.value, p2.value); close(); toast('Password changed. Use the new one from now on, on every phone.', 4200); offerAfterPassword(p1.value).catch(() => {}); }
       catch (e) { go.disabled = false; go.textContent = 'Change password'; msg.textContent = e.message || 'The password could not be changed. Please try again.'; }
     };
     return h('div', { class: 'sheet-body wali-form' },
