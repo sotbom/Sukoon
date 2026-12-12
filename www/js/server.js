@@ -504,3 +504,14 @@ async function rpc23(name, body = {}) {
 export const reportWithMessages = (pathId, category, note, messages) =>
   rpc23('report_with_messages', { p_path: pathId, p_category: category, p_note: note || null, p_messages: messages });
 export const adminReportMessages = (reportId) => rpc23('admin_report_messages', { p_report: reportId });
+
+// v0.10.2 (supabase/22_standing.sql, step 24): a suspended person still signs in and learns (D-92).
+// Am I suspended, and until when? null on a server without step 24 (the app then shows nothing new).
+export async function myStanding() {
+  const r = await rest('rpc/my_standing', { method: 'POST', body: {} });
+  if (!r.ok) {
+    if (r.status === 404) return null;
+    throw said(r, 'That did not work (' + r.status + ').');
+  }
+  return r.json;
+}

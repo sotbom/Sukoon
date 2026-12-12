@@ -1200,3 +1200,72 @@ body.adm-wide #app { max-width: none; }
 .adm-msg span { white-space: pre-wrap; overflow-wrap: anywhere; }
 .adm-msg.reporter { align-self: flex-end; background: #fff; box-shadow: inset 0 0 0 1.5px var(--line); }
 .adm-msg.reported { box-shadow: inset 3px 0 0 var(--rose-deep); }
+/* 0.10.2 (D-92): a warning or a suspension takes the whole screen.
+   1. the app dims; 2. the sign drops from the top and lands a little above the middle;
+   3. from where it lands, the colour spreads until it fills the screen; 4. the words rise in. */
+.takeover { position: absolute; inset: 0; z-index: 80; overflow: hidden; --tk-at: 50% 30%; }
+.takeover .tk-veil { position: absolute; inset: 0; background: rgba(43, 40, 80, 0); transition: background .35s; }
+.takeover.tk-go .tk-veil { background: rgba(43, 40, 80, .42); }
+.takeover .tk-wash { position: absolute; inset: 0; clip-path: circle(0 at var(--tk-at)); }
+.takeover.tk-go .tk-wash { animation: tk-spread .8s .55s cubic-bezier(.5, 0, .2, 1) forwards; }
+.takeover .tk-body { position: relative; z-index: 1; height: 100%; overflow-y: auto; display: flex; flex-direction: column; align-items: center; text-align: center;
+  gap: 10px; padding: calc(var(--sat) + 9vh) 26px calc(var(--sab) + 28px); }
+.takeover .tk-sign { width: 112px; height: 112px; flex: none; margin-bottom: 10px; transform: translateY(-80vh) scale(.7); opacity: 0; }
+.takeover.tk-go .tk-sign { animation: tk-drop .7s cubic-bezier(.3, .1, .4, 1) forwards, tk-breathe 3.2s 1.6s ease-in-out infinite; }
+.takeover .tk-sign svg { width: 100%; height: 100%; overflow: visible; }
+.takeover .tk-sign svg .tk-mark { fill: none; stroke-width: 8; stroke-linecap: round; }
+.takeover .tk-rise { opacity: 0; transform: translateY(14px); }
+.takeover.tk-go .tk-rise { animation: tk-rise .5s var(--ease) forwards; }
+.takeover.tk-go .tk-rise:nth-child(2) { animation-delay: 1.05s; } .takeover.tk-go .tk-rise:nth-child(3) { animation-delay: 1.15s; }
+.takeover.tk-go .tk-rise:nth-child(4) { animation-delay: 1.25s; } .takeover.tk-go .tk-rise:nth-child(5) { animation-delay: 1.35s; }
+.takeover.tk-go .tk-rise:nth-child(n+6) { animation-delay: 1.45s; }
+.takeover .tk-label { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; font-weight: 600; }
+.takeover .tk-title { margin: 0; font: 600 28px/1.2 var(--serif); }
+.takeover .tk-lead { margin: 0; font-size: 15.5px; line-height: 1.5; max-width: 30em; }
+.takeover .tk-small { margin: 0; font-size: 13.5px; line-height: 1.5; max-width: 30em; }
+.takeover .tk-strong { font-weight: 600; }
+.takeover .tk-msg { width: 100%; max-width: 30em; text-align: start; padding: 14px 16px; border-radius: 18px; }
+.takeover .tk-msg small { font-size: 12px; opacity: .75; }
+.takeover .tk-msg p { margin: 4px 0 0; font: 16.5px/1.55 var(--serif); white-space: pre-wrap; overflow-wrap: anywhere; }
+.takeover .tk-foot { width: 100%; max-width: 30em; margin-top: auto; padding-top: 12px; }
+.takeover .tk-btn { width: 100%; }
+.takeover.tk-out { transition: opacity .38s, transform .38s var(--ease); opacity: 0; transform: scale(1.03); }
+/* the warning: light yellow, ink words, an amber sign */
+.tk-warn .tk-wash { background: radial-gradient(circle at var(--tk-at), #FFF7D6 0, #FCEBA8 70%, #F8E08A 100%); }
+.tk-warn .tk-body { color: var(--ink); }
+.tk-warn .tk-sign .tk-shape { fill: #F2B632; stroke: #fff; stroke-width: 4; stroke-linejoin: round; filter: drop-shadow(0 10px 16px rgba(160, 104, 0, .35)); }
+.tk-warn .tk-sign .tk-mark { stroke: #4A3200; } .tk-warn .tk-sign .tk-dot { fill: #4A3200; }
+.tk-warn .tk-label { color: #8A5A00; }
+.tk-warn .tk-msg { background: rgba(255, 255, 255, .72); border-inline-start: 4px solid #E0A526; box-shadow: 0 10px 24px -18px rgba(120, 80, 0, .6); }
+.tk-warn .tk-btn { background: var(--ink); color: #fff; }
+/* the suspension: deep red, white words, a red sign ringed in white so it stays clear on the red */
+.tk-ban .tk-wash { background: radial-gradient(circle at var(--tk-at), #D2343F 0, #A81E2B 55%, #6E1019 100%); }
+.tk-ban .tk-body { color: #fff; }
+.tk-ban .tk-sign .tk-shape { fill: #D7263D; stroke: #fff; stroke-width: 5; stroke-linejoin: round; filter: drop-shadow(0 10px 18px rgba(60, 0, 8, .55)); }
+.tk-ban .tk-sign .tk-mark { stroke: #fff; } .tk-ban .tk-sign .tk-dot { fill: #fff; }
+.tk-ban .tk-label { color: #FFD3D6; }
+.tk-ban .tk-btn { background: #fff; color: #8E1622; box-shadow: 0 14px 24px -14px rgba(40, 0, 6, .8); }
+.tk-count { display: grid; grid-template-columns: repeat(4, minmax(0, 64px)); gap: 8px; margin: 2px 0 4px; }
+.tk-tile { padding: 10px 0 8px; border-radius: 14px; background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .28); }
+.tk-tile b { display: block; font: 600 24px/1 var(--sans); font-variant-numeric: tabular-nums; }
+.tk-tile small { display: block; margin-top: 4px; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; opacity: .8; }
+.tk-keeps { width: 100%; max-width: 30em; display: grid; gap: 6px; padding: 12px 14px; border-radius: 16px; background: rgba(0, 0, 0, .16); text-align: start; }
+.tk-keeps p { margin: 0; font-size: 13.5px; line-height: 1.4; display: flex; align-items: center; gap: 4px; }
+.tk-keeps span { display: inline-flex; }
+@keyframes tk-drop {
+  0% { transform: translateY(-80vh) scale(.7); opacity: 0; }
+  12% { opacity: 1; }
+  70% { transform: translateY(0) scale(1.06, .94); }
+  84% { transform: translateY(-14px) scale(.98, 1.02); }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+@keyframes tk-spread { from { clip-path: circle(0 at var(--tk-at)); } to { clip-path: circle(150% at var(--tk-at)); } }
+@keyframes tk-rise { to { opacity: 1; transform: none; } }
+@keyframes tk-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+html.still .takeover .tk-sign, html.still .takeover .tk-rise { opacity: 1; transform: none; animation: none !important; }
+html.still .takeover .tk-wash { clip-path: none; animation: none !important; }
+/* Explore while suspended */
+.ex-suspended .ex-sus-sign { width: 64px; height: 64px; margin: 8px auto 6px; display: grid; place-items: center; border-radius: 50%; background: #FBE3E5; color: #A81E2B; }
+.takeover .tk-btn:focus { outline: none; }
+.takeover .tk-btn:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+.tk-ban .tk-btn:focus-visible { outline-color: #fff; }

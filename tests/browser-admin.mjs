@@ -156,13 +156,15 @@ try {
   assert.equal(await sql(`select count(*) from public.warnings where user_id = '${uidB}'`), '1', 'the warning is kept');
   await waitFor(A, 'Warnings in this case');
   assert.match(await parties.nth(0).textContent(), /1 warning · 0 suspensions/, 'the record counts it');
-  // B reads it as "A message from Sukoon" and says they understand
-  await B.page.evaluate(() => window.dispatchEvent(new Event('app:push'))); await B.wait(1500);
-  await waitFor(B, 'A message from Sukoon');
+  // B's screen turns light yellow at once (the notification arrives while the app is open: D-92), and B says they understand
+  await B.page.evaluate(() => window.dispatchEvent(new Event('app:push'))); await B.wait(2600);
+  await B.page.locator('.takeover.tk-warn').waitFor({ timeout: 9000 });
+  await waitFor(B, 'You got a warning');
   await waitFor(B, 'Please speak with respect.');
-  assert.ok(!(await text(B, '.sheet')).includes(idA), 'the warning does not name the reporter');
+  assert.ok(!(await text(B, '.takeover')).includes(idA), 'the warning does not name the reporter');
   await shot(B, 'warning-received');
   await click(B, 'I understand'); await B.wait(1200);
+  assert.equal(await B.page.locator('.takeover').count(), 0, 'the yellow screen goes');
   assert.equal(await sql(`select seen_at is not null from public.warnings where user_id = '${uidB}'`), 't', 'marked as read');
   done.push('a case shows both IDs and records; the admin warns, and the person reads it without learning who reported');
 
@@ -173,14 +175,26 @@ try {
   await shot(A, 'admin-suspend');
   await A.page.getByRole('button', { name: 'Suspend for 3 days' }).click(); await A.wait(1600);
   assert.equal(await sql(`select banned_at is not null and not visible from public.profiles where id = '${uidB}'`), 't', 'suspended and out of Explore');
-  assert.equal(await sql(`select banned_until between now() + interval '71 hours' and now() + interval '73 hours' from auth.users where id = '${uidB}'`), 't', 'sign-in opens again in 3 days');
+  assert.equal(await sql(`select banned_until is null from auth.users where id = '${uidB}'`), 't', 'sign-in stays open (D-92)');
   await waitFor(A, 'suspended until');
   done.push('the admin suspends for 3 days; the person is out of Explore');
 
-  // 5. the suspended person cannot sign in again
+  // 5. B's screen turns red, with the countdown; learning stays open, Explore is closed (D-92)
+  await B.page.evaluate(() => window.dispatchEvent(new Event('app:push'))); await B.wait(2600);
+  await B.page.locator('.takeover.tk-ban').waitFor({ timeout: 9000 });
+  await waitFor(B, 'Your account is suspended');
+  assert.equal(await B.page.locator('.tk-count .tk-tile').count(), 4, 'a countdown: days, hours, minutes, seconds');
+  assert.equal(await B.page.locator('.tk-count [data-k="d"]').textContent(), '2', '2 whole days and some hours left');
+  assert.ok(!(await text(B, '.takeover')).includes('Rude in a report'), 'the admin\'s reason is not shown');
+  await shot(B, 'suspended-received');
+  await click(B, 'Continue to learning'); await B.wait(1400);
+  assert.equal(await B.page.evaluate(() => location.hash), '#journey', 'back to the path');
+  await nav(B, '#explore', 1400);
+  await waitFor(B, 'Explore is closed for now');
+  await shot(B, 'suspended-explore');
   await B.page.evaluate(async (id) => { const { signIn } = await import('/js/server.js'); try { await signIn(id, 'correct horse 42'); window.__r = 'signed in'; } catch (e) { window.__r = e.message; } }, idB);
-  assert.match(await B.page.evaluate(() => window.__r), /suspended/, 'sign-in is refused with a plain message');
-  done.push('the suspended person cannot sign in, and is told so in plain words');
+  assert.equal(await B.page.evaluate(() => window.__r), 'signed in', 'a suspended person can still sign in');
+  done.push('the suspended person sees the red screen with a countdown, keeps learning, finds Explore closed, and can still sign in');
 
   // 6. deal with the report
   await nav(A, '#admin', 1500);
