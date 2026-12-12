@@ -79,7 +79,7 @@ updated: 2026-12-11
 
 **v0.10.1: messages shared in a report (D-91).** **Tested** (SQL 21, `tests/e2e.test.mjs`, `tests/browser-two-phones.mjs`, `tests/browser-admin.mjs`). **Owner:** merge, run `supabase/21_report_messages.sql` (step 23), build the APK. Then in a test conversation: shield › Report › choose Last 5 or From a point (drag the pointer, or tap a message), send; in Admin controls › Cases press "Read the shared messages".
 
-**Moved to its own thread (owner, 12 Dec):** full-screen yellow warning and red suspension screens, and suspension blocking only Explore and conversations (learning stays open): script 22, step 24, D-92.
+**v0.10.2: full-screen warning and suspension; a suspension keeps learning open (D-92).** **Tested** (SQL 22, `tests/standing.test.mjs`, `tests/browser-admin.mjs`). **Owner:** merge, run `supabase/22_standing.sql` (step 24; it also lets anyone suspended before sign in again), build the APK. Then with a second test account: Admin controls › Cases or People › Warn: the other phone turns light yellow with the warning in the middle. Suspend for 3 days: it turns red with a countdown, "Continue to learning" goes back to the path, and Explore says "Explore is closed for now". With that app closed, the phone shows the notification instead.
 
 **v0.10.3: quick unlock with a PIN or fingerprint (D-93).** **Tested** (`tests/quick.test.mjs`, `tests/browser-quick.mjs` with a stand-in Keystore; the real Keystore only runs on a phone). **Owner:** merge, build the APK (it adds the Keystore plugin), install, then Me › Signed in as … › Quick unlock with a PIN: type your password, choose 4 digits twice, and try "Also use my fingerprint". Close the app fully and open it: the PIN pad or the fingerprint check opens it. No SQL step.
 
