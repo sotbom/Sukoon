@@ -68,3 +68,10 @@ test('base64url round trip, also for large data', () => {
   const big = new Uint8Array(200000).map((_, i) => i % 251);
   assert.deepEqual(E.unb64u(E.b64u(big)), big);
 });
+
+// The same stamp and text as supabase/tests/21_report_messages.test.sql: the phone and the database must agree,
+// or a shared message in a report could never be proven (D-91).
+test('frankOf matches the fingerprint the database checks', async () => {
+  const fp = await E.frankOf('uEKDQA04eds129fWI5th-yixLR45HqnAtnJg6xixrxo', 'Salaam! Kaise hain? ✓ ہاں');
+  assert.equal(fp, 'cd50db5931299677bdf0cf3b2ba0c7f371a9ebc1581e638c8e30892a1b1bc97e');
+});

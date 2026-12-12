@@ -460,6 +460,22 @@ export async function block(p) {
   S.people[p.id] = 'ended'; save();
 }
 export const report = (p, category, note) => Srv.reportPerson(p.pathId, category, note);
+// The messages on this phone that a report can share (D-91): readable, not deleted, oldest first.
+export const reportable = (p) => (P.path(p.id).lchat || []).filter((m) => m.id > 0 && !m.deleted && !m.locked && m.text);
+// A report with chosen messages. The server proves each one against the fingerprint it kept when it was sent.
+// Resolves { shared: true }, or { shared: false } when the server does not know step 23 yet (then the report goes
+// without the messages, as before).
+export async function reportWith(p, category, note, msgs) {
+  if (!msgs?.length) { await report(p, category, note); return { shared: false }; }
+  try {
+    await Srv.reportWithMessages(p.pathId, category, note, msgs.map((m) => ({ id: m.id, text: m.text, ...(m.fk ? { fk: m.fk } : {}) })));
+    return { shared: true };
+  } catch (e) {
+    if (e?.kind !== 'missing') throw e;
+    await report(p, category, note);
+    return { shared: false };
+  }
+}
 
 // ───────────── a wali, or none ─────────────
 // "Ask again" after a no: withdraw the old request so the wali is asked afresh.

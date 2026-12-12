@@ -732,15 +732,19 @@ function reportSheet(p, onBlocked) {
   let choice = null;
   const note = h('textarea', { rows: 3, maxlength: 1000, placeholder: 'What happened? (optional)', 'aria-label': 'What happened' });
   const alsoBlock = h('input', { type: 'checkbox', class: 'switch', 'aria-label': 'Also block' });
+  const share = shareMessages(p);
   sheet((close) => {
     const send = h('button', { class: 'btn btn-primary', disabled: true, onclick: async () => {
       send.disabled = true;
+      const msgs = share.chosen();
+      let res;
       try {
-        await Live.report(p, choice, note.value.trim());
+        res = await Live.reportWith(p, choice, note.value.trim(), msgs);
         if (alsoBlock.checked) { await Live.block(p); onBlocked(); }
       } catch (e) { send.disabled = false; return toast(e.message || 'That did not work. Try again.', 4500); }
       close(); haptic('success');
-      toast(alsoBlock.checked ? 'Reported and blocked. Thank you for telling us.' : 'Reported. Thank you for telling us.', 3500);
+      const shared = res.shared ? ` ${msgs.length} ${msgs.length === 1 ? 'message was' : 'messages were'} shared with it.` : msgs.length ? ' The messages could not go with it: the server is not ready for them yet.' : '';
+      toast((alsoBlock.checked ? 'Reported and blocked.' : 'Reported.') + shared + ' Thank you for telling us.', 4500);
     } }, 'Send the report');
     const opts = REPORT_REASONS.map(([k, label]) => h('label', { class: 'row' },
       h('input', { type: 'radio', name: 'report-why', value: k, onchange: () => { choice = k; send.disabled = false; } }),
@@ -749,9 +753,55 @@ function reportSheet(p, onBlocked) {
       h('p', { class: 'muted small' }, `Only the people who run Sukoon read this. ${p.handle} is not told who reported them, or that anyone did.`),
       h('div', { class: 'stack', role: 'radiogroup', 'aria-label': 'Reason' }, opts),
       note,
+      share.el,
       h('label', { class: 'row talk-row' }, h('span', { class: 'row-main' }, h('b', {}, 'Also block them'), h('small', {}, 'The conversation ends now, and you will never be introduced again.')), alsoBlock),
       send);
   }, { title: `Report ${p.handle}` });
+}
+
+// Sharing messages with a report (D-91): none, the last 5, 10 or 15, or every message from a point the reporter
+// chooses with the timeline pointer (drag it, or tap the message to start from). The chosen messages are shown
+// before sending. The server proves each one against the fingerprint it kept, so nobody can change what was said.
+const SHARE_CHOICES = [[0, 'None'], [5, 'Last 5'], [10, 'Last 10'], [15, 'Last 15'], [-1, 'From a point']];
+const SHARE_MAX = 100;
+function shareMessages(p) {
+  const all = Live.reportable(p);
+  const n = all.length;
+  let start = n, pick = 0;                     // start = index of the first shared message; n = none
+  const chips = h('div', { class: 'rp-chips', role: 'radiogroup', 'aria-label': 'Messages to share' });
+  const count = h('p', { class: 'small rp-count', 'aria-live': 'polite' });
+  const lowest = Math.max(0, n - SHARE_MAX);
+  const pointer = h('input', { type: 'range', class: 'rp-pointer', min: lowest, max: Math.max(lowest, n - 1), step: 1, value: Math.max(lowest, n - 1), 'aria-label': 'Share from this message onward' });
+  const items = all.map((m, i) => h('button', { type: 'button', class: 'rp-msg ' + (m.mine ? 'me' : 'them'), 'aria-label': `${m.mine ? 'You' : p.handle}: ${m.text}`,
+    onclick: () => { if (i >= lowest) { pick = -1; setStart(i, true); } } },
+    h('small', {}, `${m.mine ? 'You' : p.handle} · ${new Date(m.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}`),
+    h('span', {}, m.text)));
+  const list = h('div', { class: 'rp-list' }, items);
+  const timeline = h('div', { class: 'rp-timeline', hidden: true },
+    h('div', { class: 'rp-pointer-row' }, h('small', {}, 'Older'), pointer, h('small', {}, 'Newest')), list);
+  function paint() {
+    chips.replaceChildren(...SHARE_CHOICES.map(([k, label]) => h('button', { type: 'button', class: 'rp-chip' + (k === pick ? ' on' : ''), role: 'radio', 'aria-checked': String(k === pick),
+      disabled: k !== 0 && !n, onclick: () => { pick = k; setStart(k === 0 ? n : k === -1 ? Math.max(lowest, Math.min(start, n - 1)) : Math.max(lowest, n - k), true); } }, label)));
+    items.forEach((el, i) => el.classList.toggle('on', i >= start));
+    const k = n - start;
+    timeline.hidden = !k;
+    count.textContent = !n ? 'There are no messages on this phone to share.'
+      : !k ? 'No messages will be shared. You can share the last few, or choose where to start.'
+        : `${k} ${k === 1 ? 'message' : 'messages'}, yours and theirs, will go with the report, from ${new Date(all[start].at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}. The admins will read them. They are erased 90 days after the report is dealt with.`;
+  }
+  function setStart(i, scroll) {
+    start = Math.max(lowest, Math.min(n, i));
+    if (start < n) pointer.value = String(start);
+    paint();
+    if (scroll && start < n) requestAnimationFrame(() => items[start]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+  }
+  pointer.addEventListener('input', () => { pick = -1; setStart(Number(pointer.value), true); });
+  paint();
+  const el = h('section', { class: 'rp-share' },
+    h('b', {}, 'Share messages with the report?'),
+    h('p', { class: 'muted small' }, 'Messages are private: nobody at Sukoon can read them unless you choose to share some here.'),
+    chips, count, timeline);
+  return { el, chosen: () => all.slice(start) };
 }
 
 // Ending a conversation (0.8.5): a reason is optional, and the writer decides whether the other may read it.

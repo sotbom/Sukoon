@@ -12,7 +12,7 @@ const CATEGORY = { disrespect: 'Disrespect', pressure: 'Pressure', inappropriate
 const NO_WALI = { none: 'Has no wali', unsafe: 'Not safe to involve family', blocking: 'Family is blocking', other: 'Other' };
 const ACTION = { ban: 'Suspended', unban: 'Lifted the suspension of', resolve_report: 'Dealt with a report about', add_admin: 'Made an admin:', purge_suspended: 'Deleted after 30 days suspended:',
   set_role: 'Changed the role of', remove_admin: 'Removed as admin:', propose: 'Proposed, about', approve: 'Approved a proposal about', decline: 'Declined a proposal about',
-  warn: 'Warned', suspension_ended: 'The suspension ended for' };
+  warn: 'Warned', suspension_ended: 'The suspension ended for', read_messages: 'Read the shared messages about' };
 const AUTOMATIC = new Set(['purge_suspended', 'suspension_ended']);
 // Roles (0.9.9, D-89). The server checks every action; the app only shows the buttons a role may use.
 const ROLES = { owner: 'Owner', moderator: 'Independent moderator', dependent: 'Dependent moderator', viewer: 'Viewer' };
@@ -175,10 +175,33 @@ export function Admin() {
             party('Reporter', r.reporter, r.reporter_history, r)),
           warned.length > 0 && h('div', { class: 'adm-warned' }, h('small', { class: 'muted' }, 'Warnings in this case'),
             ...warned.map((w) => h('p', { class: 'small' }, h('b', {}, w.who || '?'), ` · ${when(w.at)} · by ${w.by || 'a removed admin'}: `, h('span', { class: 'muted' }, w.message)))),
+          sharedLine(r),
           r.resolved_at && h('p', { class: 'muted small' }, `Dealt with ${when(r.resolved_at)}${r.resolution ? ': ' + r.resolution : ''}`),
           resolve && h('div', { class: 'adm-actions adm-close' }, resolve));
       }), toggle);
     } catch (e) { failed(e); }
+  }
+  // Messages the reporter chose to share (D-91). Each was proven by the server against its fingerprint.
+  // A viewer sees only how many; every reading is logged.
+  function sharedLine(r) {
+    const n = Number(r.shared) || 0;
+    if (!n) return null;
+    if (r.shared_erased_at) return h('p', { class: 'muted small' }, `${plural(n, 'message was', 'messages were')} shared; erased ${day(r.shared_erased_at)}, 90 days after the case was closed.`);
+    if (role === 'viewer') return h('p', { class: 'muted small' }, `${plural(n, 'message was', 'messages were')} shared. A viewer cannot read them.`);
+    return h('div', { class: 'adm-actions' }, h('button', { class: 'btn btn-quiet', onclick: () => readShared(r) }, `Read the ${plural(n, 'shared message', 'shared messages')}`));
+  }
+  async function readShared(r) {
+    let x;
+    try { x = await Srv.adminReportMessages(r.id); } catch (e) { return toast(e.message || 'That did not work.', 4500); }
+    const side = { reporter: 'Reporter', reported: 'Reported' };
+    const list = Array.isArray(x?.messages) ? x.messages : [];
+    sheet(() => h('div', { class: 'sheet-body' },
+      h('p', { class: 'muted small' }, `Shared by the reporter, ${who(r.reporter)}. Each one matches what was sent: the server checked it against the fingerprint kept when it was written.`),
+      list.length ? h('div', { class: 'adm-msgs' }, list.map((m) => h('div', { class: 'adm-msg ' + (m.side || '') },
+        h('small', {}, `${side[m.side] || 'Someone'} · ${m.author || 'a deleted account'} · ${when(m.at)}`), h('span', {}, m.text))))
+        : h('p', { class: 'muted' }, x?.erased_at ? `Erased ${day(x.erased_at)}.` : 'No messages.'),
+      h('p', { class: 'muted small' }, x?.erase_at ? `They will be erased on ${day(x.erase_at)}.` : 'They are erased 90 days after the case is closed. Your reading is written to the log.')),
+    { title: `${plural(list.length, 'shared message', 'shared messages')}` });
   }
   function resolveSheet(r) {
     if (proposes()) return proposeSheet('resolve_report', null, { report: r.id }, reload, 'The case leaves the open list. ');

@@ -96,6 +96,9 @@ try {
   const uidA = await mine(A, (S) => S.session.uid), uidB = await mine(B, (S) => S.session.uid);
   await sql(`update public.profiles set handle = 'Rude Stone', visible = true where id = '${uidB}'`);
   await sql(`insert into public.reports (reporter_id, reported_id, category, note) values ('${uidA}', '${uidB}', 'disrespect', '<img src=x onerror=alert(1)> was rude')`);
+  // two messages shared with the report (D-91), as report_with_messages keeps them after proving them
+  await sql(`insert into public.report_messages (report_id, message_id, author_id, body, sent_at) select r.id, g, case g when 1 then '${uidB}'::uuid else '${uidA}'::uuid end, case g when 1 then 'Give me your number <b>now</b>' else 'Please stop.' end, now() - interval '1 hour' + g * interval '1 minute' from public.reports r, generate_series(1, 2) g`);
+  await sql(`update public.reports set shared_count = 2`);
   await sql(`insert into public.no_wali_declarations (user_id, category, reason) values ('${uidB}', 'unsafe', 'My family is not safe to involve.')`);
 
   // 1. nobody is an admin yet
@@ -138,6 +141,14 @@ try {
   assert.equal((await parties.nth(1).locator('.adm-id').textContent()), idA, 'the reporter\'s ID');
   assert.match(await parties.nth(0).textContent(), /0 warnings · 0 suspensions · 1 reported about them/, 'and their record');
   await shot(A, 'admin-case');
+  // the shared messages: read in a sheet, with each side named; the reading is logged
+  await click(A, 'Read the 2 shared messages'); await A.wait(1200);
+  const shared = await text(A, '.sheet');
+  assert.ok(shared.includes('Give me your number <b>now</b>') && shared.includes(`Reported · ${idB}`) && shared.includes(`Reporter · ${idA}`), 'the shared messages, as text: ' + shared);
+  assert.equal(await A.page.locator('.sheet b').count(), 0, 'no markup from people is run');
+  await shot(A, 'admin-shared');
+  await A.page.keyboard.press('Escape'); await A.page.locator('.sheet-wrap').last().click({ position: { x: 10, y: 10 } }).catch(() => {}); await A.wait(500);
+  assert.equal(await sql(`select count(*) from public.admin_log where action = 'read_messages'`), '1', 'the reading is in the log');
   await parties.nth(0).getByRole('button', { name: 'Warn', exact: true }).click(); await A.wait(500);
   await A.page.getByLabel('The warning').fill('Please speak with respect. Another report will mean a suspension.');
   await shot(A, 'admin-warn');
