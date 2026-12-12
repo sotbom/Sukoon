@@ -6,7 +6,7 @@
 // A wali still sees no names and cannot read any conversation unless their own person shares it (D-53, D-59).
 // Every rule stays in the database; this screen only asks and shows.
 import { h, icon, haptic, toast, sheet, withEye } from '../dom.js';
-import { receiptLinesFrom } from '../live.js';
+import { receiptLinesFrom, wardCopies, ensureChatKey } from '../live.js';
 import * as Push from '../push.js';
 import { S, save } from '../store.js';
 import { BRAND } from '../content/brand.js';
@@ -15,7 +15,7 @@ import { lantern } from '../art.js';
 import { guide, clouds } from '../guide.js';
 import { sfx } from '../sound.js';
 import { canVault, hasVault, vaultId, settled } from '../vault.js';
-import { reconnect, syncProfile, ServerError, signedIn, acceptInvite, myWards, waliRequests, answerRequest, wardNews, myReceipts } from '../server.js';
+import { reconnect, syncProfile, ServerError, signedIn, acceptInvite, myWards, waliRequests, answerRequest, wardNews } from '../server.js';
 import { switchAccount, passwordSheet, signOut, deleteAccount } from './me.js';
 import { waliEvents } from '../wali-events.js';
 
@@ -37,7 +37,8 @@ export function readCopy(who, copy) {
   const lines = receiptLinesFrom(copy.lines);
   sheet(() => h('div', { class: 'sheet-body copy' },
     h('p', { class: 'muted small' }, `${who} chose to share this with you. Please keep it private.`),
-    !lines.length && h('p', { class: 'muted' }, 'There is nothing left to read in this copy.'),
+    !lines.length && h('p', { class: 'muted' }, copy.unreadable
+      ? 'This copy was locked for a key this phone no longer has. Ask them to share it again.' : 'There is nothing left to read in this copy.'),
     h('div', { class: 'copy-lines' }, lines.map((l) => h('div', { class: 'copy-line' + (l.mine ? ' mine' : '') },
       h('b', {}, l.mine ? who : 'A potential spouse'), h('p', {}, l.text))))), { title: 'A shared conversation' });
 }
@@ -243,7 +244,8 @@ export function WaliHome(onSwitch, onBack) {
     try {
       const [wards, reqs] = [await myWards(), await waliRequests()];
       const news = await wardNews().catch(() => []);     // needs script 05; older servers simply have no news
-      const copies = await myReceipts().catch(() => []);
+      await ensureChatKey().catch(() => {});             // private chat (D-87): a copy can be locked for me only once I have a key
+      const copies = await wardCopies().catch(() => []);
       data = { wards, reqs, news, copies }; loaded = true;
       const known = seen();
       if (!known.linked && wards.length && tab === 'invite') tab = 'home';

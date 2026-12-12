@@ -13,6 +13,9 @@ import { S, save } from './store.js';
 import { SECTIONS } from './content/together.js';
 import { TOPICS } from './content/people.js';
 import * as P from './shared-path.js';
+import * as E from './e2e.js';
+import { hasVault } from './vault.js';
+import { backupNow } from './backup.js';
 
 export const active = () => Srv.signedIn() && S.role === 'seeker';
 export const idFor = (uid) => 'u-' + uid;
@@ -61,6 +64,7 @@ export function refresh({ force = false } = {}) {
     try {
       if (!S.live.at) await learnVisibility().catch(() => {}); // first time on this device: the server knows whether I am visible
       if (S.live.visible) await Srv.syncProfile();
+      ensureChatKey().catch(() => {});   // so that the other person can write to me as soon as a conversation opens
       const paths = await Srv.myPaths();
       const found = S.live.visible ? await Srv.explorePeople() : [];
       const stars = S.live.visible ? await Srv.myStars().catch(() => null) : null;
@@ -206,6 +210,67 @@ export async function stepBack(p) {
   await Srv.endPath(p.pathId);
 }
 
+// ───────────── private chat: this account's key (0.9.7, D-87) ─────────────
+// Made on this phone the first time it is needed, kept only in the account's locked box (and its locked copy on the
+// server). The public half is sent to the server. Resolves the key pair, or null where private chat cannot work
+// (no locked box, no WebCrypto, or a server without step 19: then the chat works as before).
+let keyTask = null, keyChecked = '';
+export function ensureChatKey() {
+  if (!Srv.signedIn() || !hasVault() || !E.canSeal()) return Promise.resolve(null);
+  const uid = S.session?.uid || '';
+  if (E.isKeys(S.chatKey) && keyChecked === uid + S.chatKey.pub) return Promise.resolve(S.chatKey);
+  if (keyTask) return keyTask;
+  keyTask = (async () => {
+    try {
+      let k = E.isKeys(S.chatKey) ? S.chatKey : null, made = false;
+      if (!k) { k = await E.makeKeys(); made = true; }
+      try { await Srv.setChatKey(k.pub, false); }
+      catch (e) {
+        if (e?.kind === 'missing') return null;
+        if (!/different security key/i.test(e?.message || '')) throw e;
+        // The server has another key for this account. If this phone has none of its own, the old one is lost (a
+        // forgotten password): replace it openly, and the other person is told. If this phone has its own, another
+        // phone made a newer one: this phone keeps quiet, so the two do not take turns replacing each other.
+        if (!made) { S.chatKey = { ...k, stale: true }; save(); throw Object.assign(new Error('This phone\'s chat key is out of date. Sign out of this phone and sign in again to bring the current one.'), { kind: 'stale' }); }
+        await Srv.setChatKey(k.pub, true);
+      }
+      if (made || S.chatKey?.stale) { S.chatKey = k; save(); backupNow({ force: true }); }
+      keyChecked = uid + k.pub;
+      return k;
+    } finally { keyTask = null; }
+  })();
+  return keyTask;
+}
+const peerKeyFrom = (x) => (x && typeof x === 'object' && /^[A-Za-z0-9_-]{80,100}$/.test(x.pub || '') ? { pub: x.pub, changes: Number(x.changes) || 0 } : null);
+// The other person's key for this conversation. The first one seen is remembered on this phone; if it changes later,
+// the path is marked (keyChangedAt) and the chat says "Their security key changed".
+async function peerKey(p) {
+  let got;
+  try { got = peerKeyFrom(await Srv.chatPeerKey(p.pathId)); } catch (e) { if (e?.kind === 'missing') return null; throw e; }
+  const st = P.path(p.id);
+  if (got && st.peerKey?.pub && st.peerKey.pub !== got.pub) P.mirror(p.id, { peerKey: got, keyChangedAt: Date.now() });
+  else if (got && st.peerKey?.pub !== got.pub) P.mirror(p.id, { peerKey: got });
+  return got;
+}
+async function convKeyFor(p) {
+  const mine = await ensureChatKey();
+  if (!mine) return null;
+  const theirs = await peerKey(p);
+  if (!theirs) return { mine, conv: null };
+  return { mine, conv: await E.conversationKey(mine, theirs.pub, p.pathId) };
+}
+// A locked message from the server -> its text, or a note in its place. Never throws.
+const OLD_KEY = 'This message was locked with an earlier key and cannot be opened on this phone.';
+const BROKEN = 'This message could not be opened.';
+async function openRow(m, keys, p) {
+  if (m.sealed !== true || m.deleted === true) return m;
+  if (!keys?.conv) return { ...m, body: OLD_KEY, locked: true };
+  try {
+    const got = await E.openMessage(keys.conv, m.body, m.mine === true ? S.session.uid : p.uid);
+    return got.old ? { ...m, body: OLD_KEY, locked: true } : { ...m, body: got.text, fk: got.fk };
+  } catch { return { ...m, body: BROKEN, locked: true }; }
+}
+
 // ───────────── the conversation (0.8) ─────────────
 // The server decides when it opens, who may read it, and when it ends. Here its answers are copied into the path:
 // `conv` (where it stands) and `lchat` (the messages, kept on this phone, encrypted with everything else).
@@ -224,7 +289,8 @@ export function convFrom(c) {
 export const messageFrom = (m) => {
   const deleted = m.deleted === true;
   return { id: Number(m.id) || 0, mine: m.mine === true, text: deleted ? '' : para(m.body, 2000), topic: !deleted && TOPIC_IDS.includes(m.topic) ? m.topic : null,
-    replyTo: Number(m.reply_to) > 0 ? Number(m.reply_to) : null, deleted, at: Date.parse(m.created_at) || Date.now() };
+    replyTo: Number(m.reply_to) > 0 ? Number(m.reply_to) : null, deleted, at: Date.parse(m.created_at) || Date.now(),
+    ...(m.locked === true ? { locked: true } : {}), ...(typeof m.fk === 'string' && !deleted ? { fk: m.fk } : {}) };
 };
 // Mark the messages the server says were deleted. Returns the new list, or null when nothing changed.
 export function applyDeleted(list, ids) {
@@ -255,7 +321,10 @@ export function pullChat(p) {
     try {
       const st = P.path(p.id), after = st.lastMsgId || 0;
       const [conv, got] = await Promise.all([Srv.conversationState(p.pathId), fetchChat(p.pathId, after)]);
-      const fresh = got.rows.map(messageFrom).filter((m) => m.id > after && (m.text || m.deleted));
+      const keys = got.rows.some((m) => m.sealed === true) ? await convKeyFor(p).catch(() => null) : null;
+      const rows = [];
+      for (const m of got.rows) rows.push(await openRow(m, keys, p));
+      const fresh = rows.map(messageFrom).filter((m) => m.id > after && (m.text || m.deleted));
       const c = convFrom(conv);
       const patch = { conv: c, family: got.family, receipt: got.receipt };
       if (st.readId == null) patch.readId = after;   // before 0.8.8 nothing was counted: what was already here counts as read
@@ -285,7 +354,15 @@ export async function startChat(p) {
   save();
   return c;
 }
+// The text is locked on this phone (D-87). On a server without step 19 it goes as before.
 export async function sendChat(p, text, topic, replyTo) {
+  const keys = await convKeyFor(p);
+  if (keys) {
+    if (!keys.conv) throw new Error(`${p.handle || 'The other person'} needs to open the updated Sukoon once before you can write. Your message was not sent.`);
+    const s = await E.sealMessage(keys.conv, text, S.session.uid);
+    await Srv.sendSealed(p.pathId, s.body, s.frank, topic, replyTo);
+    return pullChat(p);
+  }
   try { await Srv.sendChat(p.pathId, text, topic, replyTo); }
   catch (e) { if (e?.kind !== 'missing' || replyTo) throw e; await Srv.sendMessage(p.pathId, text, topic); }
   return pullChat(p);
@@ -297,15 +374,44 @@ export async function deleteMessage(p, msgId) {
   if (marked) { P.mirror(p.id, { lchat: marked }); save(); }
   return pullChat(p).catch(() => ({ changed: true, fromThem: 0 }));
 }
+// The copy for my wali (D-59) is locked on this phone for my wali's key: what this phone has, up to now, without
+// deleted messages. It does not follow the conversation by itself; sharing again brings it up to date.
 export async function shareReceipt(p) {
-  const r = await Srv.shareReceipt(p.pathId);
+  const r = await shareSealed(p).catch(async (e) => { if (e?.kind !== 'missing') throw e; return Srv.shareReceipt(p.pathId); });
   P.mirror(p.id, { receipt: receiptFrom(r) || { at: Date.now() } }); save();
+}
+async function shareSealed(p) {
+  const mine = await ensureChatKey();
+  if (!mine) throw Object.assign(new Error('old server'), { kind: 'missing' });
+  const w = await Srv.myWaliKey();
+  if (!w?.pub) throw new Error('Your wali needs to open the updated Sukoon once before you can share.');
+  await pullChat(p).catch(() => {});
+  const all = P.path(p.id).lchat || [];
+  const lines = all.filter((m) => !m.deleted && !m.locked && m.text).slice(-1500).map((m) => ({ id: m.id, mine: m.mine, text: m.text, at: m.at }));
+  const upto = all.length ? all[all.length - 1].id : 0;
+  if (!lines.length || !upto) throw new Error('There are no messages to share yet.');
+  return Srv.shareSealedCopy(p.pathId, await E.sealFor(w.pub, { v: 1, lines }), upto);
 }
 export async function unshareReceipt(p) {
   await Srv.unshareReceipt(p.pathId);
   P.mirror(p.id, { receipt: null }); save();
 }
 // For a wali: each copy shared with them, as lines of text. `mine` = written by the person they stand beside.
+// For a wali: the copies shared with me, opened on this phone. Older servers send them readable (my_receipts).
+export async function wardCopies() {
+  let boxes;
+  try { boxes = await Srv.mySealedCopies(); } catch (e) { if (e?.kind !== 'missing') throw e; return Srv.myReceipts(); }
+  const mine = await ensureChatKey().catch(() => null);
+  const out = [];
+  for (const c of Array.isArray(boxes) ? boxes : []) {
+    const gone = new Set((Array.isArray(c?.deleted) ? c.deleted : []).map(Number));
+    let lines = [], unreadable = false;
+    try { lines = (await E.openFor(mine, c.box)).lines || []; } catch { unreadable = true; }
+    out.push({ link_id: c?.link_id, shared_at: c?.shared_at, unreadable,
+      lines: (Array.isArray(lines) ? lines : []).filter((l) => !gone.has(Number(l?.id))).map((l) => ({ mine: l?.mine === true, body: l?.text, at: l?.at ? new Date(l.at).toISOString() : null })) });
+  }
+  return out;
+}
 export const receiptLinesFrom = (lines) => (Array.isArray(lines) ? lines : []).slice(0, 2000)
   .map((l) => ({ mine: l?.mine === true, text: para(l?.body, 2000), at: Date.parse(l?.at) || null })).filter((l) => l.text);
 export async function chooseFamily(p, yes) {

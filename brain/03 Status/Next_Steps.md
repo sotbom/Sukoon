@@ -69,6 +69,10 @@ updated: 2026-12-11
 
 **v0.9.6: the owner's answers to D-77 to D-81 (D-82 to D-86).** **Tested**. **Owner:** merge after 0.9.5, run `supabase/16_admins_deletion_stars.sql` (step 18), build the APK. Then try: Admin › People › look up an ID › Make admin; Star someone from their introduction and see "Starred by you" in Explore; with a spare test account, Delete my account, then sign in again and choose "Keep my account". Optional: in Supabase › Integrations › Cron, switch Cron on and run step 18 again, so that deletions happen every night by themselves (otherwise they happen when an admin opens the Admin screen).
 
+**v0.9.7: private chat (D-87).** **Tested** (SQL 17, `tests/e2e.test.mjs`, the two-phone walk with locked messages). **Owner:** merge after 0.9.6 (PR 24), run `supabase/17_private_chat.sql` (step 19), build the APK, install it on **every** test phone (seekers and walis) and open the app once on each, so each sends its key. Old test messages on the server are erased on the first run; the phones keep their own copy. Then send a message, and in Supabase › Table Editor › messages check that `body` starts with `s1.` and cannot be read. An older app is told "Please update Sukoon".
+
+**Next (planned 12 Dec, [[Decision_Log]] D-87):** the admin console from Settings (Overview graphs, Cases, People, Approvals, Admins, Log, Pilot); admin roles (owner, independent moderator, dependent moderator, viewer); cases with warnings and suspensions for some days or for good; sharing the last 5, 10 or 15 messages, or from a chosen point, in a report, proved by the fingerprints.
+
 **Backlog (owner idea, 12 Dec, not for now):** show in Explore only people whose non-negotiables are the same or similar to mine, so each person's Explore fits them (D-86). Needs a clear list of which answers count as non-negotiable, and the owner's yes on how strict "similar" is.
 
 **v0.9 continued with the Admin screen inside the app (D-63, re-confirmed D-76):** reports, no-wali reasons, ban and unban, all checked by the database.

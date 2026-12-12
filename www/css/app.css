@@ -1099,3 +1099,7 @@ details.tg-row > :not(summary) { margin-top: 12px; }
 .star-btn { display: inline-flex; align-items: center; gap: 6px; margin: 8px auto 0; padding: 6px 14px; border-radius: 99px; border: 1px solid var(--line, #e3dccf); background: transparent; color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
 .star-btn.on { border-color: var(--brass-deep); color: var(--brass-deep); }
 .star-btn.on svg { fill: currentColor; }
+
+/* Private chat (0.9.7, D-87) */
+.ch-private { margin: 0; padding: 6px 16px; text-align: center; font-size: 12.5px; color: var(--muted, #6b6b6b); background: rgba(255,255,255,.6); flex: none; }
+.ch-private.warn { color: #6B5320; background: #FFFBEF; box-shadow: 0 1px 0 #F1E2BB; }
