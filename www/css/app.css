@@ -1092,3 +1092,10 @@ details.tg-row > :not(summary) { margin-top: 12px; }
 .privacy-more summary { cursor: pointer; font-weight: 500; font-size: 14.5px; }
 .privacy-more .plain { margin-top: 10px; }
 .adm-code { font: 500 20px/1.2 var(--sans); letter-spacing: .12em; user-select: all; }
+
+/* Stars in Explore (0.9.6, D-81): private to the one who starred */
+.pc-star { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; margin-bottom: 4px; color: var(--brass-deep); font-size: 12px; font-weight: 600; }
+.pc-star svg { fill: currentColor; }
+.star-btn { display: inline-flex; align-items: center; gap: 6px; margin: 8px auto 0; padding: 6px 14px; border-radius: 99px; border: 1px solid var(--line, #e3dccf); background: transparent; color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
+.star-btn.on { border-color: var(--brass-deep); color: var(--brass-deep); }
+.star-btn.on svg { fill: currentColor; }

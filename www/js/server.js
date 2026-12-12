@@ -22,7 +22,7 @@ async function call(path, { method = 'GET', token, body, prefer } = {}) {
 function fail(r, fallback) {
   const code = r.json?.error_code || r.json?.code || r.json?.error || '';
   if (code === 'invalid_credentials' || code === 'invalid_grant') return new ServerError('credentials', 'That ID and password do not match.');
-  if (code === 'user_banned') return new ServerError('banned', 'This account has been suspended. If you think this is a mistake, please contact the Sukoon team.');
+  if (code === 'user_banned') return new ServerError('banned', 'This account has been suspended. If you think this is a mistake, please contact the Sukoon team. If it is not resolved within 30 days of the suspension, the account and its data are deleted.');
   if (code === 'user_already_exists') return new ServerError('taken', 'That ID is already in use.');
   if (code === 'weak_password') return new ServerError('weak', 'Please choose a longer password.');
   if (code === 'same_password') return new ServerError('same', 'The new password must be different from the old one.');
@@ -86,14 +86,14 @@ export async function reconnect(password) {
 }
 
 // The person's own row. Created once with their role; afterwards only name, gender and card can change.
-// Names are unique (0.9.3, supabase/13_names_and_steps.sql). If mine is taken, a free one is chosen, saved,
-// and the app tells the person (event 'app:renamed').
+// Names are unique (0.9.3, supabase/13_names_and_steps.sql). If mine is taken, the same name with a number is
+// chosen (D-79, 0.9.6: "Quiet River 2"), saved, and the app tells the person (event 'app:renamed').
 const nameTaken = (r) => r.status === 409 && r.json?.code === '23505' && /handle/.test((r.json?.message || '') + (r.json?.details || ''));
 export async function pushProfile(role) {
   try { return await pushProfileOnce(role); }
   catch (e) {
     if (e.kind !== 'name_taken') throw e;
-    const was = S.profile.handle, next = await freeName([was]);
+    const was = S.profile.handle, next = (await numberedName(was).catch(() => null)) || await freeName([was]);
     S.profile.handle = next; save();
     window.dispatchEvent(new CustomEvent('app:renamed', { detail: { was, next } }));
     return pushProfileOnce(role);
@@ -356,15 +356,17 @@ export const adminBan = (uid, reason) => rpc13('admin_ban', { p_user: uid, p_rea
 export const adminUnban = (uid) => rpc13('admin_unban', { p_user: uid });
 export const adminActions = () => rpc13('admin_actions').then((x) => x || []);
 
-// v0.9.2 (supabase/12_account.sql): delete my own account, at once and for good (B-02).
+// v0.9.2 (supabase/12_account.sql): delete my own account (B-02). From step 18 (0.9.6, D-78) the server waits
+// 14 days before deleting, and signing in within them can undo it (myDeletion, keepMyAccount).
 export async function deleteMyAccount() {
   const r = await rest('rpc/delete_my_account', { method: 'POST', body: {} });
   if (!r.ok) {
     if (r.status === 404) throw new ServerError('missing', 'The server does not know this yet. Has step 14 (12_account.sql) been run in Supabase?');
     throw said(r, 'The account could not be deleted (' + r.status + ').');
   }
+  const at = await myDeletion().catch(() => null);   // a date: deleted then (step 18); null: deleted now (older server)
   S.session = null; save();
-  return true;
+  return at;
 }
 
 // v0.9.3 (supabase/13_names_and_steps.sql): which setup steps the server has run (B-22). Null if step 15 is missing.
@@ -393,3 +395,34 @@ export const adminInvites = () => rpc16('admin_invites');
 export const adminCreateInvite = (uses, note) => rpc16('admin_create_invite', { p_uses: uses, p_note: note || null });
 export const adminRevokeInvite = (code) => rpc16('admin_revoke_invite', { p_code: code });
 export const adminSetInviteOnly = (on) => rpc16('admin_set_invite_only', { p_on: !!on });
+
+// v0.9.6 (supabase/16_admins_deletion_stars.sql, step 18): the owner's answers to D-77, D-78 and D-81.
+async function rpc18(name, body = {}) {
+  const r = await rest('rpc/' + name, { method: 'POST', body });
+  if (!r.ok) {
+    if (r.status === 404) throw new ServerError('missing', 'The server does not know this yet. Has step 18 (16_admins_deletion_stars.sql) been run in Supabase?');
+    throw said(r, 'That did not work (' + r.status + ').');
+  }
+  return r.json;
+}
+export const adminAddAdmin = (signInId) => rpc18('admin_add_admin', { p_sign_in: signInId });
+// Deletes the accounts whose time has come (suspended 30 days, or 14 days after asking). Quietly nothing on an older server.
+export const purgeDue = () => rpc18('purge_due').catch((e) => { if (e.kind === 'missing') return 0; throw e; });
+// When this account will be deleted, or null. Null too on a server without step 18 (deletion was immediate there).
+export async function myDeletion() {
+  try { const at = await rpc18('my_deletion'); return at ? new Date(at) : null; } catch (e) { if (e.kind === 'missing') return null; throw e; }
+}
+export const keepMyAccount = () => rpc18('keep_my_account');
+// Stars (D-81): private. The other person is never told. Null from myStars on a server without step 18.
+export const starPerson = (uid, on) => rpc18('star_person', { p_target: uid, p_on: !!on });
+export async function myStars() {
+  try { const x = await rpc18('my_stars'); return Array.isArray(x) ? x : []; } catch (e) { if (e.kind === 'missing') return null; throw e; }
+}
+// Names (D-79): a taken name is kept, with a number: "Quiet River 2". Null if no number up to 99 is free.
+export const baseName = (handle) => String(handle || '').replace(/ (\(\d+\)|\d+)$/, '');
+export async function numberedName(handle) {
+  const base = baseName(handle);
+  if (await nameFree(base)) return base;
+  for (let n = 2; n < 100; n++) { const next = `${base} ${n}`; if (next.length <= 40 && await nameFree(next)) return next; }
+  return null;
+}

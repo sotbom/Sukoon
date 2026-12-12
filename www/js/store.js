@@ -36,6 +36,7 @@ const fresh = () => ({
   notes: {},        // candidateId -> { chapterId -> { text, done } }
   demo: { unlockAll: false, dayOffset: 0 },
   flags: {},        // one-off UI hints already shown
+  stars: {},        // personId -> true: people starred in Explore (D-81). Private: for real people the server keeps them, and never tells
   push: { on: false },   // notifications while the app is closed (push.js); `token` once registered
   notices: { list: [], seenAt: 0, toasted: {} }, // the Notices list (notices.js); seenAt = when the list was last opened
   waliSeen: {},     // a wali's phone: news already acknowledged and shared conversations already opened (screens/wali.js)
@@ -52,7 +53,7 @@ function load(given) {
       if (!old || typeof old !== 'object' || Array.isArray(old)) return defaults;
       const merged = { ...defaults, ...old, profile: { ...defaults.profile, ...old.profile }, demo: { ...defaults.demo, ...old.demo },
         settings: { ...defaults.settings, ...old.settings }, taaruf: { ...defaults.taaruf, ...old.taaruf } };
-      for (const key of ['lessons','answers','share','cards','people','reveals','photoReveals','notes','flags','shared']) {
+      for (const key of ['lessons','answers','share','cards','people','reveals','photoReveals','notes','flags','shared','stars']) {
         if (!merged[key] || typeof merged[key] !== 'object' || Array.isArray(merged[key])) merged[key] = {};
       }
       if (!Array.isArray(merged.journal)) merged.journal=[];

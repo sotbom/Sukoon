@@ -1,6 +1,8 @@
 -- Sukoon, step 17 (v0.9.5): Explore shows a different, fair slice each day (B-20).
 -- Paste the whole file into Supabase > SQL Editor > New query, then press Run. Safe to run more than once.
 -- Run it after 01 to 14.
+-- Step 18 (16_admins_deletion_stars.sql) changes the order again (stars, D-81). If you run this file again after
+-- step 18, run step 18 again too.
 --
 -- What it changes:
 --   explore_people()   still at most 60 people, and the people interested in me still first (D-65). The rest

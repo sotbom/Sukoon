@@ -149,6 +149,7 @@ try {
   await A.page.getByRole('tab', { name: 'People', exact: true }).click(); await A.wait(1200);
   await A.wait(800); await shot(A, 'admin-people');
   await waitFor(A, 'Rude in a report');
+  await waitFor(A, 'unless the suspension is lifted');    // D-77: deleted after 30 days
   await click(A, 'Lift the suspension'); await A.wait(500);
   await click(A, 'Lift it'); await A.wait(1500);
   await waitFor(A, 'Nobody is suspended.');
@@ -157,10 +158,17 @@ try {
   await waitFor(A, '1 reports about them');
   done.push('the suspension is lifted; a person can be looked up by ID');
 
+  // 7b. make B an admin from the app (D-77, 0.9.6)
+  await click(A, 'Make admin'); await A.wait(500);
+  await A.page.locator('.sheet').last().getByRole('button', { name: 'Make admin', exact: true }).click(); await A.wait(1500);
+  assert.equal(await sql(`select count(*) from public.admins where user_id = '${uidB}'`), '1', 'B is an admin');
+  await sql(`select public.remove_admin('${idB}')`);
+  done.push('an admin makes another person an admin by sign-in ID');
+
   // 8. the log
   await A.page.getByRole('tab', { name: 'Log', exact: true }).click(); await A.wait(1200);
   const log = await text(A, '.adm-body');
-  assert.ok(log.indexOf('Lifted the suspension') < log.indexOf('Dealt with a report') && log.indexOf('Dealt with a report') < log.indexOf('Suspended Rude'), 'the log, newest first: ' + log);
+  assert.ok(log.indexOf('Made an admin:') < log.indexOf('Lifted the suspension') && log.indexOf('Lifted the suspension') < log.indexOf('Dealt with a report') && log.indexOf('Dealt with a report') < log.indexOf('Suspended Rude'), 'the log, newest first: ' + log);
   await shot(A, 'admin-log');
   done.push('the log lists every action, newest first');
 

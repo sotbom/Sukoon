@@ -66,18 +66,21 @@ export async function signOut() {
   location.hash = ''; location.reload();
 }
 
-// Delete my account (0.9.2, B-02): the server deletes it and everything that belongs to it (supabase/12_account.sql).
+// Delete my account (0.9.2, B-02). From 0.9.6 (D-78, supabase/16_admins_deletion_stars.sql) the server waits
+// 14 days: signing in with the same ID and password within them can undo it. Then everything is deleted.
 export async function deleteAccount() {
-  const yes = await confirmSheet({ title: 'Delete your account?', body: 'Your account is deleted from the server at once, and from this phone: your card, photo, answers, messages and saved progress. Your interest is withdrawn and any introduction or conversation comes to rest; the other person is not told why. Your sign-in ID will not work again. This cannot be undone.', yes: 'Delete my account', no: 'Keep it', danger: true });
+  const yes = await confirmSheet({ title: 'Delete your account?', body: 'You leave Explore at once, your interest is withdrawn, and any introduction or conversation comes to rest; the other person is not told why. The account goes from this phone now. On the server it is kept for 14 days, locked: if you change your mind, sign in with your ID and password within 14 days and choose “Keep my account”. After that, your card, photo, answers, messages and saved progress are deleted for good.', yes: 'Delete my account', no: 'Keep it', danger: true });
   if (!yes) return;
+  await backupNow({ force: true }).catch(() => false);   // so that an undo brings everything back
   const token = S.push?.token;
   if (token) { try { await forgetPushToken(token); } catch { /* deleted with the account anyway */ } }
-  try { await deleteMyAccount(); }
+  let at = null;
+  try { at = await deleteMyAccount(); }
   catch (e) { return toast(e.message || 'The account could not be deleted. Check the connection and try again.', 5000); }
   await settled();
   dropOwnGuestCopy();
   resetAll();   // this account's box goes, and nothing of it stays in memory to be saved again
-  toast('Your account is deleted.');
+  toast(at ? `Your account will be deleted on ${at.toLocaleDateString([], { dateStyle: 'medium' })}. Sign in before then to keep it.` : 'Your account is deleted.', 5000);
   setTimeout(() => { location.hash = ''; location.reload(); }, 900);
 }
 

@@ -15,6 +15,6 @@ export const PRIVACY = [
   ['A locked copy on the server.', 'So that nothing is lost when you change phones, a copy of your progress is kept on the server. It is locked with your password on the phone first, so nobody else can read it, us included.'],
   ['What the server can read.', 'Your sign-in ID, chosen name and gender; your card while you are in Explore; your interest; the answers you seal on a shared path; your photo if you add one; and, during this pilot, the messages of a conversation. Messages are deleted 30 days after a conversation ends.'],
   ['Who sees what.', 'Another person sees only what you choose to share with them. Your wali sees requests and your relation, never names, and a conversation only if you share a copy. The pilot’s organisers read reports and the reasons given for going on without a wali, by sign-in ID and chosen name.'],
-  ['Leaving.', 'Me › your key › Delete my account removes your account and everything of yours from the server at once. Stepping out of Explore hides your card at once.'],
+  ['Leaving.', 'Me › your key › Delete my account takes you out of Explore at once, and removes your account and everything of yours from the server after 14 days. Until then, signing in again lets you keep it. Stepping out of Explore hides your card at once. Stars you give are seen by nobody but you.'],
   ['A pilot.', 'This is a closed test with invited people. Nobody’s identity has been checked yet.'],
 ];

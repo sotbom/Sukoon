@@ -8,7 +8,8 @@ import * as Srv from '../server.js';
 
 const CATEGORY = { disrespect: 'Disrespect', pressure: 'Pressure', inappropriate: 'Inappropriate', not_genuine: 'Not genuine', safety: 'Safety', other: 'Other' };
 const NO_WALI = { none: 'Has no wali', unsafe: 'Not safe to involve family', blocking: 'Family is blocking', other: 'Other' };
-const ACTION = { ban: 'Suspended', unban: 'Lifted the suspension of', resolve_report: 'Dealt with a report about' };
+const ACTION = { ban: 'Suspended', unban: 'Lifted the suspension of', resolve_report: 'Dealt with a report about', add_admin: 'Made an admin:', purge_suspended: 'Deleted after 30 days suspended:' };
+const day = (at) => (at ? new Date(at).toLocaleDateString([], { dateStyle: 'medium' }) : '');
 const when = (at) => (at ? new Date(at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '');
 const who = (p) => (p ? `${p.handle || (p.role === 'wali' ? 'A wali' : 'No name')} (${p.sign_in || '?'})` : 'An account that was deleted');
 
@@ -46,7 +47,7 @@ export function Admin() {
         catch (e) { go.disabled = false; toast(e.message || 'That did not work.'); }
       };
       return h('div', { class: 'sheet-body wali-form' },
-        h('p', { class: 'muted small' }, `${who(person)} will not be able to sign in. They leave Explore at once, their interest is withdrawn, and their open introductions and conversation come to rest. Nobody is told why. You can lift it later.`),
+        h('p', { class: 'muted small' }, `${who(person)} will not be able to sign in. They leave Explore at once, their interest is withdrawn, and their open introductions and conversation come to rest. Nobody is told why. You can lift it later. If it is not lifted within 30 days, the account and its data are deleted for good.`),
         h('label', {}, h('span', {}, 'Reason (only admins read it)'), why), go);
     }, { title: 'Suspend this person?' });
   }
@@ -57,6 +58,11 @@ export function Admin() {
   const personActions = (p, after) => p && !p.admin && h('div', { class: 'adm-actions' },
     p.banned ? h('button', { class: 'btn btn-quiet', onclick: () => unban(p, after) }, 'Lift the suspension')
       : h('button', { class: 'btn btn-quiet adm-danger', onclick: () => banSheet(p, after) }, 'Suspend'));
+  // Another admin, by sign-in ID (D-77, 0.9.6). Only the SQL Editor can remove an admin (remove_admin).
+  async function makeAdmin(p, after) {
+    if (!(await confirmSheet({ title: `Make ${who(p)} an admin?`, body: 'They will see the Admin screen: reports, no-wali reasons, suspend and lift, invitation codes, and can add admins too. Removing an admin is done only in the Supabase SQL Editor (remove_admin).', yes: 'Make admin', no: 'Cancel' }))) return;
+    try { await Srv.adminAddAdmin(p.sign_in); haptic('success'); toast(`${p.handle || p.sign_in} is an admin now.`); after(); } catch (e) { toast(e.message || 'That did not work.', 4500); }
+  }
 
   // ── Reports ──
   async function reports() {
@@ -124,7 +130,8 @@ export function Admin() {
           h('p', { class: 'small' }, [`Joined ${when(p.created_at)}`, p.visible ? 'in Explore' : 'not in Explore', p.in_conversation ? 'in a conversation' : null, p.no_wali ? 'no wali' : null, `${p.reports_against} reports about them`, `${p.reports_made} made`].filter(Boolean).join(' · ')),
           p.admin && h('p', { class: 'muted small' }, 'An admin. Admins cannot be suspended here.'),
           p.banned && h('p', { class: 'adm-warn' }, `Suspended ${when(p.banned_at)}${p.ban_reason ? ': ' + p.ban_reason : ''}`),
-          personActions(p, reload)) : h('p', { class: 'muted' }, 'No account with that ID.'));
+          personActions(p, reload),
+          !p.admin && !p.banned && h('div', { class: 'adm-actions' }, h('button', { class: 'btn btn-quiet', onclick: () => makeAdmin(p, reload) }, 'Make admin'))) : h('p', { class: 'muted' }, 'No account with that ID.'));
       } catch (e) { found.replaceChildren(h('p', { class: 'lock-msg' }, e.message || 'That did not work.')); }
       find.disabled = false;
     };
@@ -138,6 +145,7 @@ export function Admin() {
       ...(banned.length ? banned.map((p) => h('article', { class: 'adm-card' },
         h('div', { class: 'adm-head' }, h('b', {}, who(p)), h('small', {}, when(p.banned_at))),
         p.ban_reason && h('blockquote', { class: 'adm-note' }, p.ban_reason),
+        p.purge_at && h('p', { class: 'adm-warn small' }, `Deleted for good on ${day(p.purge_at)} unless the suspension is lifted.`),
         personActions(p, reload))) : [h('p', { class: 'muted' }, 'Nobody is suspended.')]));
   }
 
@@ -191,8 +199,8 @@ export function Admin() {
       const list = await Srv.adminActions();
       if (!list.length) return body.replaceChildren(h('p', { class: 'muted' }, 'No admin actions yet.'));
       body.replaceChildren(h('div', { class: 'rows' }, list.map((a) => h('div', { class: 'row' },
-        h('span', { class: 'row-main' }, h('b', {}, `${ACTION[a.action] || a.action} ${who(a.target)}`),
-          h('small', {}, `${when(a.at)} · by ${a.admin || 'a removed admin'}${a.note ? ' · ' + a.note : ''}`))))));
+        h('span', { class: 'row-main' }, h('b', {}, `${ACTION[a.action] || a.action} ${a.action === 'purge_suspended' ? (a.note || '') : who(a.target)}`),
+          h('small', {}, a.action === 'purge_suspended' ? `${when(a.at)} · automatic` : `${when(a.at)} · by ${a.admin || 'a removed admin'}${a.note ? ' · ' + a.note : ''}`))))));
     } catch (e) { failed(e); }
   }
 
@@ -209,7 +217,9 @@ export function Admin() {
       : missing.length ? `Setup steps missing on the server: ${missing.join(', ')}. Run them in order in the SQL Editor.`
         : `The server has run every setup step this app needs (up to step ${Math.max(...have)}).`;
   }
-  function reload() { paintCounts(); paintSteps(); PAINT[tab](); }
+  // Accounts whose time has come are deleted first (30 days suspended, or 14 days after asking): D-77, D-78.
+  // Supabase Cron does this every night where it is on; opening this screen does it too.
+  async function reload() { await Srv.purgeDue().catch(() => 0); paintCounts(); paintSteps(); PAINT[tab](); }
 
   paintTabs();
   const el = h('section', { class: 'screen admin' },

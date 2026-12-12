@@ -141,8 +141,14 @@ The rule "a wali cannot read the conversation" is a restriction, not a feature. 
 | Unique chosen names; the server records which setup steps ran and the Admin screen names any missing (B-05, B-22) | Tested | real people | 0.9.3 | Script 13 (14 SQL checks), `tests/browser-names.mjs`, the admin walk checks the steps line. |
 | Closed pilot: invitation codes (Admin › Invites), the promises (18+, free to marry, honest and kind, privacy read) kept on the server with a version, a privacy statement in plain words (Explore sheet and About), the no-wali pledges kept with a time (B-06, B-07, B-12) | Tested | real people | 0.9.4 | Script 14 (27 SQL checks), `tests/browser-pilot.mjs`, the two-phone walk accepts the promises. Does not stop one person making several accounts if they get several codes. |
 | Explore shows each viewer a fair, different slice each day (B-20) | Tested | real people | 0.9.5 | Script 15 (8 SQL checks). |
+| Admins add admins from the app (Admin › People › Make admin) (D-82) | Tested | real people | 0.9.6 | Script 16, `tests/browser-admin.mjs`. Removing an admin stays in the SQL Editor. |
+| A suspension not lifted in 30 days ends in deletion; the date shows in Admin (D-83) | Tested | real people | 0.9.6 | Script 16 (`purge_due`). Runs nightly with Supabase Cron if switched on, and whenever an admin opens Admin. |
+| Delete my account waits 14 days; signing in asks "Keep your account?" (D-84) | Tested | real people | 0.9.6 | Script 16, `tests/browser-account.mjs`. |
+| A taken name is kept with a number ("Quiet River 2") (D-85) | Tested | real people | 0.9.6 | `tests/browser-names.mjs`. |
+| Stars: a private star on an introduction; Explore order interest sent, starred, interested in me, the rest (D-86) | Tested | both | 0.9.6 | Script 16, `tests/browser-stars.mjs`. Sample people's stars stay on the phone. |
+| Explore shows only people with similar non-negotiables | Planned | real people | – | Owner idea 12 Dec (D-86 backlog). |
 | Moderation and incident process | Planned | n/a | People, not code. |
-| Retention and deletion policy and jobs | Partially Implemented | real people | Exists (0.8): `purge_ended_conversations()` deletes messages 30 days after a conversation ends; the admin runs or schedules it. Missing: policy text, account deletion, other data. |
+| Retention and deletion policy and jobs | Partially Implemented | real people | Exists (0.8): `purge_ended_conversations()` deletes messages 30 days after a conversation ends; the admin runs or schedules it. 0.9.6: `purge_due()` deletes accounts 14 days after asking and 30 days after an unlifted suspension. Missing: policy text, other data. |
 | Push or live updates | Implemented | real people | 0.8.3: script 07 (22 SQL checks), Edge Function `push` (unit tests), app opt-in, daily review reminder (D-62). **Cannot be tested here**: needs Firebase, a real phone and the Actions build. |
 | Analytics | Planned | n/a | **Deliberately none.** Listed for completeness. This row is not a gap. |
 | Play Store listing, private release signing key | Planned | n/a | The debug key is public. |
