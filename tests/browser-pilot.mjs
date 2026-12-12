@@ -99,7 +99,7 @@ try {
   // 1. the admin makes a code
   await nav(A, '#me', 1600);
   await A.page.getByRole('button', { name: /^Admin/ }).click(); await A.wait(1500);
-  await A.page.getByRole('tab', { name: 'Invites', exact: true }).click(); await A.wait(1200);
+  await A.page.getByRole('tab', { name: 'Pilot', exact: true }).click(); await A.wait(1200);
   await A.page.getByLabel('Note').fill('For B');
   await click(A, 'Make a code'); await A.wait(1200);
   const code = (await A.page.locator('.key-id .adm-code').textContent()).trim();
@@ -112,7 +112,7 @@ try {
   await nav(B, '#me', 1500);
   await B.page.getByRole('checkbox', { name: 'Visible in Explore', exact: true }).click(); await B.wait(1500);
   await B.page.getByText('How your data is used, in plain words').click(); await B.wait(300);
-  await waitFor(B, 'Delete my account removes your account');
+  await waitFor(B, 'removes your account and everything of yours from the server after 14 days');
   const sheetEl = B.page.locator('.sheet').last();
   await B.page.getByLabel('Invitation code').fill('WRONG234');
   for (const box of await sheetEl.locator('.pledge input').all()) await box.check();

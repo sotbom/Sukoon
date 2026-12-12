@@ -1,5 +1,7 @@
-// The Admin screen (0.9.1, D-63, D-76): reports, no-wali reasons, suspend and lift, and the log of admin actions.
-// Shown only to accounts the server calls admins. The screen only asks and shows: every function in
+// The admin console (0.9.8, D-88; first built as the Admin screen in 0.9.1, D-63, D-76). Opened from Me › Admin
+// controls; a full screen with its own tabs: Overview (counts and weekly graphs), Cases (reports), People, Admins,
+// Log and Pilot (invitations). On a wide screen the tabs move to a side bar. Shown only to accounts the server
+// calls admins. The screen only asks and shows: every function in
 // supabase/11_admin.sql checks on the server that the caller is an admin, and refuses everyone else.
 // Everything people wrote (names, notes, reasons) is shown as text only.
 import { h, icon, back, toast, sheet, confirmSheet, haptic } from '../dom.js';
@@ -13,7 +15,7 @@ const day = (at) => (at ? new Date(at).toLocaleDateString([], { dateStyle: 'medi
 const when = (at) => (at ? new Date(at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '');
 const who = (p) => (p ? `${p.handle || (p.role === 'wali' ? 'A wali' : 'No name')} (${p.sign_in || '?'})` : 'An account that was deleted');
 
-let tab = 'reports';      // kept while the app is open, so a redraw stays on the same tab
+let tab = 'overview';      // kept while the app is open, so a redraw stays on the same tab
 let showAll = false;      // reports: open only, or all
 
 export function Admin() {
@@ -21,7 +23,8 @@ export function Admin() {
   const steps = h('p', { class: 'muted small adm-steps' });
   const body = h('div', { class: 'adm-body', 'aria-live': 'polite' });
   const tabs = h('div', { class: 'adm-tabs', role: 'tablist' });
-  const TABS = [['reports', 'Reports'], ['nowali', 'No wali'], ['people', 'People'], ['invites', 'Invites'], ['log', 'Log']];
+  const TABS = [['overview', 'Overview', 'compass'], ['reports', 'Cases', 'shield'], ['people', 'People', 'me'], ['admins', 'Admins', 'lock'], ['log', 'Log', 'journal'], ['invites', 'Pilot', 'seal']];
+  let openReports = 0;
 
   const busy = (text = 'Loading…') => body.replaceChildren(h('p', { class: 'muted' }, text));
   const failed = (e) => body.replaceChildren(h('p', { class: 'lock-msg' }, e?.message || 'That did not work. Check the connection and try again.'));
@@ -29,6 +32,7 @@ export function Admin() {
   async function paintCounts() {
     try {
       const o = await Srv.adminOverview();
+      openReports = Number(o.open_reports) || 0; paintTabs();
       counts.replaceChildren(...[[o.open_reports, 'open reports'], [o.no_wali, 'without a wali'], [o.banned, 'suspended'], [o.seekers, 'seekers'], [o.walis, 'walis'], [o.visible, 'in Explore'], [o.conversations, 'conversations open']]
         .map(([n, l]) => h('div', {}, h('b', {}, String(n ?? 0)), h('span', {}, l))));
     } catch (e) {
@@ -98,19 +102,18 @@ export function Admin() {
   }
 
   // ── No wali ──
-  async function noWali() {
-    busy();
+  async function noWali(into) {
     try {
       const list = await Srv.adminNoWali();
-      if (!list.length) return body.replaceChildren(h('p', { class: 'muted' }, 'Nobody has chosen to go on without a wali.'));
-      body.replaceChildren(h('p', { class: 'muted small' }, 'Reasons people gave for going on without a wali. The other person is only told that they have none.'),
+      if (!list.length) return into.replaceChildren(h('p', { class: 'muted' }, 'Nobody has chosen to go on without a wali.'));
+      into.replaceChildren(h('p', { class: 'muted small' }, 'Reasons people gave for going on without a wali. The other person is only told that they have none.'),
         ...list.map((d) => h('article', { class: 'adm-card' },
           h('div', { class: 'adm-head' }, h('b', {}, NO_WALI[d.category] || d.category), h('small', {}, when(d.created_at))),
           h('p', {}, who(d.person), d.person?.banned ? h('em', { class: 'adm-tag' }, 'suspended') : null),
           h('blockquote', { class: 'adm-note' }, d.reason),
           h('p', { class: 'muted small' }, d.pledged_at ? `The three pledges were confirmed ${when(d.pledged_at)}.` : 'No time is kept for the pledges (an older app).'),
           personActions(d.person, reload))));
-    } catch (e) { failed(e); }
+    } catch (e) { into.replaceChildren(h('p', { class: 'lock-msg' }, e?.message || 'That did not work.')); }
   }
 
   // ── People: look one up by sign-in ID; everyone suspended ──
@@ -138,6 +141,7 @@ export function Admin() {
     find.onclick = look;
     id.addEventListener('keydown', (e) => { if (e.key === 'Enter') look(); });
     let banned = [];
+    const nowali = h('div', { class: 'adm-body' }, h('p', { class: 'muted' }, 'Loading…'));
     try { banned = await Srv.adminBanned(); } catch (e) { return failed(e); }
     body.replaceChildren(
       h('div', { class: 'wali-form' }, h('label', {}, h('span', {}, 'Find a person by sign-in ID'), id), find), found,
@@ -146,7 +150,9 @@ export function Admin() {
         h('div', { class: 'adm-head' }, h('b', {}, who(p)), h('small', {}, when(p.banned_at))),
         p.ban_reason && h('blockquote', { class: 'adm-note' }, p.ban_reason),
         p.purge_at && h('p', { class: 'adm-warn small' }, `Deleted for good on ${day(p.purge_at)} unless the suspension is lifted.`),
-        personActions(p, reload))) : [h('p', { class: 'muted' }, 'Nobody is suspended.')]));
+        personActions(p, reload))) : [h('p', { class: 'muted' }, 'Nobody is suspended.')]),
+      h('h2', { class: 'block-h adm-sub' }, 'Going on without a wali'), nowali);
+    noWali(nowali);
   }
 
   // ── Invites (0.9.4, supabase/14_pilot.sql) ──
@@ -192,6 +198,58 @@ export function Admin() {
     invitesList();
   }
 
+  // ── Overview: counts, setup steps, and weekly graphs (supabase/18_admin_console.sql). Totals only. ──
+  async function overview() {
+    busy();
+    let st = null;
+    try { st = await Srv.adminStats(12); } catch (e) { if (e.kind !== 'missing') return failed(e); }
+    const parts = [counts, steps];
+    if (!st) parts.push(h('p', { class: 'muted small' }, 'Run step 20 (18_admin_console.sql) in Supabase to see the weekly graphs here.'));
+    else {
+      const weeks = Array.isArray(st.weeks) ? st.weeks : [];
+      const waitDays = st.open_oldest ? Math.floor((Date.now() - Date.parse(st.open_oldest)) / 864e5) : null;
+      parts.push(
+        h('div', { class: 'adm-kpis' },
+          kpi(st.report_days == null ? '–' : String(st.report_days), 'days, on average, until a report is dealt with'),
+          kpi(waitDays == null ? 'None' : `${waitDays} ${waitDays === 1 ? 'day' : 'days'}`, waitDays == null ? 'no report is waiting' : 'the oldest open report has waited'),
+          kpi(String(st.families ?? 0), 'pairs chose to take it to their families')),
+        h('div', { class: 'adm-charts' },
+          weekChart('New seekers', weeks, 'seekers'), weekChart('New walis', weeks, 'walis'),
+          weekChart('Mutual introductions', weeks, 'mutual'), weekChart('Conversations opened', weeks, 'conversations'),
+          weekChart('Reports made', weeks, 'reports'), weekChart('Reports dealt with', weeks, 'resolved')),
+        endedChart(st.ended || {}));
+    }
+    parts.push(h('p', { class: 'muted small' }, 'Weeks begin on Monday, Pakistan time. These are counts only: nobody is named, scored or ranked.'));
+    body.replaceChildren(...parts);
+  }
+
+  // ── Admins: who they are; add one by sign-in ID (D-82). Removing one is still done in the SQL Editor. ──
+  async function admins() {
+    busy();
+    let list;
+    try { list = await Srv.adminList(); } catch (e) { if (e.kind !== 'missing') return failed(e); list = null; }
+    const id = h('input', { type: 'text', placeholder: 'SK-XXXX-XXXX', maxlength: 14, autocapitalize: 'characters', 'aria-label': 'Sign-in ID of the new admin' });
+    const add = h('button', { class: 'btn btn-primary' }, 'Make admin');
+    const addIt = async () => {
+      const v = id.value.trim().toUpperCase();
+      if (!/^SK-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(v)) return toast('Enter an ID as SK-XXXX-XXXX.');
+      if (!(await confirmSheet({ title: `Make ${v} an admin?`, body: 'They will see these admin controls: cases, people, suspend and lift, invitation codes, and can add admins too. Removing an admin is done only in the Supabase SQL Editor (remove_admin).', yes: 'Make admin', no: 'Cancel' }))) return;
+      add.disabled = true;
+      try { await Srv.adminAddAdmin(v); haptic('success'); toast(`${v} is an admin now.`); id.value = ''; admins(); }
+      catch (e) { toast(e.message || 'That did not work.', 4500); }
+      add.disabled = false;
+    };
+    add.onclick = addIt;
+    id.addEventListener('keydown', (e) => { if (e.key === 'Enter') addIt(); });
+    body.replaceChildren(
+      h('div', { class: 'wali-form' }, h('label', {}, h('span', {}, 'Add an admin by sign-in ID'), id), add),
+      h('h2', { class: 'block-h adm-sub' }, 'Admins now'),
+      ...(list ? list.map((a) => h('article', { class: 'adm-card' },
+        h('div', { class: 'adm-head' }, h('b', {}, who(a)), h('small', {}, a.id === S.session?.uid ? 'you' : '')),
+        h('p', { class: 'muted small' }, `Admin since ${when(a.added_at)}`)))
+        : [h('p', { class: 'muted small' }, 'Run step 20 (18_admin_console.sql) in Supabase to see the list of admins here.')]));
+  }
+
   // ── Log ──
   async function log() {
     busy();
@@ -204,10 +262,12 @@ export function Admin() {
     } catch (e) { failed(e); }
   }
 
-  const PAINT = { reports, nowali: noWali, people, invites, log };
+  const PAINT = { overview, reports, people, admins, invites, log };
   function paintTabs() {
-    tabs.replaceChildren(...TABS.map(([id, label]) => h('button', { class: 'adm-tab' + (id === tab ? ' on' : ''), role: 'tab', 'aria-selected': String(id === tab),
-      onclick: () => { tab = id; haptic(); paintTabs(); PAINT[tab](); } }, label)));
+    tabs.replaceChildren(...TABS.map(([id, label, ic]) => h('button', { class: 'adm-tab' + (id === tab ? ' on' : ''), role: 'tab', 'aria-selected': String(id === tab),
+      onclick: () => { tab = id; haptic(); paintTabs(); PAINT[tab](); } },
+      h('span', { class: 'adm-tab-ic', html: icon(ic, 18) }), h('span', {}, label),
+      id === 'reports' && openReports > 0 && h('span', { class: 'adm-badge', 'aria-label': `${openReports} open` }, String(openReports)))));
   }
   async function paintSteps() {
     const have = await Srv.setupSteps().catch(() => null);
@@ -222,14 +282,67 @@ export function Admin() {
   async function reload() { await Srv.purgeDue().catch(() => 0); paintCounts(); paintSteps(); PAINT[tab](); }
 
   paintTabs();
-  const el = h('section', { class: 'screen admin' },
+  const el = h('section', { class: 'screen admin console' },
     h('header', { class: 'top top-bar' },
-      h('button', { class: 'icon-btn', 'aria-label': 'Back', onclick: () => back('#me'), html: icon('back') }),
-      h('span', { class: 'top-title' }, 'Admin'),
+      h('button', { class: 'icon-btn', 'aria-label': 'Back to Sukoon', onclick: () => back('#me'), html: icon('back') }),
+      h('span', { class: 'top-title' }, 'Admin controls'),
       h('button', { class: 'icon-btn', 'aria-label': 'Refresh', onclick: () => { haptic(); reload(); }, html: icon('refresh') })),
-    h('div', { class: 'scroll' }, counts, steps, tabs, body,
-      h('p', { class: 'fineprint' }, 'Every action here is checked by the server and written to the log. You see sign-in IDs, chosen names, report notes and no-wali reasons. Never messages, answers, photos or journals.')));
-  el.onShown = reload;
+    h('div', { class: 'adm-shell' },
+      h('nav', { class: 'adm-nav', 'aria-label': 'Admin sections' }, tabs),
+      h('div', { class: 'scroll adm-main' }, body,
+        h('p', { class: 'fineprint' }, 'Every action here is checked by the server and written to the log. You see sign-in IDs, chosen names, report notes and no-wali reasons. Never messages, answers, photos or journals.'))));
+  // On a computer the console takes the whole window (the app is otherwise a phone-width column).
+  el.onShown = () => { document.body.classList.add('adm-wide'); reload(); };
+  el.onHide = () => document.body.classList.remove('adm-wide');
   if (!Srv.signedIn()) body.replaceChildren(h('p', { class: 'lock-msg' }, 'Sign in first.'));
   return el;
+}
+
+// ───────────── small, plain graphs (no library): one measure each, one colour, a tooltip on every bar ─────────────
+const NS = 'http://www.w3.org/2000/svg';
+const svg = (tag, attrs = {}, ...kids) => {
+  const n = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) if (v != null) n.setAttribute(k, String(v));
+  for (const k of kids.flat()) if (k != null && k !== false) n.append(k);
+  return n;
+};
+const short = (d) => new Date(d + 'T00:00:00').toLocaleDateString([], { day: 'numeric', month: 'short' });
+const kpi = (n, label) => h('div', { class: 'adm-kpi' }, h('b', {}, n), h('span', {}, label));
+// A rounded-top bar from the baseline: 4px corners at the data end only.
+const barPath = (x, y, w, hgt) => {
+  const r = Math.min(4, w / 2, hgt);
+  return `M${x} ${y + hgt}V${y + r}Q${x} ${y} ${x + r} ${y}H${x + w - r}Q${x + w} ${y} ${x + w} ${y + r}V${y + hgt}Z`;
+};
+function weekChart(title, weeks, key) {
+  const vals = weeks.map((w) => Number(w?.[key]) || 0);
+  const total = vals.reduce((a, b) => a + b, 0), max = Math.max(1, ...vals);
+  const W = 320, H = 140, left = 8, right = 8, top = 24, base = 112, step = (W - left - right) / Math.max(1, vals.length), bw = Math.max(4, step - 6);
+  const last = vals.length ? vals[vals.length - 1] : 0;
+  const plot = svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `${title}: ${total} in ${vals.length} weeks, ${last} this week` },
+    svg('line', { x1: left, x2: W - right, y1: base + 0.5, y2: base + 0.5, class: 'adm-axis' }),
+    vals.map((v, i) => {
+      const hgt = v ? Math.max(2, (v / max) * (base - top)) : 0, x = left + i * step + (step - bw) / 2;
+      const hit = svg('g', { class: 'adm-bar' + (i === vals.length - 1 ? ' now' : ''), tabindex: 0 },
+        svg('title', {}, `Week of ${short(weeks[i].week)}: ${v}`),
+        svg('rect', { x: left + i * step, y: top, width: step, height: base - top, fill: 'transparent' }),
+        hgt ? svg('path', { d: barPath(x, base - hgt, bw, hgt) }) : null);
+      return hit;
+    }),
+    svg('text', { x: left, y: H - 10, class: 'adm-tick' }, weeks.length ? short(weeks[0].week) : ''),
+    svg('text', { x: W - right, y: H - 10, class: 'adm-tick', 'text-anchor': 'end' }, 'this week'),
+    svg('text', { x: left, y: 12, class: 'adm-tick' }, `most in one week: ${Math.max(0, ...vals)}`));
+  return h('figure', { class: 'adm-chart' },
+    h('figcaption', {}, h('b', {}, title), h('span', {}, `${total} in ${vals.length} weeks · ${last} this week`)),
+    plot,
+    h('details', { class: 'adm-table' }, h('summary', {}, 'Show as a table'),
+      h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Week of'), h('th', {}, title))),
+        h('tbody', {}, weeks.map((w, i) => h('tr', {}, h('td', {}, short(w.week)), h('td', {}, String(vals[i]))))))));
+}
+function endedChart(e) {
+  const rows = [['Still open', e.open], ['Ended by one of them', e.closed], ['Ended by a block', e.blocked], ['Ended because a wali withdrew', e.wali]].map(([l, n]) => [l, Number(n) || 0]);
+  const max = Math.max(1, ...rows.map((r) => r[1]));
+  return h('figure', { class: 'adm-chart adm-wide' },
+    h('figcaption', {}, h('b', {}, 'How conversations stand'), h('span', {}, `${rows.reduce((a, r) => a + r[1], 0)} in all`)),
+    h('div', { class: 'adm-hbars', role: 'list' }, rows.map(([l, n]) => h('div', { class: 'adm-hbar', role: 'listitem', title: `${l}: ${n}` },
+      h('span', {}, l), h('i', { style: { '--w': `${(n / max) * 100}%` } }), h('b', {}, String(n))))));
 }

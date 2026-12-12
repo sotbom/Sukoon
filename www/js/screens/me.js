@@ -152,7 +152,7 @@ export function Me() {
         // Only the row is hidden here; every admin action is checked by the database (supabase/11_admin.sql).
         S.admin && h('button', { class: 'row', onclick: () => go('#admin') },
           h('span', { class: 'row-ic on', html: icon('shield', 18) }),
-          h('span', { class: 'row-main' }, h('b', {}, 'Admin'), h('small', {}, 'Reports, no-wali reasons, suspend and lift')),
+          h('span', { class: 'row-main' }, h('b', {}, 'Admin controls'), h('small', {}, 'Overview, cases, people, admins, log and pilot')),
           h('span', { class: 'row-go', html: icon('next', 18) })),
         h('button', { class: 'row', onclick: () => go('#notices') },
           h('span', { class: 'row-ic' + (Notices.unread() ? ' on' : ''), html: icon('star', 18) }),
