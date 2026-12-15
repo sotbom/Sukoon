@@ -5,8 +5,8 @@
 //   PGHOST=/tmp PGPORT=55432 PGUSER=postgres supabase/tests/harness.sh sukoon_e2e
 //   PGHOST=/tmp PGPORT=55432 PGUSER=postgres PLAYWRIGHT_MODULE=… node tests/browser-quick.mjs
 //
-// Walks: a seeker sets a PIN from Me › Your key -> reload: the PIN pad opens the app -> 5 wrong PINs: the
-// password is needed, then a new PIN is offered -> fingerprint unlock -> a password change turns it off.
+// Walks: a new account must set a PIN (D-95) -> a new PIN from Me -> reload: the PIN pad opens the app -> 5 wrong
+// PINs: the password, then a new PIN -> a password change requires a new PIN -> a wali's PIN, in Settings.
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
@@ -99,80 +99,88 @@ try {
   await seeker(A, 'woman');
   const id = await mine(A, (S) => S.account.id);
 
-  // 0. straight after the account is made, a PIN is offered by itself (0.10.4); "Not now" is remembered
-  await waitFor(A, 'Open Sukoon faster?');
-  await A.page.locator('.sheet').getByRole('button', { name: 'Not now', exact: true }).click(); await A.wait(600);
-  assert.equal(await A.page.locator('.sheet').count(), 0, 'no notification question in a browser');
-  assert.equal(await A.page.evaluate((i) => JSON.parse(localStorage.getItem('sukoon.quick.v1:' + i) || '{}').offered, id), 2, 'not offered again by itself');
-  done.push('a new account is offered a PIN at once; "Not now" is remembered');
+  // 0. the PIN is required (D-95, 0.10.5): straight after the account is made, a whole screen asks for it, and a
+  // change of screen does not take it away
+  await A.page.locator('.pin-gate').waitFor({ timeout: 9000 });
+  await shot(A, 'pin-required');
+  await A.page.evaluate(() => { location.hash = '#me'; }); await A.wait(800);
+  await A.page.keyboard.press('Escape'); await A.wait(300);
+  assert.equal(await A.page.locator('.pin-gate').count(), 1, 'nothing gets past the PIN screen');
+  await pin(A, '2580'); await pin(A, '2580'); await A.wait(800);
+  await waitFor(A, 'Your PIN is set');
+  await click(A, 'Continue'); await A.wait(500);
+  assert.equal(await A.page.locator('.pin-gate').count(), 0);
+  let rec = await A.page.evaluate((i) => localStorage.getItem('sukoon.quick.v1:' + i), id);
+  assert.ok(rec && rec.includes('"pin"'), 'the locked PIN record is kept on this phone');
+  done.push('a new account must set a PIN at once; a change of screen does not skip it');
 
-  // 1. Me › Set a PIN (its own row, 0.10.4): the password first, then the PIN twice
-  await nav(A, '#me');
-  await A.page.getByRole('button', { name: /Set a PIN to open Sukoon/ }).first().click(); await A.wait(600);
+  // 1. Me › Change your PIN: the password first, then the new PIN twice
+  await A.page.getByRole('button', { name: /Change your PIN/ }).first().click(); await A.wait(600);
   await A.page.getByLabel('Password', { exact: true }).last().fill('wrong password');
-  await click(A, 'Set a PIN'); await A.wait(1500);
+  await click(A, 'Choose a new PIN'); await A.wait(1500);
   await waitFor(A, 'That is not your password.');
   await A.page.getByLabel('Password', { exact: true }).last().fill(PASSWORD);
-  await click(A, 'Set a PIN'); await A.wait(2000);
+  await click(A, 'Choose a new PIN'); await A.wait(2000);
   await pin(A, '1234');
   await waitFor(A, 'too easy to guess');
-  await pin(A, '2580'); await pin(A, '2580'); await A.wait(800);
+  await pin(A, '3691'); await pin(A, '3691'); await A.wait(800);
   await waitFor(A, 'Your PIN is set.');
   await shot(A, 'quick-set');
+  assert.equal(await A.page.getByText(/fingerprint/i).count(), 0, 'no fingerprint offered');
   await click(A, 'Done'); await A.wait(400);
-  const rec = await A.page.evaluate((i) => localStorage.getItem('sukoon.quick.v1:' + i), id);
-  assert.ok(rec && rec.includes('"pin"'), 'the locked PIN record is kept on this phone');
-  await A.page.getByRole('button', { name: /Quick unlock is on: PIN/ }).first().waitFor({ timeout: 5000 });
-  done.push('a PIN is set from its own row in Me, after the password; an easy PIN is refused');
+  done.push('the PIN is changed from Me, after the password; an easy PIN is refused');
 
   // 2. reload: the PIN pad opens the app
   await A.page.reload(); await A.wait(1500);
   await waitFor(A, 'Enter your PIN');
   assert.equal(await A.page.getByLabel('Password', { exact: true }).isVisible(), false, 'the PIN pad, not the password');
   await shot(A, 'quick-lock');
-  await pin(A, '2589'); await A.wait(600);
+  await pin(A, '2580'); await A.wait(600);
   await waitFor(A, '4 tries left');
-  await pin(A, '2580'); await A.wait(1500);
+  await pin(A, '3691'); await A.wait(1500);
   await A.page.waitForFunction(() => !document.querySelector('.gate-lock'), null, { timeout: 10000 });
-  done.push('after a restart the PIN opens the app; a wrong one says how many tries are left');
+  assert.equal(await A.page.locator('.pin-gate').count(), 0, 'a PIN is set: not asked again');
+  done.push('after a restart the new PIN opens the app; a wrong one says how many tries are left');
 
-  // 3. five wrong PINs: the password is needed, and a new PIN is offered after it
+  // 3. five wrong PINs: the password is needed, and then a new PIN is required
   await A.page.reload(); await A.wait(1500);
   for (let i = 0; i < 5; i++) await pin(A, '1357');
   await waitFor(A, '5 wrong PINs. Use your password');
   assert.equal(await A.page.getByLabel('Password', { exact: true }).isVisible(), true, 'the password form is back');
   await A.page.getByLabel('Password', { exact: true }).fill(PASSWORD); await click(A, 'Unlock'); await A.wait(2500);
-  await waitFor(A, 'Open Sukoon faster?');
+  await A.page.locator('.pin-gate').waitFor({ timeout: 9000 });
   await pin(A, '7391'); await pin(A, '7391'); await A.wait(800);
-  await waitFor(A, 'Your PIN is set.');
-  // 4. the fingerprint, from the same sheet
-  await click(A, 'Also use my fingerprint'); await A.wait(1200);
-  assert.equal(await A.page.evaluate(() => window.__bioPrompts), 1, 'stored behind the fingerprint check');
-  done.push('5 wrong PINs need the password; then a new PIN, and the fingerprint, are offered');
+  await waitFor(A, 'Your PIN is set');
+  await click(A, 'Continue'); await A.wait(400);
+  done.push('5 wrong PINs need the password; then a new PIN is required');
 
-  await A.page.reload(); await A.wait(2500);     // the fingerprint check opens by itself
-  await A.page.waitForFunction(() => !document.querySelector('.gate-lock'), null, { timeout: 10000 });
-  await A.page.evaluate(() => { window.__fingerNo = true; });
-  await A.page.reload(); await A.page.evaluate(() => { window.__fingerNo = true; }).catch(() => {});
-  await A.wait(2500);
-  if (await A.page.locator('.gate-lock').count()) {
-    await pin(A, '7391'); await A.wait(1500);
-    await A.page.waitForFunction(() => !document.querySelector('.gate-lock'), null, { timeout: 10000 });
-  }
-  done.push('the fingerprint opens the app; the PIN still works beside it');
-
-  // 5. changing the password turns quick unlock off (it kept the old key)
+  // 4. changing the password turns the PIN off (it kept the old key), and a new one is required at once
   await nav(A, '#me');
   await A.page.evaluate(async () => { const m = await import('/js/screens/me.js'); m.passwordSheet(); }); await A.wait(500);
   await A.page.getByLabel('Current password').fill(PASSWORD);
   await A.page.getByLabel('New password', { exact: true }).fill('a new horse 43');
   await A.page.getByLabel('Repeat new password').fill('a new horse 43');
   await A.page.locator('.sheet').getByRole('button', { name: 'Change password' }).click(); await A.wait(3500);
-  const after = await A.page.evaluate((i) => localStorage.getItem('sukoon.quick.v1:' + i), id);
-  assert.ok(!after || !after.includes('"pin"'), 'the old PIN is gone after a password change: ' + after);
-  assert.equal(await A.page.evaluate(() => Object.keys(JSON.parse(sessionStorage.getItem('fake-keystore') || '{}')).length), 0, 'and nothing is left in the Keystore');
-  await waitFor(A, 'Open Sukoon faster?');
-  done.push('a password change turns quick unlock off and offers a new PIN');
+  rec = await A.page.evaluate((i) => localStorage.getItem('sukoon.quick.v1:' + i), id);
+  assert.ok(!rec || !rec.includes('"pin"'), 'the old PIN is gone after a password change: ' + rec);
+  await A.page.locator('.pin-gate').waitFor({ timeout: 9000 });
+  done.push('a password change removes the old PIN and requires a new one');
+
+  // 5. a wali sets the PIN too, and finds it in Settings
+  const W = await phone('W');
+  await W.ctx.addInitScript(KEYSTORE);
+  await W.page.goto(origin); await W.wait(800);
+  await W.page.getByRole('button', { name: /I am a wali/ }).click(); await W.wait(900);
+  await W.page.getByLabel('Password', { exact: true }).fill(PASSWORD); await W.page.getByLabel('Repeat password').fill(PASSWORD);
+  await W.page.locator('.gate-key .pledge input').check();
+  await click(W, 'Lock my app');
+  await W.page.locator('.pin-gate').waitFor({ timeout: 15000 });
+  await pin(W, '4826'); await pin(W, '4826'); await W.wait(800);
+  await click(W, 'Continue'); await W.wait(600);
+  await W.page.locator('.wl-tabs').getByRole('button', { name: /Settings/ }).click(); await W.wait(600);
+  await W.page.getByRole('button', { name: /Change your PIN/ }).first().waitFor({ timeout: 5000 });
+  await shot(W, 'wali-settings-pin');
+  done.push('a wali must set a PIN too, and can change it in Settings');
 
   // 6. on the Android app, notifications are asked for during setup (0.10.4). A stand-in says "Android app with the
   // notification plugin"; there is no Firebase here, so turning on fails, and the app says how to do it later.

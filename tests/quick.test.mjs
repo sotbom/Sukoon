@@ -90,3 +90,15 @@ test('turning it off removes everything from the Keystore', async () => {
   assert.deepEqual([Q.status(ID).pin, Q.status(ID).bio], [false, false]);
   assert.equal(keystore.size, 0);
 });
+
+// B-43 (0.10.5): a real Capacitor plugin is a Proxy that answers every name, `then` too. Awaiting it called a
+// "then" that Android does not have, so on the phone nothing opened. This stand-in behaves the same way.
+test('a Capacitor plugin (which answers to "then") still works', async () => {
+  const calls = [];
+  const capacitorLike = new Proxy({}, { get: (_, name) => (o) => { calls.push(String(name)); return name === 'then' ? new Promise(() => {}) : fake[name](o); } });
+  Q.useBackend(capacitorLike);
+  const av = await Promise.race([Q.available(), new Promise((r) => setTimeout(() => r('stuck'), 1000))]);
+  assert.deepEqual(av, { pin: true, bio: true }, 'available() answers instead of waiting for ever');
+  assert.ok(!calls.includes('then'), 'Android is never asked for "then"');
+  Q.useBackend(fake);
+});
