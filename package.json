@@ -1,6 +1,6 @@
 {
   "name": "sukoon-prototype",
-  "version": "0.10.4",
+  "version": "0.10.5",
   "private": true,
   "type": "module",
   "description": "Marriage preparation and intentional matchmaking: learning-first prototype (working title: Sukoon).",

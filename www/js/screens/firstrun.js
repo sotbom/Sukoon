@@ -1,7 +1,7 @@
-// The first questions after a password (0.10.4): open Sukoon with a PIN, then turn on notifications.
-// Asked one after the other, never both at once: after the account is made, after signing in on a phone, and
-// after the password opens the app. Each is asked once per account; "Not now" is remembered, and Me keeps a row
-// for each, so the person can change their mind. Nothing here decides who is told what: the server does (07_push.sql).
+// The first questions after a password (0.10.4): the PIN, then notifications.
+// One after the other, never both at once: after the account is made, after signing in on a phone, and after the
+// password opens the app. The PIN is required (D-95, 0.10.5). Notifications are asked once per account; "Not now"
+// is remembered, and Me keeps a row for them, so the person can change their mind. Nothing here decides who is told what: the server does (07_push.sql).
 import { h, icon, toast, sheet, haptic } from '../dom.js';
 import { S } from '../store.js';
 import * as Push from '../push.js';

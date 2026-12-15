@@ -18,17 +18,26 @@ const BIOMETRY_CURRENT_SET = 1;
 export class QuickError extends Error { constructor(kind, message, left) { super(message); this.kind = kind; this.left = left; } }
 
 let backend;           // the NativeBiometric plugin, or a stand-in in tests; null where there is none
-export function useBackend(b) { backend = b; }
+export function useBackend(b) { backend = b ? plain(b) : b; }
 async function plugin() {
   if (backend !== undefined) return backend;
   // The browser tests put a stand-in Keystore here (tests/browser-quick.mjs). Only code already running in the page
   // can set it, and such code could read the open app anyway.
-  if (typeof window !== 'undefined' && window.__sukoonKeystore) { backend = window.__sukoonKeystore; return backend; }
+  if (typeof window !== 'undefined' && window.__sukoonKeystore) { backend = plain(window.__sukoonKeystore); return backend; }
   const cap = typeof window !== 'undefined' ? window.Capacitor : null;
   if (!cap?.isNativePlatform?.() || !cap.isPluginAvailable?.('NativeBiometric')) { backend = null; return null; }
-  try { const core = await import('./vendor/capacitor-core.js'); backend = core.registerPlugin('NativeBiometric'); }
+  try { const core = await import('./vendor/capacitor-core.js'); backend = plain(core.registerPlugin('NativeBiometric')); }
   catch { backend = null; }
   return backend;
+}
+// A Capacitor plugin is a Proxy that answers every name, `then` too, with a call to Android. Returned from an async
+// function it looks like a promise, so `await plugin()` called Android's "then", which does not exist: on the
+// phone nothing opened (B-43, 0.10.5). Only these plain functions leave this file.
+function plain(x) {
+  return {
+    isAvailable: (o) => x.isAvailable(o), setData: (o) => x.setData(o), getData: (o) => x.getData(o),
+    getSecureData: (o) => x.getSecureData(o), deleteData: (o) => x.deleteData(o),
+  };
 }
 
 const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));

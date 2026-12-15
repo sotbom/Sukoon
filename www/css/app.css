@@ -1290,3 +1290,10 @@ html.still .takeover .tk-wash { clip-path: none; animation: none !important; }
 .takeover .tk-btn:focus { outline: none; }
 .takeover .tk-btn:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
 .tk-ban .tk-btn:focus-visible { outline-color: #fff; }
+/* The required PIN (D-95, 0.10.5): a whole screen over the app, above sheets, below the toast. */
+.pin-gate { position: absolute; inset: 0; z-index: 55; overflow-y: auto; background: var(--mist); animation: rise .35s var(--ease) both; }
+.pin-gate-body { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: calc(var(--sat) + 28px) 24px calc(var(--sab) + 28px); text-align: center; }
+.pin-gate-body h1 { margin: 0; font: 500 26px/1.2 var(--serif); color: var(--ink); }
+.pin-gate-body .gate-lan { color: var(--ink); }
+.pin-gate-body .prose-s, .pin-gate-body .muted { max-width: 330px; margin: 0; }
+.pin-gate-body .btn-primary { min-width: 220px; }

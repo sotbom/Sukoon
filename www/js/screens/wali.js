@@ -2,7 +2,7 @@
 //   Events   — what their son or daughter has asked or decided: a request to talk, "take it to the families".
 //   Invite   — the invitation code; swipe up (or tap) to check for new requests.
 //   Notices  — everything that happened, newest first, and the conversations shared with them (D-59).
-//   Settings — sign-in ID, change password, switch account, lock, notifications.
+//   Settings — sign-in ID, change password, PIN, switch account, lock, notifications.
 // A wali still sees no names and cannot read any conversation unless their own person shares it (D-53, D-59).
 // Every rule stays in the database; this screen only asks and shows.
 import { h, icon, haptic, toast, sheet, withEye } from '../dom.js';
@@ -17,6 +17,8 @@ import { sfx } from '../sound.js';
 import { canVault, hasVault, vaultId, settled } from '../vault.js';
 import { reconnect, syncProfile, ServerError, signedIn, acceptInvite, myWards, waliRequests, answerRequest, wardNews } from '../server.js';
 import { switchAccount, passwordSheet, signOut, deleteAccount } from './me.js';
+import * as Quick from '../quick.js';
+import { quickSheet } from './quickui.js';
 import { waliEvents } from '../wali-events.js';
 
 const TABS = [['home', 'Events', 'star'], ['invite', 'Invite', 'plus'], ['notices', 'Notices', 'chat'], ['settings', 'Settings', 'me']];
@@ -180,6 +182,8 @@ export function WaliHome(onSwitch, onBack) {
       : h('p', { class: 'muted small' }, 'You have no sign-in ID yet. You need one to accept an invitation.'),
     h('div', { class: 'rows wl-rows' },
       hasVault() && row('lock', 'Change password', 'Signs you in, and opens this app on this phone', () => passwordSheet()),
+      // The PIN (D-95, 0.10.5): required, so it can be set or changed here, not turned off.
+      hasVault() && Quick.availableNow() && row('lock', Quick.status(vaultId()).pin ? 'Change your PIN' : 'Set your PIN', '4 digits open Sukoon on this phone instead of your password', () => quickSheet()),
       hasVault() && row('refresh', 'Switch account', 'Keep this one locked here, and open another', () => switchAccount()),
       hasVault() && row('shield', 'Lock now', 'Ask for the password before anyone opens it', async () => { await settled(); location.reload(); }),
       hasVault() && row('door', 'Sign out of this phone', 'Your account stays on the server; sign in again any time', () => signOut()),

@@ -85,6 +85,8 @@ updated: 2026-12-11
 
 **v0.10.4: the PIN and notifications are asked for during setup (D-94).** **Tested** (`tests/browser-quick.mjs`). No SQL step. **Owner:** merge, build the APK, install over the old app. Then open the app with your password: "Open Sukoon faster?" appears (choose 4 digits twice), then "Turn on notifications?" (press it, then Allow on Android's question). Me now has its own row "Set a PIN to open Sukoon" (or "Quick unlock is on"). On a new test account, both questions come straight after "Lock my app".
 
+**v0.10.5: the PIN works on the phone and is required (D-95, B-43).** **Tested** (`tests/quick.test.mjs`, `tests/browser-quick.mjs`). No SQL step. **Owner:** merge, build the APK, install over the old app, open it with your password: "Set your PIN" fills the screen; choose 4 digits twice, then "Turn on notifications?". Close the app fully and open it: the PIN pad opens it. On the wali phone: the same screen, then Settings › Change your PIN.
+
 **Backlog (owner idea, 12 Dec, not for now):** show in Explore only people whose non-negotiables are the same or similar to mine, so each person's Explore fits them (D-86). Needs a clear list of which answers count as non-negotiable, and the owner's yes on how strict "similar" is.
 
 **v0.9 continued with the Admin screen inside the app (D-63, re-confirmed D-76):** reports, no-wali reasons, ban and unban, all checked by the database.

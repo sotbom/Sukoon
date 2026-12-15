@@ -36,7 +36,7 @@ function keySheet() {
       toast(ok ? 'Saved. Your progress is safe on the server.' : 'Not saved now. Check your connection; it will be tried again.'); close(); keySheet();
     } }, 'Save my progress now'),
     h('button', { class: 'btn btn-primary', onclick: async () => { await settled(); location.reload(); } }, 'Lock now'),
-    h('button', { class: 'btn btn-quiet', onclick: () => { close(); quickSheet(); } }, Quick.status(vaultId()).pin ? 'Quick unlock: PIN on' : 'Quick unlock with a PIN'),
+    h('button', { class: 'btn btn-quiet', onclick: () => { close(); quickSheet(); } }, Quick.status(vaultId()).pin ? 'Change your PIN' : 'Set your PIN'),
     h('button', { class: 'btn btn-quiet', onclick: () => passwordSheet() }, 'Change password'),
     h('button', { class: 'btn btn-quiet', onclick: () => switchAccount() }, 'Switch account'),
     h('button', { class: 'btn btn-quiet', onclick: () => signOut() }, 'Sign out of this phone'),
@@ -199,11 +199,11 @@ export function Me() {
           h('span', { class: 'row-ic', html: icon('lock', 18) }),
           h('span', { class: 'row-main' }, h('b', {}, hasVault() ? `Signed in as ${vaultId()}` : 'Lock this app with a password'), h('small', {}, hasVault() ? (S.account?.pending ? 'Locked on this phone. Your account is created when you are next online' : S.session ? 'Account active on the server. Locked with your password. Switch account here' : 'Locked with your password') : 'Get a sign-in ID, create your account and encrypt everything kept on this phone')),
           h('span', { class: 'row-go', html: icon('next', 18) })),
-        // Quick unlock has its own row (0.10.4): inside “Your key” alone, people did not find it.
+        // The PIN has its own row (0.10.4): inside “Your key” alone, people did not find it. Required from 0.10.5 (D-95).
         hasVault() && Quick.availableNow() && h('button', { class: 'row', onclick: () => quickSheet() },
           h('span', { class: 'row-ic' + (Quick.status(vaultId()).pin ? ' on' : ''), html: icon('finger', 18) }),
-          h('span', { class: 'row-main' }, h('b', {}, Quick.status(vaultId()).pin ? `Quick unlock is on${Quick.status(vaultId()).bio ? ': PIN and fingerprint' : ': PIN'}` : 'Set a PIN to open Sukoon'),
-            h('small', {}, Quick.status(vaultId()).pin ? 'Change the PIN, add your fingerprint, or turn it off' : '4 digits, or your fingerprint, instead of your password on this phone')),
+          h('span', { class: 'row-main' }, h('b', {}, Quick.status(vaultId()).pin ? 'Change your PIN' : 'Set your PIN'),
+            h('small', {}, Quick.status(vaultId()).pin ? 'Your PIN opens Sukoon on this phone. Choose a new one here' : '4 digits open Sukoon on this phone instead of your password')),
           h('span', { class: 'row-go', html: icon('next', 18) })),
         S.noWali && h('button', { class: 'row', onclick: () => noWaliSheet() },
           h('span', { class: 'row-ic', html: icon('shield', 18) }),
