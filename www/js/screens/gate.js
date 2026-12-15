@@ -78,7 +78,7 @@ export function SignIn(onDone, onBack) {
       else { await createVault(pw.value, who, JSON.stringify(S)); backupNow(); }
       sfx.good(); onDone();
       const typed = pw.value;
-      setTimeout(() => firstQuestions(typed).catch(() => {}), 900);   // a PIN, then notifications (0.10.4)
+      setTimeout(() => firstQuestions(typed).catch(() => {}), 400);   // a PIN, then notifications (0.10.4)
     } catch (e) { go.disabled = false; go.textContent = 'Sign in'; msg.textContent = e instanceof ServerError ? e.message : 'Something went wrong. Please try again.'; }
   };
   return shell('gate-lock',
@@ -115,7 +115,7 @@ export function CreateKey(onDone, role = 'seeker', onBack) {
       haptic('success'); sfx.good(); toast(made ? 'Account created, and locked with your password.' : 'Locked on this phone. Your account will be created when you are next online.');
       onDone();
       const typed = p1.value;
-      setTimeout(() => firstQuestions(typed).catch(() => {}), 900);   // a PIN, then notifications (0.10.4)
+      setTimeout(() => firstQuestions(typed).catch(() => {}), 400);   // a PIN, then notifications (0.10.4)
     } catch { go.disabled = false; go.textContent = 'Lock my app'; toast('This device could not lock the app. You can try again from Me.'); }
   };
   return withBack(shell('gate-key',
@@ -153,7 +153,7 @@ export function Lock(onOpen) {
       Push.resume().catch(() => {});   // notifications for this account, if it had them on
       if (!was && signedIn()) onOpen();
     })();
-    setTimeout(() => firstQuestions(password).catch(() => {}), 900);   // a PIN (D-93), then notifications, once each
+    setTimeout(() => firstQuestions(password).catch(() => {}), 400);   // a PIN (D-93), then notifications, once each
   };
   const open = async () => {
     if (!pw.value) return;

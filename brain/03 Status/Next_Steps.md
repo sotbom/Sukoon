@@ -87,6 +87,8 @@ updated: 2026-12-11
 
 **v0.10.5: the PIN works on the phone and is required (D-95, B-43).** **Tested** (`tests/quick.test.mjs`, `tests/browser-quick.mjs`). No SQL step. **Owner:** merge, build the APK, install over the old app, open it with your password: "Set your PIN" fills the screen; choose 4 digits twice, then "Turn on notifications?". Close the app fully and open it: the PIN pad opens it. On the wali phone: the same screen, then Settings › Change your PIN.
 
+**v0.10.6: a smoother first PIN screen (B-44).** **Tested** in a browser only. No SQL step. **Owner:** merge, build the APK, install, and on a new test account tap the PIN quickly: each tap shows a dot at once, and "Saving your PIN…" shows while it is kept.
+
 **Backlog (owner idea, 12 Dec, not for now):** show in Explore only people whose non-negotiables are the same or similar to mine, so each person's Explore fits them (D-86). Needs a clear list of which answers count as non-negotiable, and the owner's yes on how strict "similar" is.
 
 **v0.9 continued with the Admin screen inside the app (D-63, re-confirmed D-76):** reports, no-wali reasons, ban and unban, all checked by the database.

@@ -17,8 +17,8 @@ export function pinPad(onFull, { bio = null, label = 'PIN' } = {}) {
     if (busy || pin.length >= 4) return;
     haptic(); pin += d; paint();
     if (pin.length === 4) {
-      busy = true;
-      try { await onFull(pin); } finally { busy = false; pin = ''; setTimeout(paint, 120); }
+      busy = true; el.classList.add('busy');
+      try { await onFull(pin); } finally { busy = false; el.classList.remove('busy'); pin = ''; setTimeout(paint, 120); }
     }
   };
   const back = () => { if (!busy && pin) { pin = pin.slice(0, -1); paint(); } };
@@ -28,7 +28,7 @@ export function pinPad(onFull, { bio = null, label = 'PIN' } = {}) {
     bio ? h('button', { type: 'button', class: 'pin-key pin-aux', 'aria-label': 'Use fingerprint', onclick: () => bio(), html: icon('finger', 26) }) : h('span'),
     key('0'),
     h('button', { type: 'button', class: 'pin-key pin-aux', 'aria-label': 'Delete the last digit', onclick: back, html: icon('back', 22) }));
-  const el = h('div', { class: 'pin' }, dots, pad);
+  const el = h('div', { class: 'pinpad' }, dots, pad);
   // A keyboard works too (a computer, or a phone with a keyboard attached).
   el.tabIndex = -1;
   el.addEventListener('keydown', (e) => { if (/^\d$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') back(); });
@@ -37,7 +37,7 @@ export function pinPad(onFull, { bio = null, label = 'PIN' } = {}) {
 }
 
 // Choose 4 digits twice, then keep them. The steps shared by the required screen and the Me sheet.
-// say/msg: the lines that guide; onSet() runs once the PIN is kept.
+// bits: the key bytes, or a promise of them. say/msg: the lines that guide; onSet() runs once the PIN is kept.
 function choosePin(bits, say, msg, onSet) {
   const id = vaultId();
   let first = null;
@@ -49,7 +49,12 @@ function choosePin(bits, say, msg, onSet) {
       first = pin; say.textContent = 'Enter the same 4 digits again.'; return;
     }
     if (pin !== first) { first = null; msg.textContent = 'The two PINs were not the same. Choose again.'; say.textContent = 'Choose 4 digits.'; pad.shake(); return; }
-    try { await Q.setPin(id, pin, bits); }
+    say.textContent = 'Saving your PIN…';
+    try {
+      const key = await bits;    // the required screen shows at once; the key from the password may still be on its way
+      if (!key) throw new Error('Your password could not be checked just now. Try again.');
+      await Q.setPin(id, pin, key);
+    }
     catch (e) { first = null; say.textContent = 'Choose 4 digits.'; msg.textContent = e.message || 'The PIN could not be set. Try again.'; pad.shake(); onSet(false, e); return; }
     haptic('success'); onSet(true);
   }, { label: 'New PIN' });
@@ -88,7 +93,8 @@ function pinGate(bits) {
     const app = document.getElementById('app') || document.body;
     const say = h('p', { class: 'muted', 'aria-live': 'polite' }, 'Choose 4 digits.');
     const msg = h('p', { class: 'lock-msg', 'aria-live': 'polite' });
-    const later = h('button', { class: 'btn-link', hidden: true, onclick: () => { gate.remove(); resolve(false); } }, 'Continue without a PIN for now');
+    const finish = (ok) => { gate.remove(); document.documentElement.classList.remove('pin-gated'); if (ok) redraw(); resolve(ok); };
+    const later = h('button', { class: 'btn-link', hidden: true, onclick: () => finish(false) }, 'Continue without a PIN for now');
     const body = h('div', { class: 'pin-gate-body' });
     const gate = h('div', { class: 'pin-gate', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Set your PIN' }, body);
     const pad = choosePin(bits, say, msg, (ok) => {
@@ -97,7 +103,7 @@ function pinGate(bits) {
         h('span', { class: 'gate-lan', html: icon('lock', 34) }),
         h('h1', {}, 'Your PIN is set'),
         h('p', { class: 'muted small' }, DONE_TEXT),
-        h('button', { class: 'btn btn-primary', onclick: () => { gate.remove(); redraw(); resolve(true); } }, 'Continue'));
+        h('button', { class: 'btn btn-primary', onclick: () => finish(true) }, 'Continue'));
     });
     body.append(
       h('span', { class: 'gate-lan', html: icon('lock', 34) }),
@@ -105,6 +111,7 @@ function pinGate(bits) {
       h('p', { class: 'prose-s' }, 'Every account on Sukoon opens with a 4-digit PIN on this phone. Your password stays the key: you need it on a new phone, and if you forget the PIN.'),
       say, pad, msg, later);
     app.append(gate);
+    document.documentElement.classList.add('pin-gated');
     setTimeout(() => pad.focus(), 50);
   });
 }
@@ -119,8 +126,9 @@ export async function offerAfterPassword(password) {
   const id = vaultId();
   if (!id || Q.status(id).pin) return false;
   if (!(await Q.available()).pin) return false;
-  const bits = await keyBytes(password);
-  return bits ? pinGate(bits) : false;
+  // The screen comes at once; the key from the password (a slow, deliberate calculation) is made meanwhile,
+  // so the keypad answers from the first tap (B-44, 0.10.6).
+  return pinGate(keyBytes(password).catch(() => null));
 }
 
 // Me, and the wali's Settings: set the PIN, or choose a new one. The password comes first. The PIN is required
