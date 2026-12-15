@@ -69,17 +69,22 @@ export function setupSheet(bits, { title = 'Unlock with a PIN' } = {}) {
       body.append(say, pad, msg, h('button', { class: 'btn-link', onclick: () => { close(); } }, 'Not now'));
       setTimeout(() => pad.focus(), 50);
       return body;
-    }, { title, onDismiss: () => { Q.markOffered(id); resolve(done); } });
+    // Closed by a change of screen, not by the person: the offer comes again at the next password (fix, 0.10.4).
+    }, { title, onDismiss: (why) => { if (why !== 'route' || done) Q.markOffered(id); if (done) redraw(); resolve(done); } });
   });
 }
 
-// After the password opened the app: offer a PIN once (and again after 5 wrong PINs or a password change).
+// The screen behind (Me) shows whether quick unlock is on: draw it again after a change.
+const redraw = () => window.dispatchEvent(new Event('app:refresh'));
+
+// After the password opened the app, made the account or signed in: offer a PIN once (and again after 5 wrong
+// PINs or a password change). Resolves when the offer is closed (true when a PIN was set), or at once when there is none.
 export async function offerAfterPassword(password) {
   const id = vaultId();
-  if (!id || Q.status(id).pin || Q.status(id).offered) return;
-  if (!(await Q.available()).pin) return;
+  if (!id || Q.status(id).pin || Q.status(id).offered) return false;
+  if (!(await Q.available()).pin) return false;
   const bits = await keyBytes(password);
-  if (bits) setupSheet(bits, { title: 'Open Sukoon faster?' });
+  return bits ? setupSheet(bits, { title: 'Open Sukoon faster?' }) : false;
 }
 
 // Me › Your key › Quick unlock: turn the PIN or fingerprint on or off. Turning on asks for the password first.
@@ -108,7 +113,7 @@ export async function quickSheet() {
         ? h('div', { class: 'stack' },
           withPassword('Choose a new PIN', (bits) => setupSheet(bits)),
           av.bio && !st.bio && h('button', { class: 'btn btn-quiet', onclick: () => { close(); passwordThen('fingerprint'); } }, 'Also use my fingerprint'),
-          h('button', { class: 'btn btn-quiet adm-danger', onclick: async () => { await Q.clear(id); close(); toast('Quick unlock is off. Your password opens the app.'); } }, 'Turn quick unlock off'))
+          h('button', { class: 'btn btn-quiet adm-danger', onclick: async () => { await Q.clear(id); close(); redraw(); toast('Quick unlock is off. Your password opens the app.'); } }, 'Turn quick unlock off'))
         : withPassword('Set a PIN', (bits) => setupSheet(bits)));
   }, { title: 'Quick unlock' });
 }
@@ -122,7 +127,7 @@ function passwordThen(what) {
       go.disabled = true;
       const bits = await keyBytes(pw.value);
       if (!bits) { go.disabled = false; msg.textContent = 'That is not your password.'; return; }
-      try { if (what === 'fingerprint') await Q.setBio(id, bits); close(); toast('Fingerprint unlock is on.'); }
+      try { if (what === 'fingerprint') await Q.setBio(id, bits); close(); redraw(); toast('Fingerprint unlock is on.'); }
       catch { go.disabled = false; msg.textContent = 'The fingerprint was not set. Try again.'; }
     };
     return h('div', { class: 'sheet-body wali-form' }, h('label', {}, h('span', {}, 'Your password'), withEye(pw)), msg, go);

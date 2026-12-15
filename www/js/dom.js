@@ -100,11 +100,13 @@ export function toast(msg, ms = 2600) {
 // ---------- bottom sheet ----------
 const open = [];
 export function sheet(content, { title, onDismiss } = {}) {
-  const close = () => {
+  // why: 'route' when a change of screen closes every sheet (closeAllSheets), so a sheet can tell that the
+  // person did not choose to close it. Any other close (a button, the back button, a tap outside) passes nothing.
+  const close = (why) => {
     const i = open.indexOf(close);
     if (i < 0) return;
     open.splice(i, 1);
-    onDismiss?.();
+    onDismiss?.(why === 'route' ? 'route' : undefined);
     wrap.classList.remove('show');
     setTimeout(() => wrap.remove(), 260);
   };
@@ -125,7 +127,7 @@ export function closeTopSheet() {
   open[open.length - 1]();
   return true;
 }
-export function closeAllSheets() { while (open.length) open[open.length - 1](); }
+export function closeAllSheets() { while (open.length) open[open.length - 1]('route'); }
 
 export function confirmSheet({ title, body, yes, no = 'Cancel', danger }) {
   return new Promise((resolve) => {
