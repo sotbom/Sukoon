@@ -10,7 +10,8 @@ import { clouds } from '../guide.js';
 import { sfx } from '../sound.js';
 import { canVault, createVault, unlock, openWithBytes, newId, vaultId, destroyVault, accounts, useAccount, useGuest } from '../vault.js';
 import * as Quick from '../quick.js';
-import { pinPad, offerAfterPassword } from './quickui.js';
+import { pinPad } from './quickui.js';
+import { firstQuestions } from './firstrun.js';
 import { backupNow, restore } from '../backup.js';
 import { signUp, signIn, reconnect, pullProfile, pushProfile, syncProfile, ServerError, signedIn, learnAdmin, myDeletion, keepMyAccount, signOut as dropSession } from '../server.js';
 
@@ -76,6 +77,8 @@ export function SignIn(onDone, onBack) {
       if (restored) { flushSave(); toast('Welcome back. Your progress is here again.'); }
       else { await createVault(pw.value, who, JSON.stringify(S)); backupNow(); }
       sfx.good(); onDone();
+      const typed = pw.value;
+      setTimeout(() => firstQuestions(typed).catch(() => {}), 900);   // a PIN, then notifications (0.10.4)
     } catch (e) { go.disabled = false; go.textContent = 'Sign in'; msg.textContent = e instanceof ServerError ? e.message : 'Something went wrong. Please try again.'; }
   };
   return shell('gate-lock',
@@ -111,6 +114,8 @@ export function CreateKey(onDone, role = 'seeker', onBack) {
       if (made) backupNow();
       haptic('success'); sfx.good(); toast(made ? 'Account created, and locked with your password.' : 'Locked on this phone. Your account will be created when you are next online.');
       onDone();
+      const typed = p1.value;
+      setTimeout(() => firstQuestions(typed).catch(() => {}), 900);   // a PIN, then notifications (0.10.4)
     } catch { go.disabled = false; go.textContent = 'Lock my app'; toast('This device could not lock the app. You can try again from Me.'); }
   };
   return withBack(shell('gate-key',
@@ -148,7 +153,7 @@ export function Lock(onOpen) {
       Push.resume().catch(() => {});   // notifications for this account, if it had them on
       if (!was && signedIn()) onOpen();
     })();
-    if (password) setTimeout(() => offerAfterPassword(password).catch(() => {}), 900);   // a PIN, once (D-93)
+    setTimeout(() => firstQuestions(password).catch(() => {}), 900);   // a PIN (D-93), then notifications, once each
   };
   const open = async () => {
     if (!pw.value) return;

@@ -199,6 +199,12 @@ export function Me() {
           h('span', { class: 'row-ic', html: icon('lock', 18) }),
           h('span', { class: 'row-main' }, h('b', {}, hasVault() ? `Signed in as ${vaultId()}` : 'Lock this app with a password'), h('small', {}, hasVault() ? (S.account?.pending ? 'Locked on this phone. Your account is created when you are next online' : S.session ? 'Account active on the server. Locked with your password. Switch account here' : 'Locked with your password') : 'Get a sign-in ID, create your account and encrypt everything kept on this phone')),
           h('span', { class: 'row-go', html: icon('next', 18) })),
+        // Quick unlock has its own row (0.10.4): inside “Your key” alone, people did not find it.
+        hasVault() && Quick.availableNow() && h('button', { class: 'row', onclick: () => quickSheet() },
+          h('span', { class: 'row-ic' + (Quick.status(vaultId()).pin ? ' on' : ''), html: icon('finger', 18) }),
+          h('span', { class: 'row-main' }, h('b', {}, Quick.status(vaultId()).pin ? `Quick unlock is on${Quick.status(vaultId()).bio ? ': PIN and fingerprint' : ': PIN'}` : 'Set a PIN to open Sukoon'),
+            h('small', {}, Quick.status(vaultId()).pin ? 'Change the PIN, add your fingerprint, or turn it off' : '4 digits, or your fingerprint, instead of your password on this phone')),
+          h('span', { class: 'row-go', html: icon('next', 18) })),
         S.noWali && h('button', { class: 'row', onclick: () => noWaliSheet() },
           h('span', { class: 'row-ic', html: icon('shield', 18) }),
           h('span', { class: 'row-main' }, h('b', {}, 'Proceeding without a wali'), h('small', {}, 'Your reason and your pledges. Read them, change them or take them back')),

@@ -83,6 +83,8 @@ updated: 2026-12-11
 
 **v0.10.3: quick unlock with a PIN or fingerprint (D-93).** **Tested** (`tests/quick.test.mjs`, `tests/browser-quick.mjs` with a stand-in Keystore; the real Keystore only runs on a phone). **Owner:** merge, build the APK (it adds the Keystore plugin), install, then Me › Signed in as … › Quick unlock with a PIN: type your password, choose 4 digits twice, and try "Also use my fingerprint". Close the app fully and open it: the PIN pad or the fingerprint check opens it. No SQL step.
 
+**v0.10.4: the PIN and notifications are asked for during setup (D-94).** **Tested** (`tests/browser-quick.mjs`). No SQL step. **Owner:** merge, build the APK, install over the old app. Then open the app with your password: "Open Sukoon faster?" appears (choose 4 digits twice), then "Turn on notifications?" (press it, then Allow on Android's question). Me now has its own row "Set a PIN to open Sukoon" (or "Quick unlock is on"). On a new test account, both questions come straight after "Lock my app".
+
 **Backlog (owner idea, 12 Dec, not for now):** show in Explore only people whose non-negotiables are the same or similar to mine, so each person's Explore fits them (D-86). Needs a clear list of which answers count as non-negotiable, and the owner's yes on how strict "similar" is.
 
 **v0.9 continued with the Admin screen inside the app (D-63, re-confirmed D-76):** reports, no-wali reasons, ban and unban, all checked by the database.

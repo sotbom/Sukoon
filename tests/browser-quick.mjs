@@ -99,10 +99,16 @@ try {
   await seeker(A, 'woman');
   const id = await mine(A, (S) => S.account.id);
 
-  // 1. Me › Your key › Quick unlock: the password first, then the PIN twice
+  // 0. straight after the account is made, a PIN is offered by itself (0.10.4); "Not now" is remembered
+  await waitFor(A, 'Open Sukoon faster?');
+  await A.page.locator('.sheet').getByRole('button', { name: 'Not now', exact: true }).click(); await A.wait(600);
+  assert.equal(await A.page.locator('.sheet').count(), 0, 'no notification question in a browser');
+  assert.equal(await A.page.evaluate((i) => JSON.parse(localStorage.getItem('sukoon.quick.v1:' + i) || '{}').offered, id), 2, 'not offered again by itself');
+  done.push('a new account is offered a PIN at once; "Not now" is remembered');
+
+  // 1. Me › Set a PIN (its own row, 0.10.4): the password first, then the PIN twice
   await nav(A, '#me');
-  await A.page.getByRole('button', { name: /^Signed in as/ }).first().click(); await A.wait(600);
-  await click(A, 'Quick unlock with a PIN'); await A.wait(500);
+  await A.page.getByRole('button', { name: /Set a PIN to open Sukoon/ }).first().click(); await A.wait(600);
   await A.page.getByLabel('Password', { exact: true }).last().fill('wrong password');
   await click(A, 'Set a PIN'); await A.wait(1500);
   await waitFor(A, 'That is not your password.');
@@ -116,7 +122,8 @@ try {
   await click(A, 'Done'); await A.wait(400);
   const rec = await A.page.evaluate((i) => localStorage.getItem('sukoon.quick.v1:' + i), id);
   assert.ok(rec && rec.includes('"pin"'), 'the locked PIN record is kept on this phone');
-  done.push('a PIN is set from Me, after the password; an easy PIN is refused');
+  await A.page.getByRole('button', { name: /Quick unlock is on: PIN/ }).first().waitFor({ timeout: 5000 });
+  done.push('a PIN is set from its own row in Me, after the password; an easy PIN is refused');
 
   // 2. reload: the PIN pad opens the app
   await A.page.reload(); await A.wait(1500);
@@ -166,6 +173,21 @@ try {
   assert.equal(await A.page.evaluate(() => Object.keys(JSON.parse(sessionStorage.getItem('fake-keystore') || '{}')).length), 0, 'and nothing is left in the Keystore');
   await waitFor(A, 'Open Sukoon faster?');
   done.push('a password change turns quick unlock off and offers a new PIN');
+
+  // 6. on the Android app, notifications are asked for during setup (0.10.4). A stand-in says "Android app with the
+  // notification plugin"; there is no Firebase here, so turning on fails, and the app says how to do it later.
+  const B = await phone('B');
+  await B.ctx.addInitScript(() => { window.Capacitor = { isNativePlatform: () => true, isPluginAvailable: (n) => n === 'PushNotifications' }; });
+  await seeker(B, 'man');
+  await waitFor(B, 'Turn on notifications?');
+  await shot(B, 'notifications-ask');
+  await B.page.locator('.sheet').getByRole('button', { name: 'Turn on notifications', exact: true }).click(); await B.wait(1200);
+  await waitFor(B, 'Notifications were not allowed');
+  assert.equal(await mine(B, (S) => S.push?.asked), true, 'asked once, and remembered');
+  await B.page.reload(); await B.wait(1200);
+  await B.page.getByLabel('Password', { exact: true }).fill(PASSWORD); await click(B, 'Unlock'); await B.wait(2500);
+  assert.equal(await B.page.getByText('Turn on notifications?').count(), 0, 'not asked again');
+  done.push('the Android app asks for notifications during setup, once');
 
   assert.deepEqual(errors, []);
   console.log('PASS (quick unlock):\n - ' + done.join('\n - '));

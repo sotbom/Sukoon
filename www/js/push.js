@@ -46,9 +46,12 @@ async function scheduleReview(local, on) {
   } catch { /* the reminder is optional */ }
 }
 
-let wired = false;
+let wired = false, opener = null;
 // Listen for the token and for taps once per app start. `onOpen(kind)` is called when a notification is tapped.
+// The listeners are added once, and the first `onOpen` given is kept (the app's own, at start). A call without
+// one, such as the first-run question (0.10.4), no longer leaves taps doing nothing until the next start.
 async function wire(onOpen) {
+  if (onOpen && !opener) opener = onOpen;
   const p = await load();
   if (!p || wired) return p;
   wired = true;
@@ -58,8 +61,8 @@ async function wire(onOpen) {
     try { await Srv.savePushToken(token); state().token = token; save(); } catch { /* tried again at the next start */ }
   });
   await p.push.addListener('pushNotificationReceived', () => window.dispatchEvent(new Event('app:push')));
-  await p.push.addListener('pushNotificationActionPerformed', (a) => onOpen?.(String(a?.notification?.data?.kind || '')));
-  if (p.local) await p.local.addListener('localNotificationActionPerformed', () => onOpen?.('review'));
+  await p.push.addListener('pushNotificationActionPerformed', (a) => opener?.(String(a?.notification?.data?.kind || '')));
+  if (p.local) await p.local.addListener('localNotificationActionPerformed', () => opener?.('review'));
   return p;
 }
 
@@ -89,6 +92,10 @@ export async function seen() {
   if (!isOn() || !Srv.signedIn()) return;
   try { await Srv.pushSeen(); } catch { /* next time */ }
 }
+// Was this account asked once already (the first-run question, 0.10.4)? Kept in its own state, so each account is asked.
+export const asked = () => state().asked === true;
+export function markAsked() { state().asked = true; save(); }
+
 // At each start: if notifications were on, register again (the token can change).
 export async function resume(onOpen) {
   if (!isOn() || !Srv.signedIn()) { await wire(onOpen); return; }

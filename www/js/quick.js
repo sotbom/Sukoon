@@ -45,11 +45,21 @@ export async function available() {
   try { const r = await p.isAvailable({ useFallback: false }); bio = !!r?.isAvailable; } catch { /* no biometrics */ }
   return { pin: true, bio };
 }
+// Without waiting: is this the Android app with the Keystore plugin inside? (Me shows the Quick unlock row then.)
+export function availableNow() {
+  if (typeof window === 'undefined') return false;
+  if (window.__sukoonKeystore) return true;
+  const cap = window.Capacitor;
+  return !!(cap?.isNativePlatform?.() && cap.isPluginAvailable?.('NativeBiometric'));
+}
+// offered: the PIN was offered once by itself. 0.10.3 kept `true`, but its offer could be lost to a change of
+// screen (B-42), so from 0.10.4 only OFFERED counts: everyone who has no PIN yet is asked once more.
+const OFFERED = 2;
 export function status(id) {
   const r = id ? read(id) : {};
-  return { pin: !!r.pin, bio: !!r.bio, tries: r.tries || 0, left: MAX_TRIES - (r.tries || 0), offered: !!r.offered };
+  return { pin: !!r.pin, bio: !!r.bio, tries: r.tries || 0, left: MAX_TRIES - (r.tries || 0), offered: r.offered === OFFERED };
 }
-export function markOffered(id) { const r = read(id); r.offered = true; write(id, r); }
+export function markOffered(id) { const r = read(id); r.offered = OFFERED; write(id, r); }
 
 // A PIN that is easy to guess from the outside is refused: one digit four times, or a straight run.
 export function weakPin(pin) {
@@ -73,7 +83,7 @@ export async function setPin(id, pin, bits) {
   const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
   const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await pinKey(pin, secret, salt), bits);
   const r = read(id);
-  r.pin = { salt: b64(salt), iv: b64(iv), ct: b64(ct), iter: ITER }; r.tries = 0; r.offered = true;
+  r.pin = { salt: b64(salt), iv: b64(iv), ct: b64(ct), iter: ITER }; r.tries = 0; r.offered = OFFERED;
   write(id, r);
 }
 // Returns the key bytes. A wrong PIN counts; the fifth deletes quick unlock and asks for the password.
@@ -102,7 +112,7 @@ export async function setBio(id, bits) {
   const p = await plugin();
   if (!p) throw new QuickError('none', 'Quick unlock needs the Sukoon app on Android.');
   await p.setData({ key: bioName(id), value: b64(bits), accessControl: BIOMETRY_CURRENT_SET });
-  const r = read(id); r.bio = true; r.offered = true; write(id, r);
+  const r = read(id); r.bio = true; r.offered = OFFERED; write(id, r);
 }
 export async function openBio(id) {
   const p = await plugin();
@@ -127,5 +137,5 @@ export async function clear(id, { keepOffered = true } = {}) {
   const p = await plugin();
   for (const k of [secretName(id), bioName(id)]) { try { await p?.deleteData({ key: k }); } catch { /* nothing kept */ } }
   const was = read(id);
-  try { if (keepOffered && was.offered) write(id, { offered: true }); else localStorage.removeItem(REC + id); } catch { /* storage */ }
+  try { if (keepOffered && was.offered) write(id, { offered: was.offered }); else localStorage.removeItem(REC + id); } catch { /* storage */ }
 }
