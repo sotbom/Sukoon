@@ -13,6 +13,7 @@ import * as Quick from '../quick.js';
 import { pinPad } from './quickui.js';
 import { firstQuestions } from './firstrun.js';
 import { backupNow, restore } from '../backup.js';
+import { passwordProblem } from '../password-rules.js';
 import { signUp, signIn, reconnect, pullProfile, pushProfile, syncProfile, ServerError, signedIn, learnAdmin, myDeletion, keepMyAccount, signOut as dropSession } from '../server.js';
 
 const shell = (cls, ...kids) => h('section', { class: 'screen gate ' + cls }, clouds(), h('div', { class: 'scroll gate-body' }, kids));
@@ -99,7 +100,8 @@ export function CreateKey(onDone, role = 'seeker', onBack) {
   const sure = h('input', { type: 'checkbox' });
   const go = h('button', { class: 'btn btn-primary' }, 'Lock my app');
   go.onclick = async () => {
-    if (p1.value.length < 8) return toast('Use at least 8 characters.');
+    const weak = passwordProblem(p1.value, id);   // D-97
+    if (weak) return toast(weak);
     if (p1.value !== p2.value) return toast('The two passwords are not the same.');
     if (!sure.checked) return toast('Please confirm that you understand what a forgotten password means.');
     go.disabled = true; go.textContent = 'Locking…';
