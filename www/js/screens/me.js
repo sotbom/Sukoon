@@ -104,7 +104,7 @@ export function passwordSheet() {
     return h('div', { class: 'sheet-body wali-form' },
       h('p', { class: 'muted small' }, 'One password signs you in, opens this app on this phone, and opens your saved progress. All three change together. You need a connection.'),
       h('label', {}, h('span', {}, 'Current password'), withEye(old)),
-      h('label', {}, h('span', {}, 'New password (at least 8 characters)'), withEye(p1)),
+      h('label', {}, h('span', {}, 'New password (at least 10 characters)'), withEye(p1)),
       h('label', {}, h('span', {}, 'Repeat the new password'), withEye(p2)),
       msg, go);
   }, { title: 'Change password' });

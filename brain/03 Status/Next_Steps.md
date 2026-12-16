@@ -89,6 +89,8 @@ updated: 2026-12-11
 
 **v0.10.6: a smoother first PIN screen (B-44).** **Tested** in a browser only. No SQL step. **Owner:** merge, build the APK, install, and on a new test account tap the PIN quickly: each tap shows a dot at once, and "Saving your PIN…" shows while it is kept.
 
+**v0.10.7: stronger new passwords and storage limits before the pilot (D-97).** **Tested** (`tests/password-rules.test.mjs`, `supabase/tests/24_storage_limits.test.sql`). **Owner:** merge, run `supabase/24_storage_limits.sql` (step 26; it does not need step 25), build the APK. Then try to make a new account with the password `pakistan123`: it is refused. Optional: in Supabase's Authentication settings for email sign-in, find "Minimum password length" and set it to 10 so the server enforces it too. **Next (item 4 of the security review):** Cloudflare Turnstile on sign-up and sign-in. The owner creates a free Turnstile widget and turns on CAPTCHA protection in Supabase; Claude then adds the check to the app.
+
 **Backlog (owner idea, 12 Dec, not for now):** show in Explore only people whose non-negotiables are the same or similar to mine, so each person's Explore fits them (D-86). Needs a clear list of which answers count as non-negotiable, and the owner's yes on how strict "similar" is.
 
 **v0.9 continued with the Admin screen inside the app (D-63, re-confirmed D-76):** reports, no-wali reasons, ban and unban, all checked by the database.

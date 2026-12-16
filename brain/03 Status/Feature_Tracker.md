@@ -61,6 +61,8 @@ All v0.6 and v0.7 features for real people are **Tested and not Verified**. The 
 | Quick unlock: PIN or fingerprint (D-93) | Tested | Android only | 0.10.3 | Keystore-backed; 5 wrong PINs need the password; password change turns it off. |
 | First-run questions: a PIN, then notifications (D-94) | Tested | Android only | 0.10.4 | Asked once each after the account is made, after signing in, and after the password unlock. Quick unlock has its own row in Me. |
 | Required PIN on Android (D-95) | Tested | Android only | 0.10.5 | A whole screen asks every account without a PIN; change it in Me or the wali's Settings. No fingerprint offered. |
+| Stronger new passwords (D-97) | Tested | Android and web | 0.10.7 | At least 10 characters; common passwords, runs and the Sukoon ID refused. Old passwords keep working. |
+| Storage limits before the pilot (D-97) | Tested | Server | 0.10.7 | Script 24: copies over 1 MB and photos only for pilot members and admins while invite only. |
 | Full-screen warning and suspension; suspension keeps learning open (D-92) | Tested | n/a | 0.10.2 | Yellow warning and red suspension screens with a falling sign and a countdown; live, at sign-in and by notification; sign-in stays open; Explore shows "closed for now". |
 | Messages shared in a report (D-91) | Tested | n/a | 0.10.1 | Last 5/10/15 or from a point (timeline pointer); proven by fingerprints; admins read, viewers cannot; erased 90 days after the case closes. |
 | Cases, warnings, suspensions for some days (D-90) | Tested | n/a | 0.10.0 | Both IDs and records in a case; warn either side; suspend 1 to 365 days or until lifted. |
