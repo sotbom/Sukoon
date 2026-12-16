@@ -8,15 +8,17 @@ import { hasVault, checkPassword, rekey, vaultId } from './vault.js';
 import * as Quick from './quick.js';
 import * as Srv from './server.js';
 import { backupNow, forget } from './backup.js';
+import { passwordProblem, MIN } from './password-rules.js';
 
 export class PasswordError extends Error { constructor(kind, message) { super(message); this.kind = kind; } }
 
 export async function changePassword(old, next, again = next) {
   if (!hasVault()) throw new PasswordError('none', 'This phone has no password to change yet.');
   if (!(await checkPassword(old))) throw new PasswordError('old', 'That is not your current password.');
-  if (String(next).length < 8) throw new PasswordError('short', 'Use at least 8 characters.');
-  if (next !== again) throw new PasswordError('again', 'The two new passwords are not the same.');
   if (next === old) throw new PasswordError('same', 'The new password must be different from the old one.');
+  const weak = passwordProblem(next, vaultId());   // D-97: at least 8 characters, not a common password
+  if (weak) throw new PasswordError(String(next).length < MIN ? 'short' : 'weak', weak);
+  if (next !== again) throw new PasswordError('again', 'The two new passwords are not the same.');
   // An account that is not yet on the server is created with the new password when the phone is next online.
   if (S.account?.id && !S.account.pending) {
     if (!Srv.signedIn()) await Srv.reconnect(old);

@@ -16,8 +16,8 @@
 //   poll     NO right answer; may save a preference under `save`
 //   scale    NO right answer; a position between two poles, saved under `save`
 //   reflect  private journal prompt; always skippable
-//   story    a story told over several pages (pictures, styled text, passages, labelled rows) (D-97)
-//   verse    a Qur'an verse or hadith: Arabic, translation, reference, then what it teaches (D-97)
+//   story    a story told over several pages (pictures, styled text, passages, labelled rows) (D-98)
+//   verse    a Qur'an verse or hadith: Arabic, translation, reference, then what it teaches (D-98)
 // `src` records which questions of the founder's original form a step replaces.
 
 const read = (title, body, art) => ({ t: 'read', title, body, art });
@@ -37,7 +37,7 @@ export const scaleSay = (step, v) => step.say?.[scaleBand(v)]
   ?? [`Almost always ${step.left}`, `Mostly ${step.left}`, `Usually ${step.left}`, 'Somewhere in between', `Usually ${step.right}`, `Mostly ${step.right}`, `Almost always ${step.right}`][scaleBand(v)];
 const reflect = (title, prompt, x = {}) => ({ t: 'reflect', title, prompt, ...x });
 const p = (...paras) => paras.map((s) => `<p>${s}</p>`).join('');
-// 0.12 (D-97): stories, passages and colour marks. All of this is our own text, never a person's.
+// 0.12 (D-98): stories, passages and colour marks. All of this is our own text, never a person's.
 const story = (title, pages, x = {}) => ({ t: 'story', title, pages, ...x });
 const verse = (title, v, after = '', x = {}) => ({ t: 'verse', title, ...v, after, ...x });
 const pk = (t) => `<em class="pk">${t}</em>`;          // Arabic terms and key phrases, in pink

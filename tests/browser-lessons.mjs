@@ -1,4 +1,4 @@
-// Every lesson of the Seven Lights, walked end to end in a phone-sized browser (0.12, D-97).
+// Every lesson of the Seven Lights, walked end to end in a phone-sized browser (0.12, D-98).
 // No server needed. Checks the new story pages and the Qur'an and hadith passages, and that no step breaks.
 //   node tests/browser-lessons.mjs            (SCREENSHOTS_DIR=… to keep pictures)
 import assert from 'node:assert/strict';

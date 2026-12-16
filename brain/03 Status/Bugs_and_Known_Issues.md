@@ -69,9 +69,11 @@ Severity: **S1** must fix before any outside tester · **S2** fix before a wider
 | V-02 | **Closed 7 Dec (owner report):** the app runs on the owner's device. Which build (0.7.0 APK or another) was not stated. |
 | V-03 | The GitHub pipeline worked for v0.3.0 (owner). It has **not been used since 0.4**, so the GitHub repository is likely **behind** the live folder, and CI (which only runs unit tests) has not checked 0.4-0.7. Owner decision: not until v1.0. |
 | V-04 | **Sounds** were measured by a test. Nobody has listened to them. Source: earlier session record. |
-| V-05 | **Content** (lessons, shared questions, no-wali pledges) not reviewed by scholars, counsellors or safeguarding advisers; **fiqh review** of the no-wali route and pledges pending. **0.12.0 (D-97):** the revised lessons now quote Qur'an verses and hadith in Arabic with translation and reference, and tell seerah stories; the owner will have scholars check every passage, translation, reference and story wording before real users. |
+| V-05 | **Content** (lessons, shared questions, no-wali pledges) not reviewed by scholars, counsellors or safeguarding advisers; **fiqh review** of the no-wali route and pledges pending. **0.12.0 (D-98):** the revised lessons now quote Qur'an verses and hadith in Arabic with translation and reference, and tell seerah stories; the owner will have scholars check every passage, translation, reference and story wording before real users. |
 | V-06 | **Device lock** (password vault) not reviewed by a security specialist. |
 | V-07 | Not tested with screen readers; English only. |
+| V-08 | **Anyone can create an account** (16 Dec security review): the invite-only pilot gates Explore, not sign-up. 0.11.1 limits what such accounts can store; a Turnstile check on sign-up is the planned fix. Photos and Shared Path answers are stored readable (protected by database rules only). The APK is signed with the public debug key. |
+| V-09 | `tests/browser-quick.mjs` fails at its first step on main: it expects the journey after an account is made, but the PIN is required since 0.10.5. |
 | V-08 | Test coverage of scripts 01 and 02 exists only as earlier local runs; not stored in the folder. |
 
 ## E. Already fixed (history, for context)

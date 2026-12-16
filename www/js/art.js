@@ -202,7 +202,7 @@ const SPOTS = {
     <path d="M120 74Q144 62 174 70V132Q144 124 120 138Z" fill="#fff" stroke="${BR}" stroke-width="2.500" stroke-linejoin="round"/>
     <path d="M78 86Q94 82 108 88M78 100Q94 96 108 102M78 114Q94 110 108 116M132 88Q146 82 162 86M132 102Q146 96 162 100M132 116Q146 110 162 114" fill="none" stroke="${p.c}" stroke-width="2.500" stroke-linecap="round"/>
     <path d="M120 58V44M104 60L96 50M136 60L144 50M90 68L80 62M150 68L160 62" stroke="${GOLD}" stroke-width="3" stroke-linecap="round"/>`,
-  // 0.12: spots for the story pages (D-97). Still no faces or figures.
+  // 0.12: spots for the story pages (D-98). Still no faces or figures.
   tent: (p) => `
     <path d="M40 150H200" stroke="${BR}" stroke-width="3" stroke-linecap="round"/>
     <path d="M60 150L120 52L180 150Z" fill="${p.c}"/>

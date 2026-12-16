@@ -42,7 +42,7 @@ const STEP = {
     ];
   },
 
-  // A Qur'an verse or a hadith, shown whole: Arabic, translation, reference, then what it teaches (D-97).
+  // A Qur'an verse or a hadith, shown whole: Arabic, translation, reference, then what it teaches (D-98).
   verse(s, api) {
     return [
       h('div', { class: 'vr-orn', 'aria-hidden': 'true', html: `<svg viewBox="0 0 100 100"><path d="${starPath(50, 50, 46, 34)}" fill="${PAL[api.light.color].soft}"/><path d="${starPath(50, 50, 30, 22)}" fill="${PAL[api.light.color].c}"/><path d="${starPath(50, 50, 12, 8.5, 8, 0)}" fill="#fff"/></svg>` }),
@@ -51,7 +51,7 @@ const STEP = {
     ];
   },
 
-  // A story told over several pages, one moment at a time (D-97). Pages may hold a picture,
+  // A story told over several pages, one moment at a time (D-98). Pages may hold a picture,
   // styled text, a passage (verse or hadith) and labelled rows (used for the four habits).
   story(s, api) {
     let i = 0;
@@ -176,7 +176,7 @@ const STEP = {
       card.className = 'so-card';
       void card.offsetWidth; // restart the entrance animation
       card.classList.add('in');
-      // Our own lesson text may carry colour marks (D-97); people's text never reaches here.
+      // Our own lesson text may carry colour marks (D-98); people's text never reaches here.
       if (s.items[i][2]) card.innerHTML = s.items[i][2]; else card.textContent = s.items[i][0];
       note.textContent = '';
       btns.forEach((b) => { b.className = 'so-bucket'; });

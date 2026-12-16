@@ -1,4 +1,4 @@
-// The Seven Lights content (0.12, D-97): stories and passages are well formed, and the revision
+// The Seven Lights content (0.12, D-98): stories and passages are well formed, and the revision
 // kept every saved answer and every journal entry where it was.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

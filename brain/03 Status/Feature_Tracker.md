@@ -32,7 +32,7 @@ All v0.6 and v0.7 features for real people are **Tested and not Verified**. The 
 | Feature | Status | Scope | Ver | Notes |
 |---|---|---|---|---|
 | Seven lights, 21 lessons, 96 steps, 11 step types | Tested | n/a | 0.1 | Counted by script on 18 Nov. Draft content. **Not reviewed** by scholars or counsellors. |
-| Seven lights revised from the owner's review: story pages, Qur'an and hadith passages (Arabic, translation, reference), pink terms, green and blue apology marks (D-97) | Tested | n/a | 0.12.0 | 8 multi-page stories, 5 passage steps. **Not reviewed** by scholars yet. Scholar and speaker tags: Planned. |
+| Seven lights revised from the owner's review: story pages, Qur'an and hadith passages (Arabic, translation, reference), pink terms, green and blue apology marks (D-98) | Tested | n/a | 0.12.0 | 8 multi-page stories, 5 passage steps. **Not reviewed** by scholars yet. Scholar and speaker tags: Planned. |
 | 30 flashcards and Review (spaced repetition, no streaks) | Tested | n/a | 0.1 | |
 | Private journal | Tested | n/a | 0.1 | Never used for matching. |
 | Graded sliders (7 positions, phrased) | Tested | n/a | 0.3.1 | 3 sliders. |
@@ -63,6 +63,8 @@ All v0.6 and v0.7 features for real people are **Tested and not Verified**. The 
 | First-run questions: a PIN, then notifications (D-94) | Tested | Android only | 0.10.4 | Asked once each after the account is made, after signing in, and after the password unlock. Quick unlock has its own row in Me. |
 | Required PIN on Android (D-95) | Tested | Android only | 0.10.5 | A whole screen asks every account without a PIN; change it in Me or the wali's Settings. No fingerprint offered. |
 | Smart reports: your side, report a picture, report an answer (D-96) | Tested | n/a | 0.11.0 | Give your side once per warning or suspension, with up to 30 tagged messages (proven, or "could not be checked"); report a revealed picture (copy kept, faces hidden, admin removes) or a sealed answer of the seven lights (copy kept, optional end). Me › Messages from Sukoon. |
+| Stronger new passwords (D-97) | Tested | Android and web | 0.11.1 | At least 8 characters (owner's minimum); common passwords, runs and the Sukoon ID refused. Old passwords keep working. |
+| Storage limits before the pilot (D-97) | Tested | Server | 0.11.1 | Script 24: copies over 1 MB and photos only for pilot members and admins while invite only. |
 | Full-screen warning and suspension; suspension keeps learning open (D-92) | Tested | n/a | 0.10.2 | Yellow warning and red suspension screens with a falling sign and a countdown; live, at sign-in and by notification; sign-in stays open; Explore shows "closed for now". |
 | Messages shared in a report (D-91) | Tested | n/a | 0.10.1 | Last 5/10/15 or from a point (timeline pointer); proven by fingerprints; admins read, viewers cannot; erased 90 days after the case closes. |
 | Cases, warnings, suspensions for some days (D-90) | Tested | n/a | 0.10.0 | Both IDs and records in a case; warn either side; suspend 1 to 365 days or until lifted. |

@@ -1321,7 +1321,7 @@ html.still .takeover .tk-wash { clip-path: none; animation: none !important; }
 .adm-subject { margin: 4px 0; }
 .adm-photo { display: block; max-width: 100%; height: auto; margin: 0 auto 10px; border-radius: 14px; }
 
-/* ───────── 0.12: stories, verses and coloured marks in the lessons (D-97) ───────── */
+/* ───────── 0.12: stories, verses and coloured marks in the lessons (D-98) ───────── */
 :root { --arabic: "Noto Naskh Arabic", "Amiri", "Scheherazade New", "Geeza Pro", "Traditional Arabic", serif; --pink: #C23B7A; --pink-soft: #FCE4EF; }
 .pk { color: var(--pink); font-weight: 600; font-style: normal; }
 .prose em.pk { color: var(--pink); }
