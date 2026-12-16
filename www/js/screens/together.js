@@ -144,7 +144,7 @@ function lightsList(p) {
       h('div', { class: 'rv-pair' },
         h('div', { class: 'rv-ans mine' }, h('span', { class: 'rv-who', html: rosette(S.profile.handle) }, h('b', {}, 'You')), h('p', {}, mine.text)),
         h('div', { class: 'rv-ans theirs' }, h('span', { class: 'rv-who', html: rosette(p.handle) }, h('b', {}, p.handle)), h('p', {}, theirs),
-          real && h('button', { class: 'btn-link rp-link', onclick: () => reportAnswerSheet(p, section, light) }, 'Report this answer'))),
+          real && !st.closed && h('button', { class: 'btn-link rp-link', onclick: () => reportAnswerSheet(p, section, light) }, 'Report this answer'))),
       sideBySide(section, p),
       guide(section.tip),
       h('p', { class: 'muted small' }, `Both sealed before either was shown. ${fmtDate(mine.at)}.`));
