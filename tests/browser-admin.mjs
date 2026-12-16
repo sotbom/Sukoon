@@ -215,7 +215,7 @@ try {
   assert.equal(await sql(`select banned_until is null from auth.users where id = '${uidB}'`), 't');
   await A.page.getByLabel('Sign-in ID').fill(idB.toLowerCase()); await click(A, 'Look up'); await A.wait(1200);
   await waitFor(A, '1 warning · 1 suspension · 1 reported about them');
-  await waitFor(A, '1 warning given');
+  await waitFor(A, '1 message from Sukoon');
   done.push('the suspension is lifted; a person can be looked up by ID');
 
   // 7b. make B an admin from the app (D-77, 0.9.6)

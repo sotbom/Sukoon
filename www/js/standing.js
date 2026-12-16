@@ -11,7 +11,8 @@ import { S } from './store.js';
 import { signedIn, myWarnings, seenWarning, myStanding } from './server.js';
 import { vaultLocked } from './vault.js';
 import { sfx } from './sound.js';
-import { parts, dayText, whenText, standingFrom } from './standing-words.js';
+import { parts, dayText, whenText, standingFrom, warningFrom } from './standing-words.js';
+import { sideSheet } from './screens/side.js';
 
 let standing = { suspended: false };
 let shownFor = '';          // the suspension already shown in this start of the app ("uid:since")
@@ -89,29 +90,43 @@ function showSuspension(st) {
   body.push(h('div', { class: 'tk-keeps' },
     h('p', {}, h('span', { html: icon('lock', 16) }), ' Closed: Explore, interest and conversations.'),
     h('p', {}, h('span', { html: icon('check', 16) }), ' Still open: your lessons, review and journal.')));
-  body.push(h('p', { class: 'tk-small' }, 'If you think this is a mistake, please contact the Sukoon team.'));
-  return takeover('ban', {
+  // Your side (0.11.0, D-96): once per suspension, while it lasts.
+  let side = null;
+  if (st.appeal) body.push(h('p', { class: 'tk-small' }, st.appeal === 'answered' ? 'Your side was answered: see Me › Messages from Sukoon.' : 'Your side was sent. The team will answer you in the app.'));
+  else {
+    body.push(h('p', { class: 'tk-small' }, 'If you think this is a mistake, you can give your side once.'));
+    body.push(h('button', { class: 'btn tk-side', onclick: () => side?.() }, 'Give my side'));
+  }
+  const layer = takeover('ban', {
     label: 'Sukoon',
     title: 'Your account is suspended',
     lead: st.until ? 'For a while, you cannot meet or talk with people here.' : 'For now, you cannot meet or talk with people here.',
     body,
     button: { text: 'Continue to learning', onclick: (close) => { close(); if (S.role === 'seeker') go('#journey', true); } },
   });
+  side = () => { document.querySelector('.takeover.tk-ban')?.close?.(); layer.then(() => sideSheet({ suspension: true })); };
+  return layer;
 }
 
-function showWarnings(list) {
-  const cards = list.map((w) => h('article', { class: 'tk-msg' },
-    h('small', {}, new Date(w.created_at).toLocaleDateString([], { dateStyle: 'medium' })),
-    h('p', {}, w.message)));                                    // the admin's words: text only, never HTML
-  return takeover('warn', {
+function showWarnings(raw) {
+  const list = raw.map(warningFrom).filter(Boolean);
+  const warnings = list.filter((w) => w.kind === 'warning');
+  let reply = null;
+  const cards = list.map((w) => h('article', { class: 'tk-msg' + (w.kind === 'note' ? ' tk-note' : '') },
+    h('small', {}, new Date(w.at).toLocaleDateString([], { dateStyle: 'medium' })),
+    h('p', {}, w.message),                                    // the admin's words: text only, never HTML
+    w.canReply && h('button', { class: 'btn-link tk-side', onclick: () => reply?.(w) }, 'Give my side')));
+  const seen = () => Promise.all(list.map((w) => seenWarning(w.id).catch(() => {})));
+  const layer = takeover('warn', {
     label: 'A message from Sukoon',
-    title: list.length > 1 ? `You got ${list.length} warnings` : 'You got a warning',
-    body: [...cards, h('p', { class: 'tk-small' }, 'This comes from the people who look after Sukoon, after a report or something they noticed. Please take it to heart. If it happens again, the account can be suspended.')],
-    button: { text: 'I understand', onclick: async (close) => {
-      await Promise.all(list.map((w) => seenWarning(w.id).catch(() => {})));
-      close();
-    } },
+    title: !warnings.length ? (list.length > 1 ? `${list.length} messages from Sukoon` : 'A message from Sukoon') : warnings.length > 1 ? `You got ${warnings.length} warnings` : 'You got a warning',
+    body: [...cards, warnings.length
+      ? h('p', { class: 'tk-small' }, 'This comes from the people who look after Sukoon, after a report or something they noticed. Please take it to heart. If it happens again, the account can be suspended. If you think it is a mistake, you can give your side once, now or later in Me › Messages from Sukoon.')
+      : h('p', { class: 'tk-small' }, 'You can read it again in Me › Messages from Sukoon.')],
+    button: { text: warnings.length ? 'I understand' : 'Thank you', onclick: async (close) => { await seen(); close(); } },
   });
+  reply = async (w) => { await seen(); document.querySelector('.takeover.tk-warn')?.close?.(); layer.then(() => sideSheet({ warning: w })); };
+  return layer;
 }
 
 // Ask the server, then show what is new. Safe to call often: it does nothing while a screen is showing.
