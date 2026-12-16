@@ -1,6 +1,6 @@
 {
   "name": "sukoon-prototype",
-  "version": "0.10.6",
+  "version": "0.11.0",
   "private": true,
   "type": "module",
   "description": "Marriage preparation and intentional matchmaking: learning-first prototype (working title: Sukoon).",
@@ -17,7 +17,8 @@
     "test:names": "./supabase/tests/harness.sh sukoon_e2e && node tests/browser-names.mjs",
     "test:stars": "./supabase/tests/harness.sh sukoon_e2e && node tests/browser-stars.mjs",
     "test:account": "./supabase/tests/harness.sh sukoon_e2e && node tests/browser-account.mjs",
-    "test:two-phones": "./supabase/tests/harness.sh sukoon_e2e && node tests/browser-two-phones.mjs"
+    "test:two-phones": "./supabase/tests/harness.sh sukoon_e2e && node tests/browser-two-phones.mjs",
+    "test:reports": "./supabase/tests/harness.sh sukoon_e2e && node tests/browser-smart-reports.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.0.0",

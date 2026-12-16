@@ -19,6 +19,7 @@ import { backupNow } from '../backup.js';
 import { changePassword } from '../password.js';
 import { forgetPushToken, learnAdmin, signedIn, deleteMyAccount } from '../server.js';
 import * as Notices from '../notices.js';
+import { messagesSheet } from './side.js';
 import * as Push from '../push.js';
 import * as Live from '../live.js';
 import { visibleSheet, privacyList } from './explore.js';
@@ -162,6 +163,11 @@ export function Me() {
         h('button', { class: 'row', onclick: () => go('#notices') },
           h('span', { class: 'row-ic' + (Notices.unread() ? ' on' : ''), html: icon('star', 18) }),
           h('span', { class: 'row-main' }, h('b', {}, Notices.unread() ? `Notices (${Notices.unread()} new)` : 'Notices'), h('small', {}, 'Interest, replies, your wali and your daily review')),
+          h('span', { class: 'row-go', html: icon('next', 18) })),
+        // Warnings and notes from the team, with "Give my side" (0.11.0, D-96).
+        Live.active() && h('button', { class: 'row', onclick: () => messagesSheet() },
+          h('span', { class: 'row-ic', html: icon('shield', 18) }),
+          h('span', { class: 'row-main' }, h('b', {}, 'Messages from Sukoon'), h('small', {}, 'Warnings and notes from the team; give your side')),
           h('span', { class: 'row-go', html: icon('next', 18) })),
         Push.availableNow() && Live.active() && h('button', { class: 'row', onclick: async () => {
           if (Push.isOn()) { await Push.turnOff(); toast('Notifications are off on this phone'); return refresh(); }

@@ -7,18 +7,25 @@
 import { h, icon, back, toast, sheet, confirmSheet, haptic } from '../dom.js';
 import { S } from '../store.js';
 import * as Srv from '../server.js';
+import { lightById } from '../content/journey.js';
+import { sectionById } from '../content/together.js';
 
-const CATEGORY = { disrespect: 'Disrespect', pressure: 'Pressure', inappropriate: 'Inappropriate', not_genuine: 'Not genuine', safety: 'Safety', other: 'Other' };
+const CATEGORY = { disrespect: 'Disrespect', pressure: 'Pressure', inappropriate: 'Inappropriate', not_genuine: 'Not genuine', safety: 'Safety', other: 'Other',
+  not_them: 'Not this person', indecent: 'Indecent or sensitive', off_question: 'Did not answer the question', beyond_question: 'Asked for more than the question' };
+// Smart reports (0.11.0, D-96): what a report is about, and the answers to a person's side.
+const OUTCOME = { kept: 'Kept', withdrawn: 'Warning withdrawn', lifted: 'Suspension lifted' };
 const NO_WALI = { none: 'Has no wali', unsafe: 'Not safe to involve family', blocking: 'Family is blocking', other: 'Other' };
 const ACTION = { ban: 'Suspended', unban: 'Lifted the suspension of', resolve_report: 'Dealt with a report about', add_admin: 'Made an admin:', purge_suspended: 'Deleted after 30 days suspended:',
   set_role: 'Changed the role of', remove_admin: 'Removed as admin:', propose: 'Proposed, about', approve: 'Approved a proposal about', decline: 'Declined a proposal about',
-  warn: 'Warned', suspension_ended: 'The suspension ended for', read_messages: 'Read the shared messages about' };
+  warn: 'Warned', suspension_ended: 'The suspension ended for', read_messages: 'Read the shared messages about',
+  answer_appeal: 'Answered the side of', remove_photo: 'Removed the picture of' };
 const AUTOMATIC = new Set(['purge_suspended', 'suspension_ended']);
 // Roles (0.9.9, D-89). The server checks every action; the app only shows the buttons a role may use.
 const ROLES = { owner: 'Owner', moderator: 'Independent moderator', dependent: 'Dependent moderator', viewer: 'Viewer' };
 const ROLE_NOTE = { owner: 'Everything, and adds, changes or removes admins.', moderator: 'Acts at once: warn, suspend, lift, close cases, invitations.',
   dependent: 'Proposes; an owner or an independent moderator approves.', viewer: 'Looks, never acts.' };
-const PROPOSE = { ban: 'Suspend', unban: 'Lift the suspension of', resolve_report: 'Close a case', invite: 'Make an invitation code', warn: 'Warn', suspend: 'Suspend' };
+const PROPOSE = { ban: 'Suspend', unban: 'Lift the suspension of', resolve_report: 'Close a case', invite: 'Make an invitation code', warn: 'Warn', suspend: 'Suspend',
+  answer_appeal: 'Answer the side of', remove_photo: 'Remove the picture of' };
 // Suspensions for some days end by themselves (D-90); "until lifted" is the 0.9 kind, deleted after 30 days if not lifted.
 const DAYS = [[1, '1 day'], [3, '3 days'], [7, '7 days'], [14, '14 days'], [30, '30 days'], [null, 'Until lifted']];
 const forDays = (d) => (d == null ? 'until lifted' : d === 1 ? 'for 1 day' : `for ${d} days`);
@@ -40,7 +47,7 @@ export function Admin() {
   const body = h('div', { class: 'adm-body', 'aria-live': 'polite' });
   const tabs = h('div', { class: 'adm-tabs', role: 'tablist' });
   const TABS = [['overview', 'Overview', 'compass'], ['reports', 'Cases', 'shield'], ['people', 'People', 'me'], ['approvals', 'Approvals', 'check'], ['admins', 'Admins', 'lock'], ['log', 'Log', 'journal'], ['invites', 'Pilot', 'seal']];
-  let openReports = 0, openProposals = 0;
+  let openReports = 0, openProposals = 0, openAppeals = 0;
   let role = 'owner';                       // until the server says (a server without step 21 has owners only)
   const acts = () => role === 'owner' || role === 'moderator' || role === 'dependent';
   const proposes = () => role === 'dependent';
@@ -51,8 +58,8 @@ export function Admin() {
   async function paintCounts() {
     try {
       const o = await Srv.adminOverview();
-      openReports = Number(o.open_reports) || 0; paintTabs();
-      counts.replaceChildren(...[[o.open_reports, 'open reports'], [o.no_wali, 'without a wali'], [o.banned, 'suspended'], [o.seekers, 'seekers'], [o.walis, 'walis'], [o.visible, 'in Explore'], [o.conversations, 'conversations open']]
+      openReports = Number(o.open_reports) || 0; openAppeals = Number(o.open_appeals) || 0; paintTabs();
+      counts.replaceChildren(...[[o.open_reports, 'open reports'], ...(o.open_appeals != null ? [[o.open_appeals, 'sides waiting']] : []), [o.no_wali, 'without a wali'], [o.banned, 'suspended'], [o.seekers, 'seekers'], [o.walis, 'walis'], [o.visible, 'in Explore'], [o.conversations, 'conversations open']]
         .map(([n, l]) => h('div', {}, h('b', {}, String(n ?? 0)), h('span', {}, l))));
     } catch (e) {
       if (/Only an admin/.test(e.message || '')) { S.admin = false; }
@@ -161,21 +168,24 @@ export function Admin() {
   async function reports() {
     busy();
     try {
-      const list = await Srv.adminReports(!showAll);
+      const [list, sides] = await Promise.all([Srv.adminReports(!showAll), Srv.adminAppeals(!showAll).catch(() => [])]);
+      const sideBlock = sides.length ? [h('h3', { class: 'adm-sub' }, showAll ? 'Sides people gave' : 'Sides waiting for an answer'), ...sides.map(sideCard), h('h3', { class: 'adm-sub' }, 'Reports')] : [];
       const toggle = h('button', { class: 'btn-link', onclick: () => { showAll = !showAll; reports(); } }, showAll ? 'Show open reports only' : 'Show all reports, also those dealt with');
-      if (!list.length) return body.replaceChildren(h('p', { class: 'muted' }, showAll ? 'No reports yet.' : 'No open reports. Nothing waits for you.'), toggle);
-      body.replaceChildren(...list.map((r) => {
+      if (!list.length) return body.replaceChildren(...sideBlock, h('p', { class: 'muted' }, showAll ? 'No reports yet.' : 'No open reports. Nothing waits for you.'), toggle);
+      body.replaceChildren(...sideBlock, ...list.map((r) => {
         const resolve = !r.resolved_at && acts() && h('button', { class: 'btn btn-quiet', onclick: () => resolveSheet(r) }, proposes() ? 'Propose closing' : 'Mark as dealt with');
         const warned = Array.isArray(r.warned) ? r.warned : [];
         return h('article', { class: 'adm-card adm-case' + (r.resolved_at ? ' done' : '') },
           h('div', { class: 'adm-head' }, h('b', {}, CATEGORY[r.category] || r.category), h('small', {}, when(r.created_at))),
+          subjectLine(r),
           r.note ? h('blockquote', { class: 'adm-note' }, r.note) : h('p', { class: 'muted small' }, 'No note.'),
           h('div', { class: 'adm-parties' },
             party('Reported', r.reported, r.reported_history || (r.against ? { reports_against: r.against } : null), r),
             party('Reporter', r.reporter, r.reporter_history, r)),
           warned.length > 0 && h('div', { class: 'adm-warned' }, h('small', { class: 'muted' }, 'Warnings in this case'),
-            ...warned.map((w) => h('p', { class: 'small' }, h('b', {}, w.who || '?'), ` · ${when(w.at)} · by ${w.by || 'a removed admin'}: `, h('span', { class: 'muted' }, w.message)))),
+            ...warned.map((w) => h('p', { class: 'small' }, h('b', {}, w.who || '?'), ` · ${when(w.at)} · by ${w.by || 'a removed admin'}${w.withdrawn_at ? ' · withdrawn' : w.appeal ? ' · they gave their side' : ''}: `, h('span', { class: 'muted' }, w.message)))),
           sharedLine(r),
+          evidenceLine(r),
           r.resolved_at && h('p', { class: 'muted small' }, `Dealt with ${when(r.resolved_at)}${r.resolution ? ': ' + r.resolution : ''}`),
           resolve && h('div', { class: 'adm-actions adm-close' }, resolve));
       }), toggle);
@@ -203,6 +213,106 @@ export function Admin() {
       h('p', { class: 'muted small' }, x?.erase_at ? `They will be erased on ${day(x.erase_at)}.` : 'They are erased 90 days after the case is closed. Your reading is written to the log.')),
     { title: `${plural(list.length, 'shared message', 'shared messages')}` });
   }
+  // ── Smart reports (0.11.0, D-96) ──
+  // What a report is about: the conversation (as before), a picture, or one answer of the seven lights.
+  function subjectLine(r) {
+    if (r.subject === 'photo') return h('p', { class: 'small adm-subject' }, h('b', {}, 'About a picture'), ' shown to the reporter after both agreed');
+    if (r.subject === 'answer') {
+      const l = lightById(r.light), q = sectionById(r.light)?.q;
+      return h('p', { class: 'small adm-subject' }, h('b', {}, `About an answer: ${l?.name || r.light}`), q ? h('span', { class: 'muted' }, ` · the question: ${q}`) : null);
+    }
+    return null;
+  }
+  function evidenceLine(r) {
+    if (!r.subject || r.subject === 'conversation') return null;
+    const what = r.subject === 'photo' ? 'picture' : 'answer';
+    if (r.evidence_erased_at) return h('p', { class: 'muted small' }, `The copied ${what} was erased ${day(r.evidence_erased_at)}, 90 days after the case was closed.`);
+    if (!r.evidence) return null;
+    if (role === 'viewer') return h('p', { class: 'muted small' }, `A copy of the ${what} is kept. A viewer cannot see it.`);
+    return h('div', { class: 'adm-actions' }, h('button', { class: 'btn btn-quiet', onclick: () => seeEvidence(r) }, r.subject === 'photo' ? 'See the picture' : 'Read the answer'));
+  }
+  async function seeEvidence(r) {
+    let x;
+    try { x = await Srv.adminReportEvidence(r.id); } catch (e) { return toast(e.message || 'That did not work.', 4500); }
+    const pic = r.subject === 'photo' && typeof x?.evidence === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(x.evidence) ? x.evidence : null;
+    sheet((close) => h('div', { class: 'sheet-body' },
+      pic ? h('img', { class: 'adm-photo', src: pic, alt: `The reported picture of ${who(r.reported)}`, width: 240, height: 240 })
+        : r.subject === 'answer' && x?.evidence ? [h('p', { class: 'small muted' }, sectionById(r.light)?.q || ''), h('blockquote', { class: 'adm-note' }, x.evidence)]
+          : h('p', { class: 'muted' }, x?.erased_at ? `Erased ${day(x.erased_at)}.` : 'Nothing is kept.'),
+      r.subject === 'photo' && h('p', { class: 'muted small' }, x?.still_theirs ? 'This picture is still on their account.' : 'They have changed or removed this picture since.'),
+      r.subject === 'photo' && x?.still_theirs && acts() && h('button', { class: 'btn btn-danger', onclick: () => { close(); removePhotoSheet(r); } }, proposes() ? 'Propose removing it' : 'Remove this picture'),
+      h('p', { class: 'muted small' }, 'Erased 90 days after the case is closed. Your looking is written to the log.')),
+    { title: r.subject === 'photo' ? 'The reported picture' : 'The reported answer' });
+  }
+  function removePhotoSheet(r) {
+    if (proposes()) return proposeSheet('remove_photo', r.reported, { report: r.id }, reload, 'The picture is deleted from their account. ');
+    const note = h('textarea', { rows: 2, maxlength: 500, placeholder: 'Optional: a line they will read', 'aria-label': 'A line they will read' });
+    sheet((close) => {
+      const go = h('button', { class: 'btn btn-danger' }, 'Remove the picture');
+      go.onclick = async () => {
+        go.disabled = true;
+        try { await Srv.adminRemovePhoto(r.id, note.value); haptic('success'); toast('Removed. They are told, and asked to add a photo of themselves.', 4200); close(); reload(); }
+        catch (e) { go.disabled = false; toast(e.message || 'That did not work.', 4500); }
+      };
+      return h('div', { class: 'sheet-body wali-form' },
+        h('p', { class: 'muted small' }, `The picture is deleted from ${who(r.reported)}’s account, and every agreement to show it is withdrawn. They read “Your photo was removed…”, and are asked to add a photo of themselves. They are not told who reported it.`),
+        h('label', {}, h('span', {}, 'A line they will read (optional)'), note), go);
+    }, { title: 'Remove this picture?' });
+  }
+  // A person's side of a warning or a suspension, with the answer buttons.
+  function sideCard(a) {
+    const about = a.about === 'warning'
+      ? h('div', { class: 'adm-warned' }, h('small', { class: 'muted' }, `The warning of ${when(a.warning?.at)}, by ${a.warning?.by || 'a removed admin'}${a.warning?.withdrawn_at ? ' · withdrawn' : ''}`), h('p', { class: 'small' }, a.warning?.message || ''))
+      : h('div', { class: 'adm-warned' }, h('small', { class: 'muted' }, `The suspension since ${when(a.suspension?.since)}${a.suspension?.lasts ? (a.suspension?.until ? `, until ${when(a.suspension.until)}` : ', until lifted') : ' · it is over now'}`),
+        a.suspension?.reason ? h('p', { class: 'small' }, h('span', { class: 'muted' }, 'Reason: '), a.suspension.reason) : null);
+    const n = Number(a.tagged) || 0;
+    const answer = (outcome) => answerSheet(a, outcome);
+    return h('article', { class: 'adm-card adm-case adm-side' + (a.answered_at ? ' done' : '') },
+      h('div', { class: 'adm-head' }, h('b', {}, a.about === 'warning' ? 'Their side of a warning' : 'Their side of a suspension'), h('small', {}, when(a.created_at))),
+      h('p', {}, h('b', { class: 'adm-id', title: 'Sign-in ID' }, a.person?.sign_in || '?'), ' ', a.person?.handle || ''),
+      a.history && h('p', { class: 'muted small adm-hist' }, history(a.history)),
+      about,
+      a.body ? h('blockquote', { class: 'adm-note' }, a.body) : h('p', { class: 'muted small' }, `Erased ${day(a.erased_at)}, 90 days after it was answered.`),
+      n > 0 && (role === 'viewer' ? h('p', { class: 'muted small' }, `${plural(n, 'message was', 'messages were')} tagged. A viewer cannot read them.`)
+        : h('div', { class: 'adm-actions' }, h('button', { class: 'btn btn-quiet', onclick: () => readTagged(a) }, `Read the ${plural(n, 'tagged message', 'tagged messages')}`))),
+      a.answered_at ? h('p', { class: 'muted small' }, `Answered ${when(a.answered_at)} by ${a.answered_by || 'a removed admin'}: ${OUTCOME[a.outcome] || a.outcome}${a.answer ? ' · ' + a.answer : ''}`)
+        : acts() && h('div', { class: 'adm-actions adm-close' },
+          a.about === 'warning' && !a.warning?.withdrawn_at && h('button', { class: 'btn btn-primary', onclick: () => answer('withdrawn') }, proposes() ? 'Propose withdrawing' : 'Withdraw the warning'),
+          a.about === 'suspension' && a.suspension?.lasts && h('button', { class: 'btn btn-primary', onclick: () => answer('lifted') }, proposes() ? 'Propose lifting' : 'Lift the suspension'),
+          h('button', { class: 'btn btn-quiet', onclick: () => answer('kept') }, proposes() ? 'Propose keeping it' : 'Keep it')));
+  }
+  async function readTagged(a) {
+    let x;
+    try { x = await Srv.adminAppealMessages(a.id); } catch (e) { return toast(e.message || 'That did not work.', 4500); }
+    const list = Array.isArray(x?.messages) ? x.messages : [];
+    sheet(() => h('div', { class: 'sheet-body' },
+      h('p', { class: 'muted small' }, `Tagged by ${who(a.person)} from their own conversations. “Checked” means the server matched it with the fingerprint kept when it was sent.`),
+      list.length ? h('div', { class: 'adm-msgs' }, list.map((m) => h('div', { class: 'adm-msg ' + (m.side === 'self' ? 'reported' : 'reporter') },
+        h('small', {}, `${m.side === 'self' ? 'They wrote' : `${m.author || 'The other person'} wrote`} · with ${m.with || '?'} · ${m.at ? when(m.at) : 'time unknown'} · ${m.proven ? 'checked' : 'could not be checked'}`),
+        h('span', {}, m.text))))
+        : h('p', { class: 'muted' }, x?.erased_at ? `Erased ${day(x.erased_at)}.` : 'No messages.'),
+      h('p', { class: 'muted small' }, 'Erased 90 days after the side is answered. Your reading is written to the log.')),
+    { title: plural(list.length, 'tagged message', 'tagged messages') });
+  }
+  function answerSheet(a, outcome) {
+    const note = h('textarea', { rows: 3, maxlength: 500, placeholder: 'A short, kind line. They will read exactly this.', 'aria-label': 'A line they will read' });
+    const says = { kept: a.about === 'warning' ? 'The warning stays.' : 'The suspension stays as it was.', withdrawn: 'The warning is withdrawn, and no longer counts.', lifted: 'The suspension is lifted: Explore and conversations are open to them again.' }[outcome];
+    sheet((close) => {
+      const go = h('button', { class: 'btn btn-primary' }, proposes() ? 'Send the proposal' : 'Send the answer');
+      go.onclick = async () => {
+        go.disabled = true;
+        try {
+          if (proposes()) { await Srv.adminPropose('answer_appeal', a.person?.id || null, { appeal: a.id, outcome, ...(note.value.trim() ? { note: note.value.trim() } : {}) }, note.value.trim() || OUTCOME[outcome]); toast('Proposed. An owner or an independent moderator will decide.', 4200); }
+          else { await Srv.adminAnswerAppeal(a.id, outcome, note.value); toast('Answered. They will read it next time they open Sukoon.', 4200); }
+          haptic('success'); close(); reload();
+        } catch (e) { go.disabled = false; toast(e.message || 'That did not work.', 4500); }
+      };
+      return h('div', { class: 'sheet-body wali-form' },
+        h('p', { class: 'muted small' }, `${who(a.person)} reads: “We read your side… ${says}” followed by your line. They are not told which admin answered.`),
+        h('label', {}, h('span', {}, 'A line they will read (optional)'), note), go);
+    }, { title: OUTCOME[outcome] + '?' });
+  }
+
   function resolveSheet(r) {
     if (proposes()) return proposeSheet('resolve_report', null, { report: r.id }, reload, 'The case leaves the open list. ');
     const note = h('textarea', { rows: 2, maxlength: 500, placeholder: 'Optional: what you did', 'aria-label': 'What you did' });
@@ -250,8 +360,8 @@ export function Admin() {
           h('p', { class: 'muted small adm-hist' }, history(p)),
           p.admin && h('p', { class: 'muted small' }, 'An admin. Admins cannot be warned or suspended here.'),
           p.banned && h('p', { class: 'adm-warn' }, `${until(p).replace(/^s/, 'S')}, since ${when(p.banned_at)}${p.ban_reason ? ': ' + p.ban_reason : ''}`),
-          Array.isArray(p.warning_list) && p.warning_list.length > 0 && h('details', { class: 'adm-table' }, h('summary', {}, plural(p.warning_list.length, 'warning', 'warnings') + ' given'),
-            ...p.warning_list.map((w) => h('p', { class: 'small' }, `${when(w.at)} · by ${w.by || 'a removed admin'}${w.seen_at ? ' · read' : ' · not read yet'}: `, h('span', { class: 'muted' }, w.message)))),
+          Array.isArray(p.warning_list) && p.warning_list.length > 0 && h('details', { class: 'adm-table' }, h('summary', {}, plural(p.warning_list.length, 'message from Sukoon', 'messages from Sukoon') + ' (warnings and notes)'),
+            ...p.warning_list.map((w) => h('p', { class: 'small' }, `${w.kind === 'note' ? 'Note · ' : ''}${when(w.at)} · by ${w.by || 'a removed admin'}${w.withdrawn_at ? ' · withdrawn' : ''}${w.seen_at ? ' · read' : ' · not read yet'}: `, h('span', { class: 'muted' }, w.message)))),
           personActions(p, reload),
           role === 'owner' && !p.admin && !p.banned && h('div', { class: 'adm-actions' }, h('button', { class: 'btn btn-quiet', onclick: () => makeAdmin(p, reload) }, 'Make admin'))) : h('p', { class: 'muted' }, 'No account with that ID.'));
       } catch (e) { found.replaceChildren(h('p', { class: 'lock-msg' }, e.message || 'That did not work.')); }
@@ -421,7 +531,7 @@ export function Admin() {
         return h('div', { class: 'sheet-body wali-form' }, h('p', { class: 'muted small' }, yes ? 'It happens in your name; the log also names who proposed it.' : 'The proposal is closed and nothing changes.'), h('label', {}, h('span', {}, 'Note (only admins read it)'), note), go);
       }, { title: yes ? 'Approve this proposal?' : 'Decline this proposal?' });
     };
-    const what = (x) => `${PROPOSE[x.action] || x.action}${x.target ? ' ' + who(x.target) : ''}${x.action === 'invite' ? ` (for ${Number(x.args?.uses) || 1})` : ''}${x.action === 'suspend' ? ' ' + forDays(x.args?.days ?? null) : ''}`;
+    const what = (x) => `${PROPOSE[x.action] || x.action}${x.target ? ' ' + who(x.target) : ''}${x.action === 'invite' ? ` (for ${Number(x.args?.uses) || 1})` : ''}${x.action === 'suspend' ? ' ' + forDays(x.args?.days ?? null) : ''}${x.action === 'answer_appeal' ? ': ' + (OUTCOME[x.args?.outcome] || x.args?.outcome || '').toLowerCase() : ''}`;
     body.replaceChildren(
       h('p', { class: 'muted small' }, decides ? 'A dependent moderator proposed these. Approving does it now, in your name.' : 'Proposals wait here for an owner or an independent moderator.'),
       ...(list.length ? list.map((x) => h('article', { class: 'adm-card' + (x.decided_at ? ' done' : '') },
@@ -429,6 +539,7 @@ export function Admin() {
         h('p', {}, h('span', { class: 'muted' }, 'Proposed by: '), who(x.proposer)),
         h('blockquote', { class: 'adm-note' }, x.reason),
         x.action === 'warn' && h('p', { class: 'small' }, h('span', { class: 'muted' }, 'The warning they would read: '), x.args?.message || ''),
+        x.action === 'answer_appeal' && x.args?.note && h('p', { class: 'small' }, h('span', { class: 'muted' }, 'The line they would read: '), x.args.note),
         x.decided_at && h('p', { class: 'muted small' }, `${x.approved ? 'Approved' : 'Declined'} by ${who(x.decider)}, ${when(x.decided_at)}${x.outcome ? ' · ' + x.outcome : ''}${x.decision ? ' · ' + x.decision : ''}`),
         !x.decided_at && decides && x.proposer?.id !== S.session?.uid && h('div', { class: 'adm-actions' },
           h('button', { class: 'btn btn-primary', onclick: () => decide(x, true) }, 'Approve'),
@@ -454,7 +565,7 @@ export function Admin() {
     tabs.replaceChildren(...TABS.map(([id, label, ic]) => h('button', { class: 'adm-tab' + (id === tab ? ' on' : ''), role: 'tab', 'aria-selected': String(id === tab),
       onclick: () => { tab = id; haptic(); paintTabs(); PAINT[tab](); } },
       h('span', { class: 'adm-tab-ic', html: icon(ic, 18) }), h('span', {}, label),
-      id === 'reports' && openReports > 0 && h('span', { class: 'adm-badge', 'aria-label': `${openReports} open` }, String(openReports)),
+      id === 'reports' && openReports + openAppeals > 0 && h('span', { class: 'adm-badge', 'aria-label': `${openReports + openAppeals} open` }, String(openReports + openAppeals)),
       id === 'approvals' && openProposals > 0 && h('span', { class: 'adm-badge', 'aria-label': `${openProposals} waiting` }, String(openProposals)))));
   }
   async function paintSteps() {

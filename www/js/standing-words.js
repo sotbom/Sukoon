@@ -28,8 +28,34 @@ export function standingFrom(x, now = Date.now()) {
   const until = x.until ? Date.parse(x.until) || null : null;
   const deletedAfter = !until && x.deleted_after ? Date.parse(x.deleted_after) || null : null;
   if (until && until <= now) return { suspended: false };   // the days are over, even before the server tidies up
-  return { suspended: true, since, until, deletedAfter };
+  return { suspended: true, since, until, deletedAfter, appeal: SIDE.has(x.appeal) ? x.appeal : null };
 }
+
+// ───────────── your side (0.11.0, D-96) ─────────────
+const SIDE = new Set(['sent', 'answered']);
+export const SIDE_MAX = 2000;   // characters in a reply, as the database allows
+export const TAG_MAX = 30;      // tagged messages in one reply
+
+// One row of my_warnings(), made safe. A note (an answer to my side, a photo removed) is not a warning and takes no reply.
+export function warningFrom(w) {
+  if (!w || typeof w !== 'object' || typeof w.id !== 'string') return null;
+  const kind = w.kind === 'note' ? 'note' : 'warning';
+  const withdrawn = !!w.withdrawn_at;
+  const appeal = SIDE.has(w.appeal) ? w.appeal : null;
+  return { id: w.id, message: typeof w.message === 'string' ? w.message : '', at: Date.parse(w.created_at) || 0, seen: !!w.seen_at,
+    kind, withdrawn, appeal, canReply: kind === 'warning' && !withdrawn && !appeal };
+}
+
+// The conversations on this phone whose messages can be tagged: readable, not deleted, oldest first.
+// shared: S.shared ({ [personId]: { pathId, lchat } }); nameOf(id) gives the other person's name.
+export function taggable(shared, nameOf = () => 'Someone') {
+  return Object.entries(shared || {}).map(([id, st]) => ({
+    id, pathId: st?.pathId || null, name: nameOf(id) || 'Someone',
+    msgs: (Array.isArray(st?.lchat) ? st.lchat : []).filter((m) => m && m.id > 0 && !m.deleted && !m.locked && typeof m.text === 'string' && m.text),
+  })).filter((c) => c.pathId && c.msgs.length);
+}
+// What the server is sent for one tagged message.
+export const tagOf = (pathId, m) => ({ path: pathId, id: m.id, text: m.text.slice(0, 2000), at: m.at ? new Date(m.at).toISOString() : null, mine: !!m.mine, ...(m.fk ? { fk: m.fk } : {}) });
 
 // One line for places like Explore: how long Explore and conversations stay closed.
 export function pausedLine(st, now = Date.now()) {

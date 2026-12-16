@@ -89,6 +89,8 @@ updated: 2026-12-11
 
 **v0.10.6: a smoother first PIN screen (B-44).** **Tested** in a browser only. No SQL step. **Owner:** merge, build the APK, install, and on a new test account tap the PIN quickly: each tap shows a dot at once, and "Saving your PIN…" shows while it is kept.
 
+**v0.11.0: smart reports: your side, report a picture, report an answer (D-96).** **Tested** (SQL 23, `tests/standing.test.mjs`, `tests/browser-smart-reports.mjs`, `tests/browser-admin.mjs`). **Owner:** merge, run `supabase/23_smart_reports.sql` (step 25), build the APK. Then with two test accounts on a shared path: open a sealed answer › Report this answer; after both reveal faces › Report this picture; in Admin controls › Cases: Read the answer, See the picture, Remove this picture. Warn the other account: its yellow screen has "Give my side" (also in Me › Messages from Sukoon); send a side with a tagged message, then in Cases › Sides waiting: Read the tagged message, Withdraw the warning. Suspend it for 3 days: the red screen has "Give my side"; then Lift the suspension from the side.
+
 **Backlog (owner idea, 12 Dec, not for now):** show in Explore only people whose non-negotiables are the same or similar to mine, so each person's Explore fits them (D-86). Needs a clear list of which answers count as non-negotiable, and the owner's yes on how strict "similar" is.
 
 **v0.9 continued with the Admin screen inside the app (D-63, re-confirmed D-76):** reports, no-wali reasons, ban and unban, all checked by the database.
