@@ -202,6 +202,66 @@ const SPOTS = {
     <path d="M120 74Q144 62 174 70V132Q144 124 120 138Z" fill="#fff" stroke="${BR}" stroke-width="2.500" stroke-linejoin="round"/>
     <path d="M78 86Q94 82 108 88M78 100Q94 96 108 102M78 114Q94 110 108 116M132 88Q146 82 162 86M132 102Q146 96 162 100M132 116Q146 110 162 114" fill="none" stroke="${p.c}" stroke-width="2.500" stroke-linecap="round"/>
     <path d="M120 58V44M104 60L96 50M136 60L144 50M90 68L80 62M150 68L160 62" stroke="${GOLD}" stroke-width="3" stroke-linecap="round"/>`,
+  // 0.12: spots for the story pages (D-98). Still no faces or figures.
+  tent: (p) => `
+    <path d="M40 150H200" stroke="${BR}" stroke-width="3" stroke-linecap="round"/>
+    <path d="M60 150L120 52L180 150Z" fill="${p.c}"/>
+    <path d="M120 52L180 150H150Z" fill="${p.deep}" opacity=".35"/>
+    <path d="M108 150Q120 112 132 150Z" fill="#fff"/>
+    <path d="M120 52L120 38" stroke="${BR}" stroke-width="3" stroke-linecap="round"/>
+    <path d="M188 46A12 12 0 1 0 188 70A9 9 0 1 1 188 46Z" fill="${GOLD}"/>
+    ${sparkle(62, 54, 5)}${sparkle(150, 34, 4)}`,
+  chair: (p) => `
+    <ellipse cx="120" cy="150" rx="60" ry="6" fill="${p.deep}" opacity=".2"/>
+    <path d="M92 40H148Q154 40 154 46V100H86V46Q86 40 92 40Z" fill="#fff" stroke="${BR}" stroke-width="3"/>
+    <path d="M78 100H162V112H78Z" fill="${p.c}"/>
+    <path d="M86 112V150M154 112V150M98 112V140M142 112V140" stroke="${BR}" stroke-width="4" stroke-linecap="round"/>
+    <path d="${starPath(120, 70, 12, 8.5)}" fill="${p.c}" opacity=".6"/>
+    ${sparkle(184, 52, 5)}${sparkle(56, 76, 4)}`,
+  mountain: (p) => `
+    <path d="M30 152L92 62L124 106L150 72L210 152Z" fill="${p.c}" opacity=".85"/>
+    <path d="M92 62L108 86L98 82L88 92L80 80Z" fill="#fff" opacity=".9"/>
+    <path d="M150 72L162 90L152 86L144 94Z" fill="#fff" opacity=".85"/>
+    <path d="M30 152H210" stroke="${BR}" stroke-width="3" stroke-linecap="round"/>
+    <path d="M62 36A13 13 0 1 0 62 62A10 10 0 1 1 62 36Z" fill="${GOLD}"/>
+    ${sparkle(176, 40, 5)}${sparkle(120, 30, 4)}`,
+  map: (p) => `
+    <path d="M50 52L96 40L144 52L190 40V136L144 148L96 136L50 148Z" fill="#fff" stroke="${BR}" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M96 40V136M144 52V148" stroke="${BR2}" stroke-width="2"/>
+    <path d="M70 118Q100 70 124 98T172 66" fill="none" stroke="${p.deep}" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/>
+    <circle cx="70" cy="118" r="7" fill="${p.c}"/><circle cx="172" cy="66" r="7" fill="${p.deep}"/>`,
+  card: (p) => `
+    <rect x="62" y="34" width="116" height="118" rx="12" fill="#fff" stroke="${BR}" stroke-width="2.5"/>
+    <rect x="76" y="50" width="30" height="30" rx="8" fill="${p.soft}"/>
+    <path d="M116 56H164M116 68H150M76 94H164M76 106H150M76 118H158" stroke="${BR2}" stroke-width="4" stroke-linecap="round"/>
+    <path d="M150 148s-20-12-20-26a10 10 0 0120-6a10 10 0 0120 6c0 14-20 26-20 26z" fill="${p.c}"/>`,
+  key: (p) => `
+    <circle cx="88" cy="92" r="30" fill="none" stroke="${BR}" stroke-width="9"/>
+    <circle cx="88" cy="92" r="30" fill="${p.c}" opacity=".35"/>
+    <path d="M118 92H190M168 92V112M184 92V106" stroke="${BR}" stroke-width="9" stroke-linecap="round"/>
+    <path d="${starPath(88, 92, 13, 9)}" fill="#fff"/>
+    ${sparkle(170, 56, 6, GOLD)}${sparkle(60, 140, 4)}`,
+  arrow: (p) => `
+    <circle cx="160" cy="94" r="38" fill="${p.soft}" stroke="${p.c}" stroke-width="4"/>
+    <circle cx="160" cy="94" r="20" fill="${p.c}" opacity=".5"/>
+    <path d="M44 94H146" stroke="${p.deep}" stroke-width="5" stroke-linecap="round"/>
+    <path d="M132 80L150 94L132 108" fill="none" stroke="${p.deep}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M44 94L34 82M44 94L34 106" stroke="${BR}" stroke-width="4" stroke-linecap="round"/>`,
+  crack: (p) => `
+    <path d="M120 150s-56-32-56-72a28 28 0 0156-12a28 28 0 0156 12c0 40-56 72-56 72z" fill="${p.c}"/>
+    <path d="M120 66L110 90L128 104L114 128L120 150" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+    ${sparkle(60, 50, 4)}${sparkle(184, 54, 5)}`,
+  shield: (p) => `
+    <path d="M120 34L170 52V92Q170 132 120 152Q70 132 70 92V52Z" fill="${p.c}" stroke="${BR}" stroke-width="3"/>
+    <path d="M120 48L156 62V92Q156 122 120 138Z" fill="#fff" opacity=".45"/>
+    <path d="M54 80L36 70M54 100H34M54 120L36 130M186 80L204 70M186 100H206M186 120L204 130" stroke="${p.deep}" stroke-width="3" stroke-linecap="round" opacity=".6"/>`,
+  wall: (p) => `
+    <g fill="${p.c}" stroke="#fff" stroke-width="3">
+    <rect x="54" y="120" width="44" height="26"/><rect x="98" y="120" width="44" height="26"/><rect x="142" y="120" width="44" height="26"/>
+    <rect x="76" y="94" width="44" height="26"/><rect x="120" y="94" width="44" height="26"/>
+    <rect x="54" y="68" width="44" height="26"/><rect x="98" y="68" width="44" height="26"/><rect x="142" y="68" width="44" height="26"/>
+    <rect x="76" y="42" width="44" height="26"/><rect x="120" y="42" width="44" height="26"/></g>
+    <path d="M40 146H200" stroke="${BR}" stroke-width="3" stroke-linecap="round"/>`,
   breath: (p) => `
     <circle cx="120" cy="92" r="56" fill="#fff" opacity=".4"/><circle cx="120" cy="92" r="40" fill="${p.c}" opacity=".35"/>
     <path d="${starPath(120, 92, 26, 19)}" fill="#fff"/><path d="${starPath(120, 92, 12, 8.500, 8, 0)}" fill="${p.c}"/>`,

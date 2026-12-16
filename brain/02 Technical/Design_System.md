@@ -70,6 +70,13 @@ Buttons `.btn`, `.btn-primary`, `.btn-quiet`, `.btn-danger`, `.btn-link` (min he
 - **Ripple** where a finger lands on buttons/options; word-by-word question reveal; small horizon scenes; lantern lighting.
 - Haptics through Capacitor on Android (light/medium).
 
+## 6b. Story and passage pages (0.12.0, D-98)
+
+- **Story** (`type: 'story'` in `journey.js`): pages turned one at a time. Each page can have a drawing (`spot` from `art.js`), a heading, text, a passage and labelled rows. "Next" turns the page, "Back a page" goes back; the last page shows the step's own button text.
+- **Passage** (`type: 'verse'`, and `passage()` inside a read or a story page): a card with a tag (Qur'an, or Hadith in brass), the Arabic right to left in the `--arabic` font stack, the translation in italics and the reference. Every verse and hadith quoted must have all three.
+- **Coloured marks:** `.pk` pink for Arabic terms and key phrases; `.hl-ap` green for an apology itself and `.hl-ac` blue for taking responsibility (`ap()` and `ac()` in `journey.js`).
+- Drawings keep the rule of no faces or figures, so prophets and companions are never drawn.
+
 ## 7. Sound (`sound.js`)
 
 All synthesised: D-major pentatonic bell taps, a singing bowl when a lantern is lit, mist whoosh, success tone; an **ambience engine** for the weekend slider that blends crickets/grasshopper/breeze (quiet end) into synthetic chatter (busy end) as the slider moves. Measured by test (present, quiet, no clipping, exactly silent when off). Nobody has listened to it, and the owner has not confirmed it. Source: earlier session record. Fallback plan: two licensed recordings cross-faded.

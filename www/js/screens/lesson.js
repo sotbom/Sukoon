@@ -3,7 +3,7 @@
 
 import { h, icon, haptic, toast, back, go, ordinal } from '../dom.js';
 import { S, completeLesson, lightLit, lessonUnlocked, setAnswer, upsertReflection, reflectionByKey, exploreOpen } from '../store.js';
-import { lessonById, cardById, scaleBand, scaleSay } from '../content/journey.js';
+import { lessonById, cardById, scaleBand, scaleSay, passage } from '../content/journey.js';
 import { PAL, spot, lantern, starPath, sceneWeekend, weekendKnob } from '../art.js';
 import { sfx, ambience } from '../sound.js';
 import { sparks } from '../guide.js';
@@ -39,6 +39,49 @@ const STEP = {
       h('div', { class: 'art', html: spot(s.art, api.light.color) }),
       h('h2', { class: 'st-h' }, s.title),
       h('div', { class: 'prose', html: s.body }),
+    ];
+  },
+
+  // A Qur'an verse or a hadith, shown whole: Arabic, translation, reference, then what it teaches (D-98).
+  verse(s, api) {
+    return [
+      h('div', { class: 'vr-orn', 'aria-hidden': 'true', html: `<svg viewBox="0 0 100 100"><path d="${starPath(50, 50, 46, 34)}" fill="${PAL[api.light.color].soft}"/><path d="${starPath(50, 50, 30, 22)}" fill="${PAL[api.light.color].c}"/><path d="${starPath(50, 50, 12, 8.5, 8, 0)}" fill="#fff"/></svg>` }),
+      s.title && h('h2', { class: 'st-h' }, s.title),
+      h('div', { class: 'prose', html: (s.before || '') + passage(s) + (s.after || '') }),
+    ];
+  },
+
+  // A story told over several pages, one moment at a time (D-98). Pages may hold a picture,
+  // styled text, a passage (verse or hadith) and labelled rows (used for the four habits).
+  story(s, api) {
+    let i = 0;
+    const pages = s.pages;
+    const stage = h('div', { class: 'sy-stage' });
+    const dots = h('div', { class: 'dots sy-dots' }, pages.map(() => h('i')));
+    const draw = (dir = 1) => {
+      const pg = pages[i];
+      stage.replaceChildren(h('article', { class: 'sy-page ' + (dir > 0 ? 'fwd' : 'bck') },
+        pg.art && h('div', { class: 'art', html: spot(pg.art, api.light.color) }),
+        pg.title && h('h3', { class: 'sy-h' }, pg.title),
+        pg.html && h('div', { class: 'prose', html: pg.html }),
+        pg.verse && h('div', { class: 'prose', html: passage(pg.verse) }),
+        pg.rows && h('dl', { class: 'sy-rows' }, pg.rows.map(([k, v], n) => h('div', { class: 'sy-row', style: `--d:${n * 90}ms` }, h('dt', {}, k), h('dd', { html: v })))),
+      ));
+      [...dots.children].forEach((d, k) => { d.className = k < i ? 'done' : k === i ? 'now' : ''; });
+      api.cta(i < pages.length - 1 ? 'Next' : (s.cta || 'Continue'));
+      if (i > 0) api.skip('Back a page', () => { haptic(); i--; draw(-1); });
+      else api.skip('');
+      stage.closest?.('.l-body')?.scrollTo({ top: 0 });
+    };
+    api.onCta(() => {
+      if (i < pages.length - 1) { i++; sfx.flip(); draw(1); } else api.advance();
+    });
+    draw();
+    return [
+      s.kicker && h('p', { class: 'st-kicker' }, s.kicker),
+      s.title && h('h2', { class: 'st-h sy-title' }, s.title),
+      pages.length > 1 && dots,
+      stage,
     ];
   },
 
@@ -133,7 +176,8 @@ const STEP = {
       card.className = 'so-card';
       void card.offsetWidth; // restart the entrance animation
       card.classList.add('in');
-      card.textContent = s.items[i][0];
+      // Our own lesson text may carry colour marks (D-98); people's text never reaches here.
+      if (s.items[i][2]) card.innerHTML = s.items[i][2]; else card.textContent = s.items[i][0];
       note.textContent = '';
       btns.forEach((b) => { b.className = 'so-bucket'; });
       paintDots();
@@ -161,7 +205,8 @@ const STEP = {
     }
     api.cta('Continue', false);
     draw();
-    return [h('h2', { class: 'st-q' }, s.q), dots, card, note, h('div', { class: 'so-buckets' }, btns)];
+    return [h('h2', { class: 'st-q' }, s.q), dots, card, note, h('div', { class: 'so-buckets' }, btns),
+      s.key && h('p', { class: 'so-key', html: s.key })];
   },
 
   order(s, api) {
