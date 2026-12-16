@@ -95,7 +95,7 @@ export { WaliHome } from './wali.js';
 // ── 3. Your sign-in ID and password ──
 export function CreateKey(onDone, role = 'seeker', onBack) {
   const id = newId();
-  const p1 = h('input', { type: 'password', autocomplete: 'new-password', placeholder: 'At least 10 characters', 'aria-label': 'Password' });
+  const p1 = h('input', { type: 'password', autocomplete: 'new-password', placeholder: 'At least 8 characters', 'aria-label': 'Password' });
   const p2 = h('input', { type: 'password', autocomplete: 'new-password', placeholder: 'Once more', 'aria-label': 'Repeat password' });
   const sure = h('input', { type: 'checkbox' });
   const go = h('button', { class: 'btn btn-primary' }, 'Lock my app');

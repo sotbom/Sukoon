@@ -143,7 +143,8 @@ function lightsList(p) {
       h('p', { class: 'tg-q' }, section.q),
       h('div', { class: 'rv-pair' },
         h('div', { class: 'rv-ans mine' }, h('span', { class: 'rv-who', html: rosette(S.profile.handle) }, h('b', {}, 'You')), h('p', {}, mine.text)),
-        h('div', { class: 'rv-ans theirs' }, h('span', { class: 'rv-who', html: rosette(p.handle) }, h('b', {}, p.handle)), h('p', {}, theirs))),
+        h('div', { class: 'rv-ans theirs' }, h('span', { class: 'rv-who', html: rosette(p.handle) }, h('b', {}, p.handle)), h('p', {}, theirs),
+          real && !st.closed && h('button', { class: 'btn-link rp-link', onclick: () => reportAnswerSheet(p, section, light) }, 'Report this answer'))),
       sideBySide(section, p),
       guide(section.tip),
       h('p', { class: 'muted small' }, `Both sealed before either was shown. ${fmtDate(mine.at)}.`));
@@ -757,6 +758,40 @@ function reportSheet(p, onBlocked) {
       h('label', { class: 'row talk-row' }, h('span', { class: 'row-main' }, h('b', {}, 'Also block them'), h('small', {}, 'The conversation ends now, and you will never be introduced again.')), alsoBlock),
       send);
   }, { title: `Report ${p.handle}` });
+}
+
+// Reporting an answer of the seven lights (0.11.0, D-96). An answer is meant for its question; someone may answer
+// something else, or ask for what the question does not (a number, money, private details). The server keeps a copy
+// of the answer with the report. The reporter may let this introduction come to rest at the same time.
+const ANSWER_REASONS = [
+  ['off_question', 'Did not answer the question', 'Wrote about something else'],
+  ['beyond_question', 'Asked for more than the question', 'A phone number, money, a meeting or private details'],
+  ['disrespect', 'Disrespectful', ''],
+  ['other', 'Something else', ''],
+];
+function reportAnswerSheet(p, section, light) {
+  let choice = null;
+  const note = h('textarea', { rows: 3, maxlength: 1000, placeholder: 'What is wrong with it? (optional)', 'aria-label': 'Note' });
+  const alsoEnd = h('input', { type: 'checkbox', class: 'switch', 'aria-label': 'Also end this introduction' });
+  sheet((close) => {
+    const send = h('button', { class: 'btn btn-primary', disabled: true, onclick: async () => {
+      send.disabled = true;
+      try { await Srv.reportAnswer(p.pathId, section.id, choice, note.value.trim(), alsoEnd.checked); }
+      catch (e) { send.disabled = false; return toast(e.message || 'That did not work. Try again.', 4500); }
+      close(); haptic('success');
+      toast(alsoEnd.checked ? 'Reported, and this introduction has come to rest. Thank you for telling us.' : 'Reported. Thank you for telling us.', 4500);
+      if (alsoEnd.checked) { await Live.syncPath(p.id, { force: true }).catch(() => {}); refresh(); }
+    } }, 'Send the report');
+    return h('div', { class: 'sheet-body' },
+      h('p', { class: 'muted small' }, `Only the people who run Sukoon read this. ${p.handle} is not told who reported them, or that anyone did. A copy of this answer goes with your report.`),
+      h('p', { class: 'small' }, h('span', { class: 'muted' }, `${light.name}: `), section.q),
+      h('div', { class: 'stack', role: 'radiogroup', 'aria-label': 'Reason' }, ANSWER_REASONS.map(([k, label, hint]) => h('label', { class: 'row' },
+        h('input', { type: 'radio', name: 'answer-why', value: k, onchange: () => { choice = k; send.disabled = false; } }),
+        h('span', { class: 'row-main' }, h('b', {}, label), hint && h('small', {}, hint))))),
+      note,
+      h('label', { class: 'row talk-row' }, h('span', { class: 'row-main' }, h('b', {}, 'Also end this introduction'), h('small', {}, `It comes to rest for both of you. ${p.handle} is told only that it has ended.`)), alsoEnd),
+      send);
+  }, { title: 'Report this answer' });
 }
 
 // Sharing messages with a report (D-91): none, the last 5, 10 or 15, or every message from a point the reporter

@@ -1,10 +1,10 @@
-// What makes a new password acceptable (0.10.7, D-97). Used when an account is made and when a password is changed.
+// What makes a new password acceptable (0.11.1, D-97). Used when an account is made and when a password is changed.
 // Passwords that already exist keep working: only a NEW password must pass these rules.
 //
 // Why: the password is the key to the locked box on the phone and to the locked copy on the server (vault.js,
 // backup.js). If the server's data ever leaked, an attacker could try likely passwords against a copy, with no limit.
-// Each try is slow (PBKDF2, 310,000 rounds), so a long password that is not on any common list holds out.
-export const MIN = 10;
+// Each try is slow (PBKDF2, 310,000 rounds), so a password that is not on any common list holds out much longer.
+export const MIN = 8;   // the owner's choice (16 Dec): 8, as before
 
 // Common words that people build passwords from, in English, Urdu (as typed in Latin letters) and from Pakistan.
 // A password that is one of these, with only digits or symbols added before or after it, is refused.

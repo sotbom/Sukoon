@@ -370,7 +370,7 @@ export async function deleteMyAccount() {
 }
 
 // v0.9.3 (supabase/13_names_and_steps.sql): which setup steps the server has run (B-22). Null if step 15 is missing.
-export const SETUP_STEPS = [1, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23];
+export const SETUP_STEPS = [1, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25];
 export async function setupSteps() {
   const r = await rest('rpc/setup_steps', { method: 'POST', body: {} });
   return r.ok && Array.isArray(r.json) ? r.json : null;
@@ -515,3 +515,25 @@ export async function myStanding() {
   }
   return r.json;
 }
+
+// v0.11.0 (supabase/23_smart_reports.sql, step 25): smart reports (D-96). Your side of a warning or a suspension,
+// reporting a picture, and reporting an answer of the seven lights.
+async function rpc25(name, body = {}) {
+  const r = await rest('rpc/' + name, { method: 'POST', body });
+  if (!r.ok) {
+    if (r.status === 404) throw new ServerError('missing', 'The server does not know this yet. Has step 25 (23_smart_reports.sql) been run in Supabase?');
+    throw said(r, 'That did not work (' + r.status + ').');
+  }
+  return r.json;
+}
+// warningId: the warning replied to, or null for the suspension that lasts now.
+// messages: [{ path, id, text, fk, at, mine }] as kept on this phone (at most 30). The server proves each one it still has.
+export const sendAppeal = (warningId, text, messages) => rpc25('send_appeal', { p_warning: warningId || null, p_body: text, p_messages: messages || [] });
+export const reportPhoto = (pathId, category, note) => rpc25('report_photo', { p_path: pathId, p_category: category, p_note: note || null });
+export const reportAnswer = (pathId, light, category, note, end) =>
+  rpc25('report_answer', { p_path: pathId, p_light: light, p_category: category, p_note: note || null, p_end: !!end });
+export const adminAppeals = (openOnly = true) => rpc25('admin_appeals', { p_open_only: !!openOnly }).then((x) => x || []);
+export const adminAppealMessages = (id) => rpc25('admin_appeal_messages', { p_appeal: id });
+export const adminAnswerAppeal = (id, outcome, note) => rpc25('admin_answer_appeal', { p_appeal: id, p_outcome: outcome, p_note: note || null });
+export const adminReportEvidence = (id) => rpc25('admin_report_evidence', { p_report: id });
+export const adminRemovePhoto = (id, note) => rpc25('admin_remove_photo', { p_report: id, p_note: note || null });

@@ -1,5 +1,6 @@
 // My photo, and "reveal faces, together" on a real introduction (0.8.2, D-61). No demo photos.
-import { h, icon, back, go, refresh, confirmSheet, toast } from '../dom.js';
+import { h, icon, back, go, refresh, confirmSheet, toast, sheet, haptic } from '../dom.js';
+import * as Srv from '../server.js';
 import { active } from '../live.js';
 import * as Photo from '../photo.js';
 import { guide } from '../guide.js';
@@ -59,7 +60,8 @@ export function livePhotoCard(p) {
     if (st.revealed) {
       parts.push(h('div', { class: 'reveal-pair' },
         h('figure', {}, h('img', { src: st.theirPhoto, alt: `Photo of ${p.handle}`, width: 160, height: 160 }), h('figcaption', {}, p.handle))),
-        h('p', { class: 'small muted' }, 'You both agreed. Either of you can withdraw, and both faces are hidden again.'));
+        h('p', { class: 'small muted' }, 'You both agreed. Either of you can withdraw, and both faces are hidden again.'),
+        h('button', { class: 'btn-link rp-link', onclick: () => reportPhotoSheet(p, async () => paint(await Photo.state(p.pathId).catch(() => null))) }, 'Report this picture'));
     } else {
       parts.push(h('div', { class: 'photo-locked' }, h('span', { html: icon('lock', 26) }), h('b', {}, 'Both faces stay private'),
         h('p', { class: 'small muted' }, !st.hasMine ? 'Add your photo first.' : st.mineAgreed ? `You agreed. ${p.handle}’s face appears here if they agree too.` : 'Neither face is shown until you both agree.')));
@@ -77,4 +79,28 @@ export function livePhotoCard(p) {
   };
   Photo.state(p.pathId).then(paint).catch((e) => body.replaceChildren(h('p', { class: 'muted small' }, e.message || 'Could not reach the server.')));
   return block;
+}
+
+// Reporting a picture (0.11.0, D-96): only a face shown to me. The server keeps a copy with the report, and both faces
+// are hidden here at once. Admins may remove it; its owner is never told who reported it.
+const PHOTO_REASONS = [['not_them', 'It is not this person', 'Someone else’s face, a famous person, a drawing or a picture from the internet'],
+  ['indecent', 'Indecent or sensitive', 'Immodest, offensive or not suitable here'],
+  ['other', 'Something else', '']];
+function reportPhotoSheet(p, after) {
+  let choice = null;
+  const note = h('textarea', { rows: 3, maxlength: 1000, placeholder: 'Anything the team should know? (optional)', 'aria-label': 'Note' });
+  sheet((close) => {
+    const send = h('button', { class: 'btn btn-primary', disabled: true, onclick: async () => {
+      send.disabled = true;
+      try { await Srv.reportPhoto(p.pathId, choice, note.value.trim()); }
+      catch (e) { send.disabled = false; return toast(e.message || 'That did not work. Try again.', 4500); }
+      close(); haptic('success'); toast('Reported. Both faces are hidden here now. Thank you for telling us.', 4500); after();
+    } }, 'Report the picture');
+    return h('div', { class: 'sheet-body' },
+      h('p', { class: 'muted small' }, `Only the people who run Sukoon see this. ${p.handle} is not told who reported it. A copy of the picture goes with your report, and both faces are hidden here at once.`),
+      h('div', { class: 'stack', role: 'radiogroup', 'aria-label': 'Reason' }, PHOTO_REASONS.map(([k, label, hint]) => h('label', { class: 'row' },
+        h('input', { type: 'radio', name: 'photo-why', value: k, onchange: () => { choice = k; send.disabled = false; } }),
+        h('span', { class: 'row-main' }, h('b', {}, label), hint && h('small', {}, hint))))),
+      note, send);
+  }, { title: `Report ${p.handle}’s picture` });
 }

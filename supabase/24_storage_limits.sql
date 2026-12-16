@@ -1,4 +1,4 @@
--- Sukoon, step 26 (v0.10.7): smaller storage limits for accounts that have not joined the pilot (D-97).
+-- Sukoon, step 26 (v0.11.1): smaller storage limits for accounts that have not joined the pilot (D-97).
 -- Paste the whole file into Supabase > SQL Editor > New query, then press Run. Safe to run more than once.
 -- Run it after 01 to 22 (it does not need 23).
 --
