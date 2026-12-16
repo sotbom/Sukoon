@@ -16,6 +16,8 @@
 //   poll     NO right answer; may save a preference under `save`
 //   scale    NO right answer; a position between two poles, saved under `save`
 //   reflect  private journal prompt; always skippable
+//   story    a story told over several pages (pictures, styled text, passages, labelled rows) (D-97)
+//   verse    a Qur'an verse or hadith: Arabic, translation, reference, then what it teaches (D-97)
 // `src` records which questions of the founder's original form a step replaces.
 
 const read = (title, body, art) => ({ t: 'read', title, body, art });
@@ -23,7 +25,7 @@ const breathe = (line) => ({ t: 'breathe', line });
 const flip = (...ids) => ({ t: 'flip', ids });
 const choice = (q, opts, a, why) => ({ t: 'choice', q, opts, a, why });
 const multi = (q, opts, a, why) => ({ t: 'multi', q, opts, a, why });
-const sort = (q, buckets, items, why) => ({ t: 'sort', q, buckets, items, why });
+const sort = (q, buckets, items, why, x = {}) => ({ t: 'sort', q, buckets, items, why, ...x });
 const order = (q, items, why) => ({ t: 'order', q, items, why });
 const build = (q, parts, bank, answers, why) => ({ t: 'build', q, parts, bank, answers, why });
 const poll = (q, opts, note, x = {}) => ({ t: 'poll', q, opts, note, ...x });
@@ -35,6 +37,33 @@ export const scaleSay = (step, v) => step.say?.[scaleBand(v)]
   ?? [`Almost always ${step.left}`, `Mostly ${step.left}`, `Usually ${step.left}`, 'Somewhere in between', `Usually ${step.right}`, `Mostly ${step.right}`, `Almost always ${step.right}`][scaleBand(v)];
 const reflect = (title, prompt, x = {}) => ({ t: 'reflect', title, prompt, ...x });
 const p = (...paras) => paras.map((s) => `<p>${s}</p>`).join('');
+// 0.12 (D-97): stories, passages and colour marks. All of this is our own text, never a person's.
+const story = (title, pages, x = {}) => ({ t: 'story', title, pages, ...x });
+const verse = (title, v, after = '', x = {}) => ({ t: 'verse', title, ...v, after, ...x });
+const pk = (t) => `<em class="pk">${t}</em>`;          // Arabic terms and key phrases, in pink
+const ap = (t) => `<span class="hl-ap">${t}</span>`;   // the apology itself, in green
+const ac = (t) => `<span class="hl-ac">${t}</span>`;   // taking responsibility and acting, in blue
+const list = (...items) => `<ul class="sy-list">${items.map((i) => `<li>${i}</li>`).join('')}</ul>`;
+const moral = (t) => `<p class="sy-moral">${t}</p>`;
+// The Arabic, its translation and its reference, as one framed block. Every passage must be checked
+// by a scholar before release (owner, 16 Dec 2026).
+export function passage({ ar, en, ref, kind = 'quran' }) {
+  const tag = kind === 'hadith' ? 'Hadith' : 'Qur’an';
+  return `<figure class="vr vr-${kind}"><span class="vr-tag">${tag}</span>`
+    + `<p class="vr-ar" dir="rtl" lang="ar">${ar}</p><p class="vr-en">“${en}”</p><figcaption>${ref}</figcaption></figure>`;
+}
+const AYAH = {
+  rum21: { ar: 'وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً وَرَحْمَةً', en: 'And among His signs is that He created for you spouses from among yourselves, so that you may find tranquility in them, and He placed between you affection and mercy.', ref: 'Ar-Rum 30:21' },
+  nisa128: { ar: 'فَلَا جُنَاحَ عَلَيْهِمَا أَن يُصْلِحَا بَيْنَهُمَا صُلْحًا ۚ وَالصُّلْحُ خَيْرٌ', en: 'There is no blame on them if they make peace between themselves, and peace is best.', ref: 'An-Nisa 4:128' },
+  baqarah233: { ar: 'فَإِنْ أَرَادَا فِصَالًا عَن تَرَاضٍ مِّنْهُمَا وَتَشَاوُرٍ فَلَا جُنَاحَ عَلَيْهِمَا', en: 'If both parents wish to stop breastfeeding the child, by mutual consent and consultation, there is no blame on them.', ref: 'Al-Baqarah 2:233' },
+  baqarah187: { ar: 'هُنَّ لِبَاسٌ لَّكُمْ وَأَنتُمْ لِبَاسٌ لَّهُنَّ', en: 'They are a garment for you, and you are a garment for them.', ref: 'Al-Baqarah 2:187' },
+  nisa19: { ar: 'وَعَاشِرُوهُنَّ بِالْمَعْرُوفِ', en: 'And live with them in kindness.', ref: 'An-Nisa 4:19' },
+  taha94: { ar: 'يَبْنَؤُمَّ لَا تَأْخُذْ بِلِحْيَتِي وَلَا بِرَأْسِي', en: 'O son of my mother, do not seize me by my beard or my head. I feared you would say that I had divided the Children of Israel.', ref: 'Ta-Ha 20:94' },
+  araf151: { ar: 'رَبِّ اغْفِرْ لِي وَلِأَخِي', en: 'My Lord, forgive me and my brother.', ref: 'Al-A‘raf 7:151' },
+  family: { kind: 'hadith', ar: 'خَيْرُكُمْ خَيْرُكُمْ لِأَهْلِهِ، وَأَنَا خَيْرُكُمْ لِأَهْلِي', en: 'The best of you are those who are best to their families, and I am the best of you to my family.', ref: 'Jami‘ at-Tirmidhi 3895, narrated by Aisha; also Ibn Majah 1977' },
+  home: { kind: 'hadith', ar: 'كَانَ يَكُونُ فِي مِهْنَةِ أَهْلِهِ، فَإِذَا حَضَرَتِ الصَّلاَةُ خَرَجَ إِلَى الصَّلاَةِ', en: 'He used to be <em class="pk">busy serving his family</em>, and when the time for prayer came, he went out to pray.', ref: 'Sahih al-Bukhari 676' },
+  ummsalamah: { kind: 'hadith', ar: 'يَا نَبِيَّ اللَّهِ، أَتُحِبُّ ذَلِكَ؟ اخْرُجْ ثُمَّ لَا تُكَلِّمْ أَحَدًا مِنْهُمْ كَلِمَةً حَتَّى تَنْحَرَ بُدْنَكَ وَتَدْعُوَ حَالِقَكَ فَيَحْلِقَكَ', en: 'O Prophet of Allah, do you want that? Go out, and do not say a word to any of them until you have sacrificed your camel and called your barber to shave your head.', ref: 'Sahih al-Bukhari 2731' },
+};
 
 // The lived-experience chain from the audit ("Recommended real-experience answer design").
 const CHAIN = [
@@ -51,7 +80,7 @@ export const CARDS = [
   { id: 'mawaddah', light: 'niyyah', front: 'Mawaddah', back: 'Affection that is shown, not only felt: warmth in words and in deeds.' },
   { id: 'rahmah', light: 'niyyah', front: 'Rahmah', back: 'Mercy. Gentleness with each other’s weakness, most of all when affection is tired.' },
   { id: 'niyyah', light: 'niyyah', front: 'Niyyah', back: 'Intention: the “why” behind an act. Worth checking before a decision as large as marriage.' },
-  { id: 'freeyes', light: 'niyyah', front: 'A free yes', back: 'Agreement given without pressure, with honest information and room to ask questions. Both people give it.' },
+  { id: 'freeyes', light: 'niyyah', front: 'A “free yes”', back: 'Agreement given without pressure, with honest information and room to ask questions. Both people give it.' },
   // Aaina
   { id: 'trigger', light: 'aaina', front: 'Trigger', back: 'A situation that reliably sets off a strong reaction in you. Knowing yours lets you warn the people close to you.' },
   { id: 'regulate', light: 'aaina', front: 'Self-regulation', back: 'Noticing a strong feeling and choosing your response, instead of the feeling choosing it for you.' },
@@ -94,39 +123,40 @@ export const LIGHTS = [
       { id: 'niyyah-1', title: 'What is marriage for?', mins: 4, steps: [
         breathe('One slow breath before we begin. This journey is yours. Nobody is grading it.'),
         read('Three words for a home', p(
-          'The Qur’an describes what spouses are meant to find in each other: <em>sakinah</em>, tranquility, with <em>mawaddah</em>, affection, and <em>rahmah</em>, mercy, placed between them (30:21).',
-          'Notice what is missing from the list: status, rescue, a perfect wedding. The picture is of a place where two hearts can rest.'), 'lantern'),
+          `The Qur’an describes what spouses are meant to find in each other: ${pk('sakinah')} (tranquility), with ${pk('mawaddah')} (affection) and ${pk('rahmah')} (mercy) placed between them.`)
+          + passage(AYAH.rum21)
+          + p('This verse says nothing about money, status or a grand wedding. It describes a home where two hearts find peace.'), 'lantern'),
         flip('sakinah', 'mawaddah', 'rahmah'),
         choice('Rahmah, mercy, matters most when…', [
           'everything between you is easy',
           'your spouse is at their weakest, or has let you down',
-          'guests are watching',
+          'family or guests are watching',
         ], 1, 'Affection comes easily on good days. Mercy is what holds a home together on the days affection is tired.'),
         sort('A reason to marry, or a pressure to marry?', ['A reason', 'A pressure'], [
           ['I want companionship and a home of my own to build', 0],
           ['Everyone my age is already married', 1],
           ['My relatives ask about it at every gathering', 1],
           ['I want to grow in faith and character alongside someone', 0],
-          ['I am tired of being pitied at weddings', 1],
-        ], 'Pressure is real, and it deserves kindness. But pressure tells you when others want you married. Only a reason tells you why you do.'),
+          ['I am tired of people feeling sorry for me at weddings', 1],
+        ], 'Pressure is real, and it deserves kindness. But pressure tells you when others want you married. Only a reason tells you why YOU do.'),
         flip('niyyah'),
       ] },
       { id: 'niyyah-2', title: 'Your free yes', mins: 4, steps: [
         read('Two free answers', p(
           'A marriage begins with two people each saying yes. Prophetic teaching is explicit that a woman is not to be married without her permission, and the man’s acceptance is just as much part of the contract.',
-          'Family guidance can be a real gift. The yes still has to be yours.',
+          'Family guidance can be a real gift. The “yes” still has to be yours.',
           '<small>How a wali takes part differs between schools of law. For your own situation, ask a scholar you trust.</small>'), 'door'),
-        choice('Your family has found a match they love. You feel unsure. What does a free yes need?', [
+        choice('Your family has found a match they like. You feel unsure. What does a “free yes” need?', [
           'Agreeing quickly, so nobody is upset',
           'Time, honest information, and room to ask questions',
           'Refusing on principle, to prove independence',
-        ], 1, 'Unsure is not no, and it is not yes. It is a request for more time and more information, and that is a reasonable thing to ask for.'),
+        ], 1, '“I’m unsure” is not No, and not Yes, either. It is a request for more time and more information, and that is a reasonable thing to ask for.'),
         multi('Which of these would help you decide well? Choose all that fit.', [
           'Knowing what they expect daily life to look like',
           'Hearing how they handle disagreement',
-          'The model of their family’s car',
+          'What car their family has',
           'Being able to say what worries you',
-          'How impressive the wedding hall will be',
+          'Their wedding hall of choice',
         ], [0, 1, 3], 'Practical things matter, and so does attraction. Trouble starts when the easy-to-list things crowd out the things you will actually live with.'),
         flip('freeyes'),
         poll('How involved would you like your family to be in finding a match?', [
@@ -159,9 +189,9 @@ export const LIGHTS = [
         read('You bring yourself with you', p(
           'Marriage does not replace who you are. It reveals it, daily, to one other person.',
           'So the most generous preparation is to know your own habits, especially the ones that appear when you are tired, stressed or hurt.'), 'mirror'),
-        choice('After a hard day, Bilal snaps at his sister, then feels bad. What is the most useful first step?', [
+        choice('After a hard day, Bilal speaks harshly to his sister, then feels bad. What is the most useful first step?', [
           'Decide that he is simply a bad-tempered person',
-          'Notice what he was feeling just before he snapped',
+          'Notice what he was feeling just before he spoke harshly',
           'Wait for her to forget about it',
         ], 1, 'Naming the feeling underneath (tired, overwhelmed, unheard) is how a reaction slowly becomes a choice. It also gives him something true to say when he apologises.'),
         sort('Is it a feeling, or a judgment dressed as one?', ['A feeling', 'A judgment'], [
@@ -196,11 +226,36 @@ export const LIGHTS = [
         poll('Which languages feel like home to you?', [
           ['Urdu', 'Urdu'], ['English', 'English'], ['Punjabi', 'Punjabi'], ['Pashto', 'Pashto'], ['Sindhi', 'Sindhi'],
           ['Saraiki', 'Saraiki'], ['Balochi', 'Balochi'], ['Other', 'Another language'],
-        ], 'The language you argue, joke and pray in matters more than the one on your degree.', { save: 'languages', many: 8, src: 'Q48' }),
+        ], 'The language you argue, joke and express yourself in matters more than the one on your degree.', { save: 'languages', many: 8, src: 'Q48' }),
       ] },
-      { id: 'aaina-3', title: 'A time you changed', mins: 5, kind: 'reflect', steps: [
+      { id: 'aaina-3', title: 'A time you changed', mins: 9, kind: 'reflect', steps: [
+        story('Advice from Umm Salamah', [
+          { art: 'tent', title: 'A journey that stopped short', html: p(
+            'In the sixth year after Hijrah, the Prophet ﷺ and about 1,400 companions travelled to Makkah for Umrah, in ihram, with their sacrificial animals.',
+            'At Hudaybiyyah, just outside the city, the Quraysh stopped them.') },
+          { art: 'scales', title: 'A treaty that felt like a defeat', html: p(
+            'Umrah was put off until the next year.',
+            'Quraysh refused to let “Bismillah ir-Rahman ir-Rahim” or “Muhammad, the Messenger of Allah” be written, and the Prophet ﷺ agreed to plainer wording.',
+            'Anyone from Quraysh who became Muslim and came to Madinah had to be sent back. Before the ink was dry, Abu Jandal, a Muslim, arrived in chains begging for help, and he was returned.')
+            + moral('Even ‘Umar (r.a) asked: “Are we not on the truth? Why should we accept this humiliation in our religion?” The companions were in shock.') },
+          { art: 'door', title: 'Nobody moved', html: p(
+            'Allah’s Messenger ﷺ said to his companions, “Get up, slaughter your sacrifices and get your heads shaved.” By Allah, none of them got up, and he repeated his order three times.',
+            'When none of them got up, he left them, went to his wife Umm Salamah (r.a), and told her of the people’s attitude towards him.') },
+          { title: 'She said:', verse: AYAH.ummsalamah },
+          { art: 'lantern', title: 'He took her advice', html: p(
+            'He went out without a word, sacrificed his animal and called his barber. When the companions saw him do it, they all followed.')
+            + moral('The best of creation listened to his wife and changed his approach. Taking good advice is not weakness. It is wisdom.')
+            + p('<strong>Ideas to help you write:</strong> advice from a parent you first ignored, a teacher’s criticism that later helped you, a friend who told you a hard truth, or a habit you changed after someone pointed it out.') },
+        ], { kicker: 'A story from the seerah', cta: 'Now, your turn' }),
         reflect('Changing your mind', 'Describe a time you changed your mind or your behaviour after someone’s advice or criticism. What made that possible? And if you can, a time you did not change. Why not?', { src: 'Q27–28, Q31' }),
+        poll('When you are tired or disappointed, what helps you recover? Choose all that fit.', [
+          ['quiet', 'Staying quiet for a while'], ['calm', 'A calm place with no noise'],
+          ['hobby', 'A hobby, like fixing something or watching a film'], ['sleep', 'Sleeping'],
+          ['talk', 'Talking to someone I trust'], ['dhikr', 'Prayer or dhikr'],
+          ['tea', 'Eating something, or a cup of tea'], ['walk', 'Going for a walk'],
+        ], 'Knowing what refills you lets you ask for it, instead of hoping your spouse will guess.', { many: 8 }),
         reflect('On tired days', 'How do you handle your responsibilities when you are tired or disappointed? An ordinary example is fine.', { src: 'Q34' }),
+        reflect('A tired evening', 'You have been at work or out in the field all day. You come home exhausted. The chores have piled up, and your mother (or your spouse) starts telling you everything that needs to be done. What would you say or do in the first five minutes? And what would you like to say or do?'),
       ] },
     ],
   },
@@ -224,6 +279,15 @@ export const LIGHTS = [
           '“That sounds heavy. You’re worried about how they will react?”',
           '“At least it’s only one exam.”',
         ], 1, 'The second reply names the feeling and checks it. The first judges; the third dismisses. Neither of those invites the next sentence.'),
+        read('Answer the feeling first', p('When someone shares a worry, the first job is not to fix it. It is to understand it.')
+          + list(
+            '<strong>Don’t</strong> mock it, even as a joke.',
+            '<strong>Don’t</strong> rush to quick advice.',
+            '<strong>Don’t</strong> brush it off (“It’s nothing, forget it”).',
+            '<strong>Don’t</strong> jump straight to hopeful talk (“Allah will make it easy”). Hope matters, but it belongs at the end, once the person feels heard.',
+            '<strong>Do</strong> ask what is bothering them, and listen without reacting.',
+            '<strong>Do</strong> name the feeling you notice: “You sound worried.”')
+          + moral('This is emotional intelligence: noticing feelings, in them and in you, before responding.'), 'speech'),
         flip('active', 'reflectback'),
         choice('Before offering solutions to someone in distress, it helps to find out…', [
           'who is at fault',
@@ -245,12 +309,12 @@ export const LIGHTS = [
         build('Complete a sentence that opens a conversation.',
           ['When the plan changed, ', null, ' left out. Next time, could we ', null, ' together?'],
           ['I felt', 'you made me', 'decide', 'you should'], ['I felt', 'decide'],
-          '“I felt” owns the feeling. “Could we” invites, where “you should” instructs.'),
+          '“I felt” owns the feeling. “Could we” invites, whereas “you should” instructs.'),
         flip('istatement'),
         choice('Your brother is quiet at dinner. You assume he is angry with you. What is the best next step?', [
           'Go quiet too, and wait',
           'Ask gently: “You seem quiet. Is everything alright?”',
-          'Tell him to stop sulking',
+          'Tell him to stop acting upset',
         ], 1, 'Faces and tones are easy to misread. Checking costs one sentence; acting on a wrong guess can cost an evening.'),
         flip('checkassume'),
         scale('In conversations that matter to me, I tend to…', 'listen more', 'speak more',
@@ -259,7 +323,24 @@ export const LIGHTS = [
             'I listen and speak about equally',
             'I usually speak more, and listen now and then', 'I mostly speak', 'I almost always speak more than I listen'] }),
       ] },
-      { id: 'guftagu-3', title: 'A misunderstanding', mins: 6, kind: 'reflect', steps: [
+      { id: 'guftagu-3', title: 'A misunderstanding', mins: 8, kind: 'reflect', steps: [
+        story('The empty chair', [
+          { art: 'chair', html: p(
+            'On Hamza’s graduation day, his father’s chair stayed empty.',
+            'Hamza decided his father did not care about his studies. For two years he spoke to him politely, and coldly.') },
+          { art: 'lantern', html: p(
+            'Then his mother told him what had happened. That week, his father had taken extra night shifts to pay the last of Hamza’s fees.',
+            'He was too tired, and too proud, to explain.') },
+          { art: 'speech', html: moral('One wrong guess cost them two years of closeness. One honest question could have saved it: “Abbu, why weren’t you there?”') },
+          { art: 'phone', title: 'Small misunderstandings count too', html: p('Most are not dramatic. If nothing comes to mind, think of moments like these:')
+            + list(
+              'A message showed “seen” but got no reply, and you decided they were ignoring you.',
+              'A joke at a family gathering was taken as a taunt.',
+              'Someone’s tone on the phone sounded angry, but they were only tired.',
+              'You did something to help, and it was taken as interference.',
+              'Your chachi gave you advice in front of everyone. You took it as an insult, but she only meant to help.')
+            + p('Pick one, from either side, and write about it.') },
+        ], { kicker: 'A short story', cta: 'Now, your turn' }),
         reflect('A time someone was misunderstood', 'Think of a real time you misunderstood someone, or were misunderstood. Everyday examples are welcome.', { chain: CHAIN, src: 'Q20–21' }),
         poll('What do you most enjoy talking about?', [
           ['faith', 'Faith and meaning'], ['books', 'Books and ideas'], ['family', 'Family stories'], ['work', 'Work and ambitions'],
@@ -275,13 +356,48 @@ export const LIGHTS = [
     line: 'Disagreeing without damage, and mending what breaks.',
     lessons: [
       { id: 'sulh-1', title: 'Conflict is not the enemy', mins: 5, steps: [
-        read('Every close relationship has conflict', p(
+        read('Every close relationship has conflicts', p(
           'What predicts trouble is not whether two people disagree. It is <em>how</em>.',
-          'The researcher John Gottman describes four habits that corrode a relationship: <em>criticism</em> (attacking character), <em>contempt</em> (mockery, superiority), <em>defensiveness</em>, and <em>stonewalling</em> (shutting down).'), 'bridge'),
+          'The researcher John Gottman describes four habits that harm a relationship: <em>criticism</em> (attacking character), <em>contempt</em> (mockery, superiority), <em>defensiveness</em>, and <em>stonewalling</em> (shutting down).'), 'bridge'),
+        story('Four harmful habits', [
+          { art: 'arrow', title: '1. Criticism: attacking the person, not the problem', rows: [
+            ['Sounds like', '“You are so careless.” “You always forget.”'],
+            ['What it does to them', 'They feel judged as a person, so they defend themselves instead of fixing the problem.'],
+            ['What it does to you', 'Your real need (help, attention) never gets met, so the frustration grows.'],
+            ['Instead', 'Describe the event and ask for something: “The bill was late. Can we set a reminder?”'],
+          ] },
+          { art: 'crack', title: '2. Contempt: mocking, eye-rolling, acting superior', rows: [
+            ['Sounds like', 'Sarcasm, name-calling, “What else can I expect from your family?”'],
+            ['What it does to them', 'It tells them they are beneath you. Gottman found it is the strongest sign that a marriage will break down.'],
+            ['What it does to you', `It hardens your heart and blocks mercy (${pk('rahmah')}).`],
+            ['Instead', 'Remember what you value in them, and say it out loud often.'],
+          ] },
+          { art: 'shield', title: '3. Defensiveness: making excuses and blaming back', rows: [
+            ['Sounds like', '“It’s not my fault.” “Well, you did worse.”'],
+            ['What it does to them', 'They feel unheard, so they repeat the complaint louder.'],
+            ['What it does to you', 'You never learn anything, and the same fight comes back.'],
+            ['Instead', 'Accept even a small part: “You’re right, I should have called.”'],
+          ] },
+          { art: 'wall', title: '4. Stonewalling: shutting down and going silent', rows: [
+            ['Looks like', 'No reply, looking at the phone, leaving the room without a word, days of silence.'],
+            ['What it does to them', 'They feel abandoned and alone with the problem.'],
+            ['What it does to you', 'The feeling inside keeps building, even though you look calm.'],
+            ['Instead', 'Take a time-out you announce, with a time to come back: “I need twenty minutes, then let’s talk.”'],
+          ] },
+        ], { kicker: 'One page for each habit' }),
+        read('When your spouse complains about you', p('When a complaint touches us, the instinct is to save our own skin. Try this instead:')
+          + list(
+            'Stay quiet and listen to the end.',
+            'Ask questions to understand the complaint and the reason behind it.',
+            'Take time to think before you answer.',
+            'Remember: it is affecting them, even if you never meant it to.',
+            'Take responsibility and acknowledge their concern.',
+            'Change what you can, and welcome more feedback.')
+          + moral('Resist the thought “I’m already trying so hard, I can’t do this anymore.” Feedback from a spouse is a sign they still care enough to tell you.'), 'shield'),
         sort('A healthy complaint, or corrosive criticism?', ['Complaint', 'Criticism'], [
           ['I was worried when you were late and didn’t call.', 0],
           ['You are so irresponsible.', 1],
-          ['I’d like help with the dishes tonight.', 0],
+          ['After the guests left, I did all the cleanup and the dishes alone, and I felt it was too much for me.', 0],
           ['You never help. You’re just lazy.', 1],
         ], 'A complaint is about one event and asks for something. Criticism is about who the person is, and leaves them nothing to do but defend.'),
         choice('“Stonewalling” means…', [
@@ -296,11 +412,12 @@ export const LIGHTS = [
           'a sign of weakness',
         ], 1, 'It names what is happening and promises a return. Couples who make and accept moves like this argue just as often, and recover far better.'),
         flip('sulh'),
+        verse('Peace is best', AYAH.nisa128, p('Here the Qur’an speaks of a husband and wife in difficulty. Making peace is valued above winning.')),
       ] },
       { id: 'sulh-2', title: 'A real apology', mins: 5, steps: [
         read('Sorry is a sentence. Apology is a process.', p(
           'A full apology names what you did, acknowledges how it landed, takes responsibility without the word “but”, offers to make it right, and then changes something.',
-          'Leave any part out and the other person can usually feel exactly which.'), 'mend'),
+          'If you skip any of these steps, the other person will notice what is missing.'), 'mend'),
         order('Put the parts of a full apology in order.', [
           'Name what you did',
           'Acknowledge how it affected them',
@@ -309,11 +426,12 @@ export const LIGHTS = [
           'Do it differently next time',
         ], 'The last step is the one that makes the first four believable.'),
         sort('A real apology, or a non-apology?', ['Real apology', 'Non-apology'], [
-          ['I’m sorry I raised my voice. That wasn’t fair to you.', 0],
+          ['I’m sorry I raised my voice. That wasn’t fair to you.', 0, `${ap('I’m sorry I raised my voice.')} ${ac('That wasn’t fair to you.')}`],
           ['I’m sorry you feel that way.', 1],
           ['I’m sorry, but you started it.', 1],
-          ['I was wrong to share that without asking. I won’t do it again.', 0],
-        ], '“Sorry you feel” apologises for their feelings, not your action. “Sorry, but” takes it back in the same breath.'),
+          ['I was wrong to share that without asking. I won’t do it again.', 0, `${ap('I was wrong to share that without asking.')} ${ac('I won’t do it again.')}`],
+        ], '“Sorry you feel” apologises for their feelings, not your action. “Sorry, but” takes it back in the same breath.',
+        { key: `${ap('Green')} is the apology itself. ${ac('Blue')} is taking responsibility and promising to act. A non-apology has neither.` }),
         flip('apology'),
         read('A boundary is not an ultimatum', p(
           'A <em>boundary</em> says what <em>I</em> will do to stay well: “If shouting starts, I will step out and come back when we are calmer.”',
@@ -325,7 +443,21 @@ export const LIGHTS = [
         ], 1, 'It describes the speaker’s own action, it is calm, and it leaves the door open.'),
         flip('boundary', 'ultimatum'),
       ] },
-      { id: 'sulh-3', title: 'A disagreement, honestly', mins: 7, kind: 'reflect', steps: [
+      { id: 'sulh-3', title: 'A disagreement, honestly', mins: 9, kind: 'reflect', steps: [
+        story('Two brothers disagree', [
+          { art: 'mountain', html: p(
+            'Musa (peace be upon him) went to meet his Lord on the mountain, and left his brother Harun with their people.',
+            'When he came back, he found them worshipping a golden calf.') },
+          { art: 'crack', html: p(
+            'Musa was so angry that he took hold of his brother Harun by the beard and head.',
+            'Harun did not shout back. He explained his side:') },
+          { verse: AYAH.taha94 },
+          { html: p('Once Musa heard the reason, his anger settled, and he prayed for both of them:'), verse: AYAH.araf151 },
+          { art: 'mend', title: 'Three things to notice', html: list(
+            'Strong feelings came first.',
+            'One person calmly gave his side.',
+            'The repair included both of them.') + p('Keep this in mind as you think of your own disagreement.') },
+        ], { kicker: 'A story from the Qur’an', cta: 'Now, your turn' }),
         reflect('A real disagreement', 'Think of a real disagreement with a friend, sibling, parent, colleague or someone else you knew well. An everyday one is fine; it does not need to be dramatic.', { chain: CHAIN, share: 'conflict', src: 'Q19, Q23–24, Q29–31, Q39' }),
         poll('After a disagreement, what helps you most?', [
           ['alone', 'A little time alone, then talking'],
@@ -352,9 +484,11 @@ export const LIGHTS = [
           'consulting each other on the decisions that affect you both',
           'asking relatives to decide for you',
         ], 1, 'The Qur’an speaks of parents deciding a matter “by mutual consent and consultation” (2:233). It is a habit, not a single meeting.'),
+        // Note for review: 2:233 is about parents deciding when to stop breastfeeding. It is used as an example of consultation, not as a ruling about marriage.
+        verse('Deciding together', AYAH.baqarah233, p(`Even a small family decision is made by ${pk('shura')}: both agree, after talking it through.`)),
         poll('How do you picture work and study after marriage, for both of you?', [
           ['both', 'Both of us pursuing work or study'],
-          ['home', 'One of us mainly focused on home, by their own choice'],
+          ['home', 'One of us mainly focused on home'],
           ['stages', 'Shifting with the stages of life'],
           ['open', 'Still working this out'],
         ], 'This is a conversation about two people’s plans, not one person’s sacrifice.', { save: 'work', src: 'Q6' }),
@@ -378,17 +512,17 @@ export const LIGHTS = [
         choice('Mahr is…', [
           'a payment to the bride’s family',
           'a gift from the husband that belongs to the wife herself',
-          'the cost of the wedding',
+          'a payout with conditions on where to spend it',
         ], 1, 'It is hers to keep, spend or save as she wishes.'),
         flip('mahr'),
         poll('How would you like to handle money as a couple?', [
-          ['shared', 'One shared pot for everything'],
+          ['shared', 'One shared pot for everything (both contribute, and spend from it)'],
           ['mixed', 'Shared essentials, some personal money each'],
           ['separate', 'Mostly separate, with agreed contributions'],
           ['open', 'Open: I would decide this together'],
         ], 'All of these work for couples who chose them together and say so out loud.', { save: 'money', src: 'Q6' }),
       ] },
-      { id: 'ghar-3', title: 'Living with family', mins: 6, steps: [
+      { id: 'ghar-3', title: 'Living with family', mins: 8, steps: [
         read('Parents, in-laws and a new home', p(
           'Honouring parents and protecting a marriage are both duties. They collide mostly when nobody has discussed where the lines are.',
           'Joint home, own place nearby, or a different city: each has real gifts and real costs.'), 'arches'),
@@ -410,6 +544,17 @@ export const LIGHTS = [
           ['c', 'Decide together, then explain it kindly to my parent'],
           ['d', 'I am not sure yet'],
         ], 'There is no universal answer here. There is a near-universal mistake: deciding alone.'),
+        story('A home from the seerah', [
+          { art: 'house', html: p('Aisha (r.a) was asked what the Prophet ﷺ did at home. She said:'), verse: AYAH.home },
+          { art: 'lantern', html: moral('The best of people helped with the work of the house, and still kept worship at the centre of the day.') },
+          { art: 'chai', title: 'An ordinary day can look like this', html: list(
+              'Fajr together, then breakfast, and work or study',
+              'Evening tea with the family',
+              'A shared meal, and one task each around the house',
+              'A few minutes alone to talk before sleep',
+              'Fridays and weekends for parents and in-laws')
+            + p('Yours may look completely different. Write the one you actually imagine.') },
+        ], { kicker: 'A story from the seerah', cta: 'Now, your turn' }),
         reflect('The home you imagine', 'What kind of home and daily routine do you imagine after marriage? What do you expect each of you to carry? Is there anything you are still undecided about?', { src: 'Q5–9' }),
       ] },
     ],
@@ -423,7 +568,7 @@ export const LIGHTS = [
         read('Sincere people practise differently', p(
           'Two people can both love their faith and still pray, learn and express it in different ways. A marriage does not need identical practice. It needs honesty about expectations.',
           'Nothing in this light measures anyone’s faith, including yours. Skip anything you would rather keep private.'), 'moon'),
-        choice('Two sincere people practise differently. What is most useful for them to compare?', [
+        choice('Two sincere people practise differently: one is an activist, and the other stays on the prayer mat most of the time. What is most useful for them to compare?', [
           'Which of them is more religious',
           'What each expects daily life at home to look like',
           'Which scholars each one follows',
@@ -434,15 +579,17 @@ export const LIGHTS = [
           ['personal', 'Mostly personal, each in our own way'],
           ['inperson', 'I would rather discuss this in person'],
         ], 'This is your own description of a hope, not a rank. It stays private unless you choose to show it.', { save: 'practice', sensitive: true, src: 'Q15–17' }),
-        read('Character is the visible part', p(
-          'A well-known hadith teaches that the best of people are those who are best to their families.',
-          'Whatever else differs between two households, this is the test both can be held to.'), 'book'),
+        verse('Character is the visible part', AYAH.family,
+          p('Whatever else differs between two households, this is the test both can be held to.')),
         flip('khuluq'),
       ] },
-      { id: 'deen-2', title: 'Kindness as a duty', mins: 5, steps: [
-        read('Garments for one another', p(
-          'The Qur’an describes spouses as garments for each other (2:187): close, protective, covering one another’s faults.',
-          'It also sets <em>ma‘ruf</em>, recognised goodness, as the standard for living together (4:19).'), 'arches'),
+      { id: 'deen-2', title: 'Kindness as a duty', mins: 7, steps: [
+        verse('Garments for one another', AYAH.baqarah187,
+          p('A garment is the closest thing to you. It covers what should stay private, protects you from heat and cold, and makes you look your best in front of others.',
+            'The verse gives this role to both spouses, in the same words. Neither is only the one who is covered; each covers the other.')
+          + moral('In practice: keep your spouse’s secrets, defend their honour in front of family, and stay close in hard seasons as well as easy ones.')),
+        verse('Living in kindness', AYAH.nisa19,
+          p(`The Qur’an sets ${pk('ma‘ruf')}, recognised goodness, as the standard for living together.`)),
         flip('libas', 'maruf'),
         choice('Being “a garment” for your spouse suggests…', [
           'hiding who you really are',
@@ -450,8 +597,8 @@ export const LIGHTS = [
           'agreeing about everything',
         ], 1, 'Among other things, it means a spouse’s private struggles are not material for family gossip.'),
         multi('Which of these are good questions to explore with a prospective spouse? Choose all that fit.', [
-          'What does a good day of worship look like for you?',
-          'How would you feel about praying together?',
+          'What does a good day of ibadah (worship) look like for you?',
+          'How would you feel about living a life of Deen together, and what would it look like?',
           'What would you want our children to learn about faith?',
           'Which of us is the better Muslim?',
         ], [0, 1, 2], 'The first three describe a shared life. The fourth is a contest nobody is qualified to judge.'),
@@ -459,7 +606,15 @@ export const LIGHTS = [
           'This app teaches reflection and conversation. It does not issue rulings, and it cannot weigh your particular circumstances.',
           'When a question needs a ruling, take it to a scholar you trust.'), 'book'),
       ] },
-      { id: 'deen-3', title: 'A principle you live by', mins: 5, kind: 'reflect', steps: [
+      { id: 'deen-3', title: 'A principle you live by', mins: 7, kind: 'reflect', steps: [
+        story('An example first', [
+          { art: 'key', html: p(
+            `Ayesha lives by one principle: ${pk('amanah')}, keeping a trust.`,
+            'In an ordinary week it shows up in small ways. She returns what she borrows on time, keeps a friend’s secret, and does her work properly even when nobody is checking.') },
+          { art: 'house', html: p('When she thinks about marriage, she imagines a home where promises are kept, money is handled honestly, and private things stay private.') },
+          { art: 'book', html: p('What shaped her? A teacher at school who always kept his word, and a promise she broke as a teenager that hurt a friend more than she expected.')
+            + moral('Your answers can be just as simple: one principle, one ordinary example, and one person or moment that shaped it.') },
+        ], { kicker: 'Before you write', cta: 'Now, your turn' }),
         reflect('One principle', 'Choose one religious principle that shapes your everyday decisions. How does it show up in an ordinary week? How might it shape your marriage?', { src: 'Q12' }),
         reflect('What shaped you', 'Which teaching, book, teacher or experience has shaped how you practise, and what did it change for you?', { src: 'Q13–14' }),
       ] },
@@ -471,7 +626,7 @@ export const LIGHTS = [
     line: 'Children, the years ahead, and the life you are walking toward.',
     lessons: [
       { id: 'ufuq-1', title: 'Children and the long view', mins: 4, steps: [
-        read('Hopes are kinder shared early', p(
+        read('Talk about your hopes early', p(
           'Not everyone wants children, can have them, or wants them soon. None of that is anyone else’s business, until two people are considering a life together.',
           'Then it is one of the kindest things to be honest about.'), 'sprout'),
         poll('How do you feel about having children?', [
@@ -502,14 +657,42 @@ export const LIGHTS = [
           ['agree', 'It depends. I would agree it together'],
         ], 'A common early surprise. Easier to agree in advance than to argue about one particular photo.', { save: 'photos', src: 'Q10–11' }),
         choice('Your spouse posts a photo of you that you dislike. What is a good first move?', [
-          'Post an unflattering one of them',
-          'Say how you feel, and agree a “check first” habit',
+          'Post a bad photo of them in return',
+          'Tell them calmly how you feel, and agree that from now on you will ask each other before posting any photo',
           'Say nothing, and stay annoyed',
         ], 1, 'One calm sentence now saves a pattern later.'),
         flip('digitalboundary', 'askfirst'),
       ] },
-      { id: 'ufuq-3', title: 'Your horizon', mins: 6, kind: 'reflect', steps: [
+      { id: 'ufuq-3', title: 'Your horizon', mins: 10, kind: 'reflect', steps: [
+        story('Two different maps', [
+          { art: 'map', html: p(
+            'Usman always planned to work in Dubai within two years of marriage. Hira always pictured staying in Karachi, close to her ageing parents.',
+            'Both plans were reasonable. Neither of them said theirs out loud until six months after the nikah.') },
+          { art: 'bridge', html: p(
+            'The argument that followed was not really about Dubai or Karachi. It was about each of them feeling that the other had hidden something important.')
+            + moral('Plans can change, and couples can find a middle path. But they can only do that if both plans are on the table early.') },
+          { title: 'Ideas to help you write', html: list(
+            'Work or study you hope to finish or start',
+            'The city or country you see yourself in',
+            'Family you will need to care for',
+            'A home, savings, Hajj or another big goal',
+            'What you would give up, and what you would not') },
+        ], { kicker: 'A short story', cta: 'Now, your turn' }),
         reflect('The next few years', 'Where would you like your life to be in one to three years? And in the long run? How much change or relocation could you welcome?', { src: 'Q5' }),
+        story('Zainab’s biodata', [
+          { art: 'card', html: p('Zainab’s biodata says: 27, teacher, Multan, two brothers, likes reading.') },
+          { art: 'lantern', html: p(
+            'It does not say that every evening she sits with her father and checks his sugar.',
+            'It does not say that when she is hurt she goes quiet for a day, and that this is not anger: she is finding her words.',
+            'It does not say that a small “thank you” means more to her than any gift.')
+            + moral('A husband who knows these things on day one starts years ahead.') },
+          { title: 'Ideas to help you write', html: list(
+            'How you show love, and how you like to receive it',
+            'What you need when you are upset or tired',
+            'A responsibility you carry, like a parent, a sibling or a debt',
+            'Something that makes you feel respected, or disrespected',
+            'A fear or a dream you rarely tell anyone') },
+        ], { kicker: 'A short story', cta: 'Now, your turn' }),
         reflect('What a biodata cannot show', 'What would you like a future spouse to understand about you that a biodata could never show?', { share: 'self', src: 'Q8' }),
         read('Seven lights', p(
           'You have looked at your intention, your habits, how you speak and repair, the home you imagine, your faith and your horizon.',

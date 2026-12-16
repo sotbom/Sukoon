@@ -1320,3 +1320,48 @@ html.still .takeover .tk-wash { clip-path: none; animation: none !important; }
 .adm-sub { margin: 18px 0 6px; font: 600 13px var(--sans); text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); }
 .adm-subject { margin: 4px 0; }
 .adm-photo { display: block; max-width: 100%; height: auto; margin: 0 auto 10px; border-radius: 14px; }
+
+/* ───────── 0.12: stories, verses and coloured marks in the lessons (D-97) ───────── */
+:root { --arabic: "Noto Naskh Arabic", "Amiri", "Scheherazade New", "Geeza Pro", "Traditional Arabic", serif; --pink: #C23B7A; --pink-soft: #FCE4EF; }
+.pk { color: var(--pink); font-weight: 600; font-style: normal; }
+.prose em.pk { color: var(--pink); }
+.hl-ap { background: #D9F1E1; color: #1F6B41; border-radius: 6px; padding: 1px 4px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.hl-ac { background: #DCE7FD; color: #2C47A0; border-radius: 6px; padding: 1px 4px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.so-key { margin-top: 14px; text-align: center; font-size: 13.5px; line-height: 1.7; color: var(--ink-2); }
+
+.vr { position: relative; margin: 6px 0 18px; padding: 26px 18px 14px; border-radius: 24px; background: linear-gradient(180deg, #fff, var(--soft)); box-shadow: var(--shadow), inset 0 0 0 1.5px var(--brass-2); text-align: center; }
+.vr::before, .vr::after { content: ""; position: absolute; top: 10px; width: 10px; height: 10px; background: var(--brass-2); transform: rotate(45deg); border-radius: 2px; }
+.vr::before { left: 14px; } .vr::after { right: 14px; }
+.vr-tag { position: absolute; top: -11px; left: 50%; transform: translateX(-50%); padding: 3px 12px; border-radius: 12px; background: var(--deep); color: #fff; font: 500 11.5px/1.4 var(--sans); letter-spacing: .06em; text-transform: uppercase; }
+.vr-hadith .vr-tag { background: var(--brass-deep); }
+.prose .vr-ar { margin: 4px 0 12px; font: 400 25px/1.95 var(--arabic); color: var(--ink); direction: rtl; }
+.prose .vr-en { margin: 0 0 10px; font: italic 17px/1.55 var(--serif); color: var(--ink); }
+.vr figcaption { font: 500 12.5px/1.4 var(--sans); color: var(--brass-deep); letter-spacing: .02em; }
+.vr-orn { width: 64px; height: 64px; margin: 2px auto 10px; }
+.vr-orn svg { width: 100%; height: 100%; animation: spinIn .8s var(--ease) both; }
+@keyframes spinIn { from { opacity: 0; transform: rotate(-30deg) scale(.7); } }
+
+.sy-title { margin-bottom: 6px; }
+.sy-dots { margin: 4px 0 10px; }
+.sy-stage { position: relative; }
+.sy-page { animation: pageFwd .5s var(--ease) both; }
+.sy-page.bck { animation-name: pageBck; }
+@keyframes pageFwd { from { opacity: 0; transform: translateX(26px); } }
+@keyframes pageBck { from { opacity: 0; transform: translateX(-26px); } }
+.sy-page .art { margin: -4px 0 4px; }
+.sy-page .prose p { animation: rise .5s var(--ease) both; }
+.sy-page .prose p:nth-child(2) { animation-delay: .12s; }
+.sy-page .prose p:nth-child(3) { animation-delay: .24s; }
+.sy-page .prose p:nth-child(4) { animation-delay: .36s; }
+.sy-h { margin: 2px 0 10px; font: 500 22px/1.3 var(--serif); color: var(--deep); text-wrap: balance; }
+.sy-rows { display: grid; gap: 10px; margin: 4px 0 8px; }
+.sy-row { padding: 12px 14px; border-radius: 16px; background: #fff; box-shadow: inset 0 0 0 1.5px var(--line); animation: rise .45s var(--ease) both; animation-delay: var(--d, 0ms); }
+.sy-row dt { font: 600 12px/1.4 var(--sans); letter-spacing: .05em; text-transform: uppercase; color: var(--deep); }
+.sy-row dd { margin: 3px 0 0; font: 16px/1.5 var(--serif); }
+.sy-row:last-child { background: var(--soft); box-shadow: inset 0 0 0 1.5px var(--c); }
+.prose ul.sy-list { margin: 0 0 14px; padding-left: 20px; font: 16.5px/1.55 var(--serif); }
+.prose ul.sy-list li { margin-bottom: 6px; }
+.prose .sy-moral { padding: 12px 16px; border-left: 4px solid var(--c); border-radius: 0 14px 14px 0; background: var(--soft); font-style: italic; }
+@media (prefers-reduced-motion: reduce) {
+  .sy-page, .sy-page .prose p, .sy-row, .vr-orn svg { animation: none; }
+}
