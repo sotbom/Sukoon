@@ -12,6 +12,7 @@ import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
 import { resolve, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { fakeTurnstile, FAKE_TURNSTILE_TOKEN } from './supabase-shim.mjs';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../www');
@@ -291,7 +292,31 @@ try {
   for (const h of ['#taaruf-region', '#mutual-m1', '#me', '#card']) { await route(h); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), h + ' fits a 320px screen'); }
   done.push('Stillness and 320px layout');
 
+  // The server, with Supabase's replies imitated (used from section 10 on: from 0.12.1 an account needs a connection
+  // and the Turnstile check, D-99)
+  const HOST = 'https://ksbsevfwrlyptysvoved.supabase.co', calls = [], fake = { link: null, accepted: false, req: null, approved: false };
+  const imitate = (ctx) => ctx.route(HOST + '/**', async (route) => {
+    const req = route.request(), url = new URL(req.url()), cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    let body = null; try { body = req.postDataJSON(); } catch { /* none */ }
+    calls.push({ method: req.method(), path: url.pathname, body, auth: req.headers().authorization || '', apikey: req.headers().apikey || '' });
+    const reply = (status, data) => route.fulfill({ status, headers: cors, contentType: 'application/json', body: data === undefined ? '' : JSON.stringify(data) });
+    const session = (n) => ({ access_token: 'tok-' + n, refresh_token: 'ref-' + n, expires_in: 3600, user: { id: 'uid-1' } });
+    if (url.pathname === '/auth/v1/signup') return reply(422, { error_code: 'signup_disabled', msg: 'Signups not allowed for this instance' });   // off from 0.12.1 (D-99)
+    if (url.pathname === '/functions/v1/signup') return body?.token === FAKE_TURNSTILE_TOKEN ? reply(200, { ok: true }) : reply(403, { error: 'check' });
+    if (url.pathname === '/auth/v1/token') return body?.password === 'correct horse 42' ? reply(200, session(2)) : reply(400, { error_code: 'invalid_credentials', msg: 'Invalid login credentials' });
+    if (url.pathname === '/rest/v1/profiles' && req.method() === 'GET') return reply(200, [{ role: 'seeker', handle: 'Quiet Jasmine', gender: 'woman', card: {} }]);
+    if (url.pathname === '/rest/v1/profiles') return reply(req.method() === 'POST' ? 201 : 204);
+    if (url.pathname === '/rest/v1/wali_links' && req.method() === 'GET') return reply(200, fake.link ? [{ ...fake.link, status: fake.accepted ? 'accepted' : 'invited', wali_id: fake.accepted ? 'uid-wali' : null }] : []);
+    if (url.pathname === '/rest/v1/wali_links' && req.method() === 'POST') { fake.link = { id: 'link-1', code: body.code, relation: body.relation }; return reply(201, [{ ...fake.link, status: 'invited', wali_id: null }]); }
+    if (url.pathname === '/rest/v1/wali_requests' && req.method() === 'GET') return reply(200, fake.req ? [{ id: 'req-1', status: fake.approved ? 'approved' : 'pending' }] : []);
+    if (url.pathname === '/rest/v1/wali_requests' && req.method() === 'POST') { fake.req = body; return reply(201, [{ id: 'req-1', status: 'pending' }]); }
+    if (url.pathname === '/rest/v1/rpc/save_backup') { fake.backup = body; return reply(200, { saved_at: new Date().toISOString() }); }
+    if (url.pathname === '/rest/v1/rpc/my_backup') return reply(200, fake.backup ? { salt: fake.backup.p_salt, iter: fake.backup.p_iter, iv: fake.backup.p_iv, ct: fake.backup.p_ct } : null);
+    return reply(404, {});
+  });
   // ── 10. The lock (0.4): ID and password, everything on the phone encrypted, wrong password refused ──
+  await imitate(page.context()); await fakeTurnstile(page.context());
   await page.setViewportSize({ width: 390, height: 844 });
   await route('#me');
   const handle = (await state()).profile.handle;
@@ -362,28 +387,9 @@ try {
   await ctx2.close();
   done.push('wali role opens the wali home');
 
-  // ── 12. The server (0.5), with Supabase's replies imitated: account creation, then sign-in on another phone ──
-  const HOST = 'https://ksbsevfwrlyptysvoved.supabase.co', calls = [], fake = { link: null, accepted: false, req: null, approved: false };
-  const imitate = (ctx) => ctx.route(HOST + '/**', async (route) => {
-    const req = route.request(), url = new URL(req.url()), cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
-    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
-    let body = null; try { body = req.postDataJSON(); } catch { /* none */ }
-    calls.push({ method: req.method(), path: url.pathname, body, auth: req.headers().authorization || '', apikey: req.headers().apikey || '' });
-    const reply = (status, data) => route.fulfill({ status, headers: cors, contentType: 'application/json', body: data === undefined ? '' : JSON.stringify(data) });
-    const session = (n) => ({ access_token: 'tok-' + n, refresh_token: 'ref-' + n, expires_in: 3600, user: { id: 'uid-1' } });
-    if (url.pathname === '/auth/v1/signup') return reply(200, session(1));
-    if (url.pathname === '/auth/v1/token') return body?.password === 'correct horse 42' ? reply(200, session(2)) : reply(400, { error_code: 'invalid_credentials', msg: 'Invalid login credentials' });
-    if (url.pathname === '/rest/v1/profiles' && req.method() === 'GET') return reply(200, [{ role: 'seeker', handle: 'Quiet Jasmine', gender: 'woman', card: {} }]);
-    if (url.pathname === '/rest/v1/profiles') return reply(req.method() === 'POST' ? 201 : 204);
-    if (url.pathname === '/rest/v1/wali_links' && req.method() === 'GET') return reply(200, fake.link ? [{ ...fake.link, status: fake.accepted ? 'accepted' : 'invited', wali_id: fake.accepted ? 'uid-wali' : null }] : []);
-    if (url.pathname === '/rest/v1/wali_links' && req.method() === 'POST') { fake.link = { id: 'link-1', code: body.code, relation: body.relation }; return reply(201, [{ ...fake.link, status: 'invited', wali_id: null }]); }
-    if (url.pathname === '/rest/v1/wali_requests' && req.method() === 'GET') return reply(200, fake.req ? [{ id: 'req-1', status: fake.approved ? 'approved' : 'pending' }] : []);
-    if (url.pathname === '/rest/v1/wali_requests' && req.method() === 'POST') { fake.req = body; return reply(201, [{ id: 'req-1', status: 'pending' }]); }
-    if (url.pathname === '/rest/v1/rpc/save_backup') { fake.backup = body; return reply(200, { saved_at: new Date().toISOString() }); }
-    if (url.pathname === '/rest/v1/rpc/my_backup') return reply(200, fake.backup ? { salt: fake.backup.p_salt, iter: fake.backup.p_iter, iv: fake.backup.p_iv, ct: fake.backup.p_ct } : null);
-    return reply(404, {});
-  });
-  const ctx3 = await browser.newContext({ viewport: { width: 390, height: 844 } }); await imitate(ctx3);
+  // ── 12. The server (0.5), with Supabase's replies imitated (the imitation is set up before section 10) ──
+  calls.length = 0; delete fake.backup; fake.link = null;
+  const ctx3 = await browser.newContext({ viewport: { width: 390, height: 844 } }); await imitate(ctx3); await fakeTurnstile(ctx3);
   const p3 = await ctx3.newPage(); p3.on('pageerror', (e) => errors.push('account page: ' + e.message));
   await p3.goto(origin); await p3.waitForTimeout(800);
   await p3.getByRole('button', { name: /I am looking for a match/ }).click(); await p3.waitForTimeout(800);
@@ -395,14 +401,18 @@ try {
   await p3.getByLabel('Password', { exact: true }).fill('correct horse 42'); await p3.getByLabel('Repeat password').fill('correct horse 42');
   await p3.locator('.gate-key .pledge input').check();
   await p3.getByRole('button', { name: 'Lock my app' }).click(); await p3.waitForTimeout(3500);
-  const signup = calls.find((c) => c.path === '/auth/v1/signup'), made = calls.find((c) => c.path === '/rest/v1/profiles' && c.method === 'POST');
+  const signup = calls.find((c) => c.path === '/functions/v1/signup'), made = calls.find((c) => c.path === '/rest/v1/profiles' && c.method === 'POST');
   assert.ok(signup && made, 'creating the key creates the account and the profile');
-  assert.equal(signup.body.email, newId3.toLowerCase() + '@id.sukoon.invalid', 'the ID stands in for an email address');
+  assert.equal(signup.body.id, newId3, 'the new account is asked for through the signup function, with its ID');
+  assert.equal(signup.body.token, FAKE_TURNSTILE_TOKEN, 'with the Turnstile answer (D-99)');
+  assert.ok(!calls.some((c) => c.path === '/auth/v1/signup'), 'Supabase\'s own sign-up is not used');
+  const signin = calls.find((c) => c.path === '/auth/v1/token');
+  assert.equal(signin.body.email, newId3.toLowerCase() + '@id.sukoon.invalid', 'then an ordinary sign-in: the ID stands in for an email address');
   assert.ok(signup.apikey.startsWith('sb_publishable_'));
-  assert.equal(made.auth, 'Bearer tok-1');
+  assert.equal(made.auth, 'Bearer tok-2');
   assert.equal(made.body.role, 'seeker'); assert.ok(made.body.handle && made.body.gender && typeof made.body.card === 'object');
   assert.deepEqual(Object.keys(made.body).sort(), ['card', 'gender', 'handle', 'id', 'role', 'updated_at'], 'nothing else is sent');
-  assert.ok(!(await p3.evaluate(() => JSON.stringify(localStorage))).includes('tok-1'), 'the session is not stored readable');
+  assert.ok(!(await p3.evaluate(() => JSON.stringify(localStorage))).includes('tok-2'), 'the session is not stored readable');
   assert.equal(await p3.evaluate(() => location.hash), '#journey');
   // 0.6: inviting a wali shows a real code; the request goes out once they accept; their answer opens the next step
   await p3.evaluate(async () => {

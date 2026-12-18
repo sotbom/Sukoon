@@ -13,7 +13,7 @@ import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
 import { resolve, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createShim } from './supabase-shim.mjs';
+import { createShim, fakeTurnstile } from './supabase-shim.mjs';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../www');
@@ -40,6 +40,7 @@ const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers
 
 async function phone(name) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await fakeTurnstile(ctx);
   await ctx.route(HOST + '/**', async (route) => {
     const req = route.request();
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });

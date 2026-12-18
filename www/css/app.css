@@ -974,6 +974,8 @@ details.tg-row > :not(summary) { margin-top: 12px; }
 .key-id { display: grid; justify-items: center; gap: 2px; padding: 16px; border-radius: 22px; background: #fff; box-shadow: inset 0 0 0 1.5px #F1E2BB; text-align: center; }
 .key-id small, .key-id span { font-size: 12.500px; color: var(--ink-2); }
 .key-id b { font: 600 26px/1.3 var(--sans); letter-spacing: .06em; }
+.human-check { display: flex; justify-content: center; min-height: 0; }
+.human-check:empty { display: none; }
 .lock-msg { min-height: 1.4em; font-size: 13.500px; color: #B4474F; text-align: center; }
 .bullets { display: grid; gap: 8px; margin: 0; padding-left: 20px; font: 15.500px/1.5 var(--serif); }
 

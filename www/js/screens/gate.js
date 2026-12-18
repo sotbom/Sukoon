@@ -14,6 +14,7 @@ import { pinPad } from './quickui.js';
 import { firstQuestions } from './firstrun.js';
 import { backupNow, restore } from '../backup.js';
 import { passwordProblem } from '../password-rules.js';
+import { humanCheck } from '../turnstile.js';
 import { signUp, signIn, reconnect, pullProfile, pushProfile, syncProfile, ServerError, signedIn, learnAdmin, myDeletion, keepMyAccount, signOut as dropSession } from '../server.js';
 
 const shell = (cls, ...kids) => h('section', { class: 'screen gate ' + cls }, clouds(), h('div', { class: 'scroll gate-body' }, kids));
@@ -94,7 +95,10 @@ export { WaliHome } from './wali.js';
 
 // ── 3. Your sign-in ID and password ──
 export function CreateKey(onDone, role = 'seeker', onBack) {
-  const id = newId();
+  let id = newId();
+  const idText = h('b', {}, id);
+  // The check that a person is creating this account (D-99). Usually invisible; Cloudflare may ask for one tap.
+  const checkBox = h('div', { class: 'human-check' }), check = humanCheck(checkBox);
   const p1 = h('input', { type: 'password', autocomplete: 'new-password', placeholder: 'At least 8 characters', 'aria-label': 'Password' });
   const p2 = h('input', { type: 'password', autocomplete: 'new-password', placeholder: 'Once more', 'aria-label': 'Repeat password' });
   const sure = h('input', { type: 'checkbox' });
@@ -105,16 +109,23 @@ export function CreateKey(onDone, role = 'seeker', onBack) {
     if (p1.value !== p2.value) return toast('The two passwords are not the same.');
     if (!sure.checked) return toast('Please confirm that you understand what a forgotten password means.');
     go.disabled = true; go.textContent = 'Locking…';
+    const again = (text) => { go.disabled = false; go.textContent = 'Lock my app'; check.reset(); toast(text); };
     try {
-      // 1. the account on the server (needs a connection; if there is none it is created at the next unlock)
-      let made = false;
-      try { await signUp(id, p1.value); await pushProfile(role); made = true; }
-      catch (e) { if (!(e instanceof ServerError) || e.kind !== 'offline') { go.disabled = false; go.textContent = 'Lock my app'; return toast(e.message || 'The account could not be created.'); } }
+      // 1. the account on the server: needs a connection and the Turnstile check (D-99; no more accounts made offline)
+      try { await signUp(id, p1.value, await check.get(20000)); await pushProfile(role); }
+      catch (e) {
+        if (e instanceof ServerError && e.kind === 'taken') {   // this ID was just taken by someone else: very rare
+          id = newId(); idText.textContent = id;
+          return again('That ID was just taken by someone else. Here is a new one: write it down, then press Lock my app again.');
+        }
+        if (e instanceof ServerError && e.kind === 'offline') return again('Creating an account needs a connection. Connect to the internet, then try again.');
+        return again(e.message || 'The account could not be created.');
+      }
       // 2. the lock on this phone
-      S.keyAsked = true; S.account = { id, pending: !made };
+      S.keyAsked = true; S.account = { id, pending: false };
       await createVault(p1.value, id, JSON.stringify(S));
-      if (made) backupNow();
-      haptic('success'); sfx.good(); toast(made ? 'Account created, and locked with your password.' : 'Locked on this phone. Your account will be created when you are next online.');
+      backupNow();
+      haptic('success'); sfx.good(); toast('Account created, and locked with your password.');
       onDone();
       const typed = p1.value;
       setTimeout(() => firstQuestions(typed).catch(() => {}), 400);   // a PIN, then notifications (0.10.4)
@@ -124,14 +135,14 @@ export function CreateKey(onDone, role = 'seeker', onBack) {
     h('div', { class: 'gate-hero' }, h('span', { class: 'gate-art', html: spot('arches', 'lilac') }),
       h('em', {}, 'One last thing'), h('h1', {}, 'Your key to this app')),
     h('p', { class: 'prose-s' }, 'We do not ask for your email or phone number. You sign in with an ID that says nothing about you, and a password only you know.'),
-    h('div', { class: 'key-id' }, h('small', {}, 'Your sign-in ID'), h('b', {}, id), h('span', {}, 'Write it down. It is also shown in Me.')),
+    h('div', { class: 'key-id' }, h('small', {}, 'Your sign-in ID'), idText, h('span', {}, 'Write it down. It is also shown in Me.')),
     h('div', { class: 'wali-form' },
       h('label', {}, h('span', {}, 'Choose a password'), withEye(p1)),
       h('label', {}, h('span', {}, 'Repeat it'), withEye(p2)),
       h('label', { class: 'pledge' }, sure, h('span', {}, 'I understand: this password also locks everything the app keeps on this phone. If I forget it, that data cannot be recovered by anyone.')),
-      go),
+      checkBox, go),
     h('button', { class: 'btn-link', onclick: () => { S.keyAsked = true; save(); onDone(); } }, 'Not now'),
-    h('p', { class: 'hint', html: icon('info', 14) + '<span>This creates your account on the server (needs a connection) and locks this phone. Only your chosen name and the card you share are sent.</span>' })), onBack);
+    h('p', { class: 'hint', html: icon('info', 14) + '<span>This creates your account on the server (needs a connection) and locks this phone. Only your chosen name and the card you share are sent. A quick check by Cloudflare makes sure a person, not a program, is creating it; signing in is never checked.</span>' })), onBack);
 }
 
 // ── 4. Locked ──
