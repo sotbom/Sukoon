@@ -8,7 +8,7 @@ import * as Quick from './quick.js';
 import { backupNow } from './backup.js';
 import { useVault, flushSave } from './store.js';
 import { h, $, icon, toast, sheet, noteRoute, go, back, canGoBack, closeTopSheet, closeAllSheets, setNativeHaptics } from './dom.js';
-import { S, save, exploreOpen, dueCards } from './store.js';
+import { S, save, exploreOpen, dueCards, litCount } from './store.js';
 import { Welcome } from './screens/welcome.js';
 import { Journey } from './screens/journey.js';
 import { Lesson } from './screens/lesson.js';
@@ -214,9 +214,16 @@ function initWeb() {
 document.documentElement.classList.toggle('still', !!S.settings.calm || window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 useVault({ has: hasVault, locked: vaultLocked, seal, destroy: destroyVault });
 // Notices inside the app (D-60): checked on opening, every minute while open, and on coming back to the app.
+let lightsTold = false;
 async function checkNotices() {
   if (vaultLocked() || !S.onboarded || S.role !== 'seeker') return;
   let fresh = [];
+  // My lights (D-101): told to the server once per opening, and again whenever another light is lit.
+  if (Live.active() && (!lightsTold || (S.access && S.access.lights < litCount()))) {
+    const was = JSON.stringify(S.access);
+    try { await Live.syncLights(); lightsTold = true; } catch { /* offline: next time */ }
+    if (JSON.stringify(S.access) !== was && !tabs.hidden) paintTabs(currentName);
+  }
   try { fresh = await Notices.pull(); } catch { return; /* offline: next time */ }
   // the messenger tab's count (D-73): bring the open conversation up to date, unless it is on screen (it polls itself)
   const chatId = Live.openChatId(), p = chatId && personById(chatId);

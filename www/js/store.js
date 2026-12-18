@@ -30,6 +30,7 @@ const fresh = () => ({
   waliLink: null,                         // { id, code, status, wali_id }: my invitation to my wali, as the server has it
   session: null,                          // server session tokens (encrypted on the phone with everything else)
   admin: false,                           // the server said this account is an admin (only shows the row; the server checks every action)
+  access: null,                           // what the server allows me in Explore, by my lights (D-101, step 27): { counted, browse, appear, answer, express, may_unlock, … }. Null: no server, or an older one
   live: { peers: {}, listed: [], sent: [], admirers: [], visible: false, at: 0 }, // real people from the server (live.js); peers are keyed 'u-<id>'
   shared: {},       // candidateId -> the shared path after mutual interest (see shared-path.js)
   reveals: {},      // candidateId -> { promptId, text, at }
@@ -129,7 +130,7 @@ export const lightLit = (light) => light.lessons.every((l) => lessonDone(l.id));
 export const litCount = () => LIGHTS.filter(lightLit).length;
 export const currentLesson = () => LESSONS.find((l) => !lessonDone(l.id)) || null;
 export function lessonUnlocked(lesson) {
-  if (S.demo.unlockAll) return true;
+  if (unlocked()) return true;
   const i = LESSONS.indexOf(lesson);
   return i === 0 || lessonDone(LESSONS[i - 1].id);
 }
@@ -143,7 +144,15 @@ export function completeLesson(lesson) {
   save();
   return { first, added };
 }
-export const exploreOpen = () => S.demo.unlockAll || lightLit(LIGHTS[0]);
+// Explore opens step by step with the lights (D-101): look after 1, appear and answer after 3, send interest after 7.
+// The server holds the rule (supabase/25_light_steps.sql); these only decide what to show.
+// "Unlock everything" is for admins and testers only (the server says who); for anyone else it does nothing.
+export const mayUnlock = () => !!S.admin || !!S.access?.may_unlock;
+export const unlocked = () => !!S.demo.unlockAll && mayUnlock();
+export const exploreLights = () => Math.max(unlocked() ? 7 : litCount(), Number(S.access?.counted) || 0);
+export const exploreOpen = () => exploreLights() >= 1;
+export const canAppear = () => exploreLights() >= 3;
+export const canExpress = () => exploreLights() >= 7;
 
 // ---------- answers ----------
 export function setAnswer(key, value, { sensitive } = {}) {

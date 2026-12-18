@@ -3,7 +3,7 @@
 import * as Quick from '../quick.js';
 import { quickSheet, offerAfterPassword } from './quickui.js';
 import { h, icon, go, back, toast, confirmSheet, refresh, sheet, withEye } from '../dom.js';
-import { S, save, resetAll, litCount, myCards, flushSave } from '../store.js';
+import { S, save, resetAll, litCount, myCards, flushSave, canAppear, exploreLights, mayUnlock } from '../store.js';
 import { LIGHTS, LESSONS, scaleSay } from '../content/journey.js';
 import { TOPICS, optionLabel, randomHandle } from '../content/people.js';
 import { BRAND } from '../content/brand.js';
@@ -193,9 +193,13 @@ export function Me() {
           h('span', { class: 'row-ic', html: icon('chat', 18) }),
           h('span', { class: 'row-main' }, h('b', {}, 'Explore is paused'), h('small', {}, 'You are in a conversation. You can appear in Explore again when it ends.')),
           h('span', { class: 'row-go', html: icon('next', 18) })),
-        Live.active() && !Live.openChatId() && h('div', { class: 'row' },
+        // Appearing in Explore opens after the third light (D-101); the server refuses it before then too.
+        Live.active() && !Live.openChatId() && !S.live.visible && !canAppear() && h('div', { class: 'row' },
+          h('span', { class: 'row-ic', html: icon('lock', 18) }),
+          h('span', { class: 'row-main' }, h('b', {}, 'Visible in Explore'), h('small', {}, `Opens after your third light. You have lit ${exploreLights()} of 7. Until then you can look around Explore, and nobody sees you.`))),
+        Live.active() && !Live.openChatId() && (S.live.visible || canAppear()) && h('div', { class: 'row' },
           h('span', { class: 'row-ic' + (S.live.visible ? ' on' : ''), html: icon('eye', 18) }),
-          h('span', { class: 'row-main' }, h('b', {}, 'Visible in Explore'), h('small', {}, S.live.visible ? 'Other people here can read your card. Switch off to step out.' : 'Off. Nobody can see your card, and you see nobody.')),
+          h('span', { class: 'row-main' }, h('b', {}, 'Visible in Explore'), h('small', {}, S.live.visible ? 'Other people here can read your card. Switch off to step out.' : Live.browsing() ? 'Off. You can look around, and nobody can see your card.' : 'Off. Nobody can see your card, and you see nobody.')),
           toggle(S.live.visible, async (v) => {
             if (v) { visibleSheet(() => refresh()); refresh(); return; } // the sheet asks first; the switch settles when it closes
             try { await Live.setVisible(false); toast('You are out of Explore'); } catch (e) { toast(e.message || 'That did not work.'); }
@@ -234,9 +238,14 @@ export function Me() {
             toggle(S.settings.calm, (v) => { S.settings.calm = v; save(); document.documentElement.classList.toggle('still', v); }, 'Reduce motion')))),
       h('div', { class: 'block demo' },
         h('h2', { class: 'block-h' }, 'Prototype controls'),
-        h('label', { class: 'row' },
-          h('span', { class: 'row-main' }, h('b', {}, 'Unlock everything'), h('small', {}, 'Open all steps and Explore, for showing the app to others')),
-          toggle(S.demo.unlockAll, (v) => { S.demo.unlockAll = v; save(); toast(v ? 'Everything is unlocked' : 'Back to the normal order'); refresh(); }, 'Unlock everything')),
+        // Only for admins and testers (D-101): an admin marks a tester in Admin › People. The server checks it too.
+        mayUnlock() && h('label', { class: 'row' },
+          h('span', { class: 'row-main' }, h('b', {}, 'Unlock everything'), h('small', {}, S.admin ? 'Open all lessons and all of Explore. For admins and testers only' : 'You are a tester: open all lessons and all of Explore')),
+          toggle(!!S.demo.unlockAll, async (v) => {
+            try { await Live.setUnlock(v); toast(v ? 'Everything is unlocked' : 'Back to the normal order'); }
+            catch (e) { S.demo.unlockAll = false; save(); toast(e.message || 'That did not work.'); }
+            refresh();
+          }, 'Unlock everything')),
         h('label', { class: 'row' },
           h('span', { class: 'row-main' }, h('b', {}, 'Automatic sample responses'), h('small', {}, 'When on, sample people answer by themselves after a moment. When off, nothing happens until you press a “Prototype: simulate” control')),
           toggle(!!S.demo.auto, (v) => { S.demo.auto = v; save(); toast(v ? 'Sample people now answer by themselves' : 'Nothing answers by itself now'); }, 'Automatic sample responses')),
@@ -252,7 +261,13 @@ export function Me() {
         } }, h('span', { class: 'row-main' }, h('b', {}, 'Erase everything on this device'), h('small', {}, 'Start again from the welcome screen')))),
       h('p', { class: 'fineprint' }, `${BRAND.name} prototype ${BRAND.version}. Working title.`)));
   // Ask the server again each time Me opens, so a new admin (or a removed one) sees the change at once.
-  el.onShown = () => { if (!signedIn()) return; const was = !!S.admin; learnAdmin().then((now) => { if (now !== was) refresh(); }).catch(() => {}); };
+  // My lights too (D-101): what Explore allows me, and whether I may "Unlock everything" (a tester).
+  el.onShown = () => {
+    if (!signedIn()) return;
+    const was = !!S.admin, access = JSON.stringify(S.access);
+    learnAdmin().then((now) => { if (now !== was) refresh(); }).catch(() => {});
+    Live.syncLights().then(() => { if (JSON.stringify(S.access) !== access) refresh(); }).catch(() => {});
+  };
   return el;
 }
 

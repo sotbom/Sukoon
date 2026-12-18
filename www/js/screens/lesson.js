@@ -2,7 +2,8 @@
 // Wrong answers cost nothing: no hearts, no lives, no streak to lose (blueprint, Pillar A).
 
 import { h, icon, haptic, toast, back, go, ordinal } from '../dom.js';
-import { S, completeLesson, lightLit, lessonUnlocked, setAnswer, upsertReflection, reflectionByKey, exploreOpen } from '../store.js';
+import { S, completeLesson, lightLit, lessonUnlocked, setAnswer, upsertReflection, reflectionByKey, exploreOpen, canAppear, canExpress } from '../store.js';
+import { syncLights } from '../live.js';
 import { lessonById, cardById, scaleBand, scaleSay, passage } from '../content/journey.js';
 import { PAL, spot, lantern, starPath, sceneWeekend, weekendKnob } from '../art.js';
 import { sfx, ambience } from '../sound.js';
@@ -410,7 +411,7 @@ export function Lesson({ id }) {
   const lesson = lessonById(id);
   if (!lesson || !lessonUnlocked(lesson)) { go('#journey', true); return h('section', { class: 'screen' }); }
   const light = lesson.light, pal = PAL[light.color];
-  const wasLit = lightLit(light), exploreWas = exploreOpen();
+  const wasLit = lightLit(light), exploreWas = exploreOpen(), appearWas = canAppear(), expressWas = canExpress();
   const stats = { reflections: 0 };
   let idx = 0, timers = [], onCta = null, onLeave = null, finished = false;
 
@@ -482,6 +483,8 @@ export function Lesson({ id }) {
     const { added } = completeLesson(lesson);
     const justLit = !wasLit && lightLit(light);
     const openedExplore = !exploreWas && exploreOpen();
+    const openedAppear = !appearWas && canAppear(), openedExpress = !expressWas && canExpress();
+    if (justLit) syncLights().catch(() => {});   // the server learns the new number of lights (D-101)
     const stepNo = light.lessons.indexOf(lesson) + 1;
     [...beads.children].forEach((b) => { b.className = 'done'; });
     fb.className = 'l-fb';
@@ -492,7 +495,9 @@ export function Lesson({ id }) {
     const items = [
       added > 0 && [icon('cards', 18), `${added} card${added > 1 ? 's' : ''} added to Review`],
       stats.reflections > 0 && [icon('lock', 18), `${stats.reflections} reflection${stats.reflections > 1 ? 's' : ''} saved, only on this device`],
-      openedExplore && [icon('compass', 18), 'Explore is now open'],
+      openedExplore && [icon('compass', 18), 'Explore is now open: look around and star people'],
+      openedAppear && !openedExpress && [icon('eye', 18), 'You can now appear in Explore, and answer interest'],
+      openedExpress && [icon('heart', 18), 'All seven lights: you can now send interest'],
     ].filter(Boolean);
 
     body.replaceChildren(h('div', { class: 'l-step done' + (justLit ? ' lit' : '') },

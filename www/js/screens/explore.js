@@ -2,7 +2,7 @@
 // No photos, no names, no scores, and only a few introductions a day (blueprint 5C, 7).
 
 import { h, icon, toast, sheet, go, back, refresh, haptic, confirmSheet } from '../dom.js';
-import { S, save, exploreOpen, lessonDone, today } from '../store.js';
+import { S, save, exploreOpen, lessonDone, today, exploreLights, canAppear, canExpress } from '../store.js';
 import { LIGHTS } from '../content/journey.js';
 import { PEOPLE, personById, todaysPeople, compare, optionLabel } from '../content/people.js';
 import { stageLabel } from '../shared-path.js';
@@ -30,6 +30,19 @@ function settleReplies() {
   return n;
 }
 
+// How far along the seven lights a person is (D-101): a lit dot for each light, and one glowing ring when all
+// seven are lit. Sample people have walked all seven. Unknown (an older server): nothing is shown.
+export function lightDots(n) {
+  if (!Number.isInteger(n) || n < 0) return null;
+  const label = n >= 7 ? 'All seven lights lit' : `${n} of 7 lights lit`;
+  if (n >= 7) return h('span', { class: 'ld ld-full', role: 'img', 'aria-label': label, title: label }, h('i'));
+  return h('span', { class: 'ld', role: 'img', 'aria-label': label, title: label }, Array.from({ length: 7 }, (_, i) => h('i', { class: i < n ? 'on' : '' })));
+}
+const lightsOf = (p) => (p?.live ? p.lights : 7);
+// Mutual, but one of us has not lit all seven: the shared path waits (D-101).
+const waiting = (p) => !!p?.live && (S.live.waiting || []).includes(p.id);
+const LIGHT3 = LIGHTS[2]?.name || 'third';
+
 // Is this person interested in me, and have I not answered yet? (D-65: shown in the app, never on the lock screen)
 const admires = (p) => !!p?.live && (S.live.admirers || []).includes(p.id) && !S.people[p.id];
 // Starred by me (D-81): private, nobody is told. Only people I have not answered or sent interest to.
@@ -43,12 +56,34 @@ function personCard(p) {
     h('span', { class: 'pc-main' },
       glow && h('span', { class: 'pc-admires' }, 'Interested in you'),
       starred(p) && h('span', { class: 'pc-star', html: icon('star', 13) + '<span>Starred</span>' }),
-      h('b', { class: 'pc-name' }, p.handle),
+      h('span', { class: 'pc-name-row' }, lightDots(lightsOf(p)), h('b', { class: 'pc-name' }, p.handle)),
       h('small', {}, meta(p)),
       about && h('span', { class: 'pc-about' }, about),
       c.align[0] && cmpLine('check', 15, c.align[0]),
       c.discuss[0] && cmpLine('chat', 15, c.discuss[0], 'pc-line talk'),
       !c.align.length && !c.discuss.length && h('span', { class: 'pc-line muted', html: icon('info', 15) + '<span>Comparisons appear as you answer more along the path.</span>' })));
+}
+
+// The three steps of Explore (D-101), with the ones already reached ticked.
+export function stepsList() {
+  const n = exploreLights();
+  const row = (at, text) => h('li', { class: n >= at ? 'done' : '', html: icon(n >= at ? 'check' : 'lock', 15) }, h('span', {}, text));
+  return h('ul', { class: 'plain ex-steps' },
+    row(1, 'After light 1: look around Explore and star people.'),
+    row(3, `After light 3 (${LIGHT3}): appear in Explore, and answer someone who is interested in you.`),
+    row(7, 'After all seven lights: send interest yourself.'),
+    h('li', { class: 'ex-steps-n' }, `You have lit ${n} of 7.`));
+}
+
+// It is mutual, but the lessons come first (D-101).
+function waitingSheet(p) {
+  haptic('success'); sfx.light();
+  sheet((close) => h('div', { class: 'sheet-body center' },
+    h('div', { class: 'mu-pair', html: rosette(S.profile.handle) + '<i></i>' + rosette(p.handle) }),
+    h('h3', {}, 'It is mutual'),
+    h('p', { class: 'muted' }, `You and ${p.handle} are both interested. Your shared path opens when you have both finished the seven lights. Until then, you both wait.`),
+    h('button', { class: 'btn btn-primary', onclick: () => { close(); go('#journey', true); } }, 'Go to my lessons'),
+    h('button', { class: 'btn btn-quiet', onclick: () => { close(); refresh(); } }, 'Later')));
 }
 
 const personRow = (p, note, to) => h('button', { class: 'row', onclick: () => go(to + p.id) },
@@ -134,6 +169,8 @@ export function Explore() {
   if (!exploreOpen()) {
     const first = LIGHTS[0];
     const done = first.lessons.filter((l) => lessonDone(l.id)).length;
+    // the server may count more (a tester who unlocked everything): ask once, and draw again if it does
+    if (Live.active()) { const was = JSON.stringify(S.access); Live.syncLights().then(() => { if (JSON.stringify(S.access) !== was && exploreOpen()) refresh(); }).catch(() => {}); }
     return h('section', { class: 'screen explore' },
       h('header', { class: 'top' }, h('h1', {}, 'Explore')),
       h('div', { class: 'scroll' }, h('div', { class: 'empty' },
@@ -151,10 +188,12 @@ export function Explore() {
   const realMutual = live ? Object.values(peers).filter((p) => S.people[p.id] === 'mutual') : [];
   const talking = live ? realMutual.find((p) => S.shared[p.id]?.conv?.state === 'open') : null; // exclusive mode (0.8)
   // The order (D-81): interest I sent, then people I starred, then people interested in me, then everyone else.
-  const realStarred = live && S.live.visible ? S.live.listed.map((id) => peers[id]).filter(starred) : [];
-  const realAdmirers = live && S.live.visible ? (S.live.admirers || []).map((id) => peers[id]).filter((p) => admires(p) && !starred(p)) : [];
-  const realToday = live && S.live.visible ? S.live.listed.map((id) => peers[id]).filter((p) => p && !S.people[p.id] && !admires(p) && !starred(p)) : [];
-  const realSent = live ? S.live.sent.map((id) => peers[id]).filter((p) => p && S.people[p.id] === 'sent') : [];
+  const looking = live && Live.browsing();             // after light 1, visible or not (D-101); before step 27, only while visible
+  const realStarred = looking ? S.live.listed.map((id) => peers[id]).filter(starred) : [];
+  const realAdmirers = looking ? (S.live.admirers || []).map((id) => peers[id]).filter((p) => admires(p) && !starred(p)) : [];
+  const realToday = looking ? S.live.listed.map((id) => peers[id]).filter((p) => p && !S.people[p.id] && !admires(p) && !starred(p)) : [];
+  const waitingPeople = live ? (S.live.waiting || []).map((id) => peers[id]).filter((p) => p && S.people[p.id] === 'sent') : [];
+  const realSent = live ? S.live.sent.map((id) => peers[id]).filter((p) => p && S.people[p.id] === 'sent' && !waiting(p)) : [];
   const mutual = [...realMutual, ...(samples ? PEOPLE.filter((p) => S.people[p.id] === 'mutual') : [])];
   const sent = samples ? PEOPLE.filter((p) => S.people[p.id] === 'sent') : [];
   const sampleStarred = samples ? PEOPLE.filter((p) => starred(p) && p.g !== S.profile.gender) : [];
@@ -188,10 +227,19 @@ export function Explore() {
         h('h2', {}, `In conversation with ${talking.handle}`),
         h('p', {}, 'While it is open, Explore is paused for both of you, and other introductions wait. When it ends, you can appear here again if you choose.'),
         h('button', { class: 'btn btn-primary', onclick: () => go('#chat-' + talking.id) }, 'Open the conversation')),
-      live && !S.live.visible && !talking && h('div', { class: 'quiet-card live-off' },
-        h('h2', {}, 'Meet real people'),
-        h('p', {}, 'You are not in Explore yet, so you cannot see anyone, and nobody can see you. Appearing is your choice, and you can step out again whenever you like.'),
-        h('button', { class: 'btn btn-primary', onclick: () => visibleSheet(() => refresh()) }, 'Appear in Explore')),
+      live && !S.live.visible && !talking && (canAppear()
+        ? h('div', { class: 'quiet-card live-off' },
+          h('h2', {}, 'Meet real people'),
+          h('p', {}, Live.browsing() ? 'You can look around, but nobody can see you yet. Appearing is your choice, and you can step out again whenever you like.' : 'You are not in Explore yet, so you cannot see anyone, and nobody can see you. Appearing is your choice, and you can step out again whenever you like.'),
+          h('button', { class: 'btn btn-primary', onclick: () => visibleSheet(() => refresh()) }, 'Appear in Explore'))
+        : h('div', { class: 'quiet-card live-off steps-card' },
+          h('h2', {}, 'Look around for now'),
+          stepsList(),
+          h('button', { class: 'btn btn-quiet', onclick: () => go('#journey', true) }, 'Go to the path'))),
+      waitingPeople.length > 0 && h('div', { class: 'block glow-block' },
+        h('h2', { class: 'block-h' }, 'Mutual, waiting for the lessons'),
+        h('p', { class: 'muted small' }, canExpress() ? 'They are interested too. Your shared path opens by itself when they finish the seven lights.' : 'You are both interested. Your shared path opens by itself when you have both finished the seven lights.'),
+        h('div', { class: 'rows' }, waitingPeople.map((p) => personRow(p, 'Mutual. Waiting for the lessons', '#person-')))),
       mutual.length === 0 && (todays.length > 0 || realToday.length > 0) && guide('Read slowly. Each of these is a person, not a profile. You are looking for someone you could talk to for forty years.'),
       mutual.length > 0 && h('div', { class: 'block' },
         h('h2', { class: 'block-h' }, 'Mutual interest'),
@@ -208,9 +256,15 @@ export function Explore() {
       realAdmirers.length > 0 && h('div', { class: 'block glow-block' },
         h('h2', { class: 'block-h' }, realAdmirers.length > 1 ? 'They are interested in you' : 'Someone is interested in you'),
         guide(GUIDE.admired),
+        !canExpress() && h('p', { class: 'muted small' }, canAppear()
+          ? 'You can answer now. If you do, it becomes mutual, and your shared path opens when you finish the seven lights.'
+          : 'Finish your lessons to answer.'),
         h('div', { class: 'pcs' }, realAdmirers.map(personCard))),
-      live && S.live.visible && h('div', { class: 'block' },
+      looking && h('div', { class: 'block' },
         h('h2', { class: 'block-h' }, 'People here'),
+        !canExpress() && h('p', { class: 'muted small' }, canAppear()
+          ? `You have lit ${exploreLights()} of 7 lights. You can star people and answer interest. Sending interest yourself opens after all seven.`
+          : `You have lit ${exploreLights()} of 7 lights. You can look and star. You can appear here after light 3, and send interest after all seven.`),
         realToday.length
           ? h('div', { class: 'pcs' }, realToday.map(personCard))
           : h('div', { class: 'quiet-card' },
@@ -271,10 +325,13 @@ export function Person({ id }) {
 
   const items = (list, cls, ic) => h('ul', { class: 'cmp ' + cls }, list.map((x) => h('li', { html: icon(ic, 17) }, h('span', {}, h('b', {}, x.topic + '.'), ' ' + x.text))));
 
+  const label = real && admires(p) ? 'Answer their interest' : 'Express interest';
   let bar;
   if (status === 'mutual') bar = [h('button', { class: 'btn btn-primary', onclick: () => go('#mutual-' + p.id) }, 'Open your shared path')];
   else if (status === 'sent') bar = [
-    h('p', { class: 'bar-note' }, real ? 'Interest sent. They see it in Explore, and answer when they are ready.' : 'Interest sent. They see it only if they are interested too.'),
+    h('p', { class: 'bar-note' }, waiting(p)
+      ? (canExpress() ? `It is mutual. Your shared path opens when ${p.handle} finishes the seven lights.` : 'It is mutual. Your shared path opens when you have both finished the seven lights.')
+      : real ? 'Interest sent. They see it in Explore, and answer when they are ready.' : 'Interest sent. They see it only if they are interested too.'),
     h('button', { class: 'btn btn-quiet', onclick: async () => {
       if (real) { try { await Live.withdraw(p); toast('Interest withdrawn'); refresh(); } catch (e) { toast(e.message); } return; }
       set(null, 'Interest withdrawn'); refresh();
@@ -282,6 +339,11 @@ export function Person({ id }) {
   else if (status === 'passed' || status === 'ended') bar = [
     h('p', { class: 'bar-note' }, status === 'ended' ? 'You stepped back from this introduction.' : 'You passed on this introduction.'),
     status === 'passed' && h('button', { class: 'btn btn-quiet', onclick: () => { set(null); refresh(); } }, 'Undo')];
+  else if (!canExpress() && !(real && admires(p) && canAppear())) bar = [
+    // Before all seven lights, interest waits (D-101). Someone interested in me can be answered after light 3.
+    h('p', { class: 'bar-note' }, admires(p) ? 'Finish your third light to answer them.' : 'You can send interest after all seven lights.'),
+    h('button', { class: 'btn btn-quiet', onclick: () => { set('passed', 'Passed. Nobody is told.'); back('#explore'); } }, 'Not for me'),
+    h('button', { class: 'btn btn-primary', onclick: () => go('#journey', true) }, 'Go to my lessons')];
   else bar = [
     h('button', { class: 'btn btn-quiet', onclick: () => { set('passed', 'Passed. Nobody is told.'); back('#explore'); } }, 'Not for me'),
     h('button', { class: 'btn btn-primary', onclick: async (e) => {
@@ -291,8 +353,8 @@ export function Person({ id }) {
         try {
           const r = await Live.interest(p);
           haptic('success'); sfx.good();
-          if (r.mutual) { refresh(); mutualSheet(p); } else { toast('Interest sent privately'); refresh(); }
-        } catch (err) { btn.disabled = false; btn.textContent = 'Express interest'; toast(err.message || 'That did not work. Try again.', 4500); }
+          if (r.waiting) { refresh(); waitingSheet(p); } else if (r.mutual) { refresh(); mutualSheet(p); } else { toast('Interest sent privately'); refresh(); }
+        } catch (err) { btn.disabled = false; btn.textContent = label; toast(err.message || 'That did not work. Try again.', 4500); }
         return;
       }
       haptic('success'); sfx.good();
@@ -305,7 +367,7 @@ export function Person({ id }) {
         h('p', { class: 'muted' }, 'Automatic sample responses are off, so nothing will happen by itself.'),
         h('button', { class: 'btn btn-primary', onclick: () => { close(); becomeMutual(); } }, 'Prototype: simulate their interest'),
         h('button', { class: 'btn btn-quiet', onclick: close }, 'Leave it waiting')), { title: 'Sent' });
-    } }, 'Express interest')];
+    } }, label)];
 
   const prose = (title, text) => text && h('div', { class: 'block' }, h('h2', { class: 'block-h' }, title), h('p', { class: 'prose-s' }, text));
   return h('section', { class: 'screen person' },
@@ -317,6 +379,7 @@ export function Person({ id }) {
         h('span', { class: 'p-arch', html: rosette(p.handle) }),
         admires(p) && h('p', { class: 'p-admires' }, `${p.handle} is interested in you`),
         h('h1', {}, p.handle),
+        h('div', { class: 'p-lights' }, lightDots(lightsOf(p)), Number.isInteger(lightsOf(p)) && h('small', {}, lightsOf(p) >= 7 ? 'All seven lights lit' : `${lightsOf(p)} of 7 lights lit`)),
         !status && starButton(p),
         h('p', { class: 'p-meta' }, meta(p)),
         p.stage && h('p', { class: 'p-stage' }, p.stage),

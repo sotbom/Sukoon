@@ -4,7 +4,7 @@
 // Someone's interest never says who (D-54). A name is given only once the two already know each other.
 // Notices while the app is closed come later (v0.8.3, D-55).
 import * as Srv from './server.js';
-import { S, save, dueCards } from './store.js';
+import { S, save, dueCards, canExpress, canAppear } from './store.js';
 import { active, idFor } from './live.js';
 
 const name = (v) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) : '') || 'They';
@@ -19,7 +19,11 @@ export function noticeFrom(r) {
   const pid = peer && idFor(peer);
   const make = (text, href) => ({ key: `${r.kind}:${peer || ''}:${at}`, kind: r.kind, text, href, at });
   switch (r.kind) {
-    case 'interest': return make('Someone is interested in you. Look for the one who glows in Explore.', '#explore');
+    // Before all seven lights (D-101): the person is asked to finish the lessons; after light 3 they may answer.
+    case 'interest': return make(canExpress() ? 'Someone is interested in you. Look for the one who glows in Explore.'
+      : canAppear() ? 'Someone is interested in you. You can see who in Explore and answer. Finish your lessons to meet them.'
+        : 'Someone is interested in you. Finish your lessons to answer them.', '#explore');
+    case 'waiting': return pid && make(`It is mutual: you and ${who} are both interested. Your shared path opens when you have both finished the seven lights.`, '#person-' + pid);
     case 'mutual': return pid && make(`It is mutual: you and ${who} are both interested.`, '#mutual-' + pid);
     case 'further': return pid && make(`You and ${who} both said yes to taking it further.`, '#mutual-' + pid);
     case 'wali_approved': return pid && make(`Your wali approved your conversation with ${who}.`, '#mutual-' + pid);

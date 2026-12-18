@@ -126,7 +126,7 @@ try {
   done.push('answers can be viewed and changed');
 
   // ── 4. Mutual interest, then the seven lights walked together ──
-  await page.evaluate(async () => { const { S, save } = await import('/js/store.js'); S.profile.gender = 'woman'; S.demo.unlockAll = true; S.demo.auto = true; S.people = { m1: 'mutual' }; save(); });
+  await page.evaluate(async () => { const { S, save } = await import('/js/store.js'); S.profile.gender = 'woman'; S.demo.unlockAll = true; S.admin = true; S.demo.auto = true; S.people = { m1: 'mutual' }; save(); });
   await page.reload(); await wait(500);
   await route('#chat-m1');
   assert.equal(await hash(), '#mutual-m1', 'no conversation before the lights and the walis');
@@ -418,7 +418,7 @@ try {
   await p3.evaluate(async () => {
     const { S, save } = await import('/js/store.js');
     const answers = Object.fromEntries(['niyyah', 'aaina', 'guftagu', 'sulh', 'ghar', 'deen', 'ufuq'].map((k) => [k, { text: 'answer ' + k, at: 5 }]));
-    S.demo.unlockAll = true; S.people = { m1: 'mutual' }; S.shared = { m1: { answers, further: true, peerFurther: true } }; save();
+    S.demo.unlockAll = true; S.admin = true; S.people = { m1: 'mutual' }; S.shared = { m1: { answers, further: true, peerFurther: true } }; save();
   });
   await p3.goto(origin + '/#mutual-m1'); await p3.waitForTimeout(1200);
   assert.equal(await p3.getByLabel('Wali’s mobile number').count(), 0, 'with an account, no phone number is asked for');
