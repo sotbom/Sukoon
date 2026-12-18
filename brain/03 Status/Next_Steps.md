@@ -2,7 +2,7 @@
 title: Next Steps and Roadmap to v1.0
 type: status
 baseline: v0.7.0
-updated: 2026-12-16
+updated: 2026-12-18
 ---
 
 # Next Steps
@@ -93,6 +93,8 @@ updated: 2026-12-16
 **v0.11.1: stronger new passwords and storage limits before the pilot (D-97).** **Tested** (`tests/password-rules.test.mjs`, `supabase/tests/24_storage_limits.test.sql`). **Owner:** merge, run `supabase/24_storage_limits.sql` (step 26, after step 25), build the APK. Then try to make a new account with the password `pakistan123`: it is refused. **Next (item 4 of the security review):** Cloudflare Turnstile on sign-up and sign-in. The owner creates a free Turnstile widget and turns on CAPTCHA protection in Supabase; Claude then adds the check to the app.
 
 **v0.12.1: a bot check only when an account is created (D-99).** **Tested** in a browser with a stand-in for Cloudflare; the real check needs a phone. **Owner:** follow `docs/SIGNUP_CHECK_SETUP.md`: add the secret `TURNSTILE_SECRET`, deploy the Edge Function `signup` with Verify JWT off, merge, build the APK, install on every test phone, create one new test account, and only then switch off "Allow new users to sign up" in Supabase. No SQL step.
+
+**v0.12.2: plain-English Hudaybiyyah story; new lessons on jahez and caste (D-100).** **Tested.** **Owner:** merge, build the APK, read Aaina 3, Niyyah › Caste and Ghar › Jahez; field-test again with a basic English reader. Scholars to check the new passages and the caste wording. A person who already finished Niyyah must do the caste lesson before Explore opens again. **Later:** Urdu for the whole app; more local issues (watta satta, wedding costs, inheritance, cousin marriage, remarriage).
 
 **v0.12.0: the seven lights revised, with story and passage pages (D-98).** **Tested** (`tests/lessons.test.mjs`, `tests/browser-lessons.mjs`). **Owner:** merge, build the APK, and read through the lessons (Me › prototype controls › unlock all helps). Then have scholars check every Arabic passage, translation and reference, and the seerah stories. No SQL step. **Later task:** tags for scholars and speakers on the profile (needs a database change).
 

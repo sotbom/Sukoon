@@ -94,8 +94,8 @@ try {
     }
     assert.ok((await page.locator('.l-step').getAttribute('class')).includes('done'), `${lesson.id} reaches its end`);
   }
-  assert.equal(stories, 8, 'eight stories');
-  assert.equal(verses, 5, 'five passage steps');
+  assert.equal(stories, 10, 'ten stories');
+  assert.equal(verses, 8, 'eight passage steps');
   // A story can be read backwards too.
   await page.goto(origin + '/#lesson-aaina-3'); await wait(600);
   await cta(); await wait(450);

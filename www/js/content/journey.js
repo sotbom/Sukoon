@@ -53,6 +53,10 @@ export function passage({ ar, en, ref, kind = 'quran' }) {
     + `<p class="vr-ar" dir="rtl" lang="ar">${ar}</p><p class="vr-en">“${en}”</p><figcaption>${ref}</figcaption></figure>`;
 }
 const AYAH = {
+  fath1: { ar: 'إِنَّا فَتَحْنَا لَكَ فَتْحًا مُّبِينًا', en: 'Indeed, We have given you a clear victory.', ref: 'Al-Fath 48:1' },
+  hujurat13: { ar: 'يَا أَيُّهَا النَّاسُ إِنَّا خَلَقْنَاكُم مِّن ذَكَرٍ وَأُنثَىٰ وَجَعَلْنَاكُمْ شُعُوبًا وَقَبَائِلَ لِتَعَارَفُوا ۚ إِنَّ أَكْرَمَكُمْ عِندَ اللَّهِ أَتْقَاكُمْ', en: 'O people, We created you from a male and a female, and made you nations and tribes so that you may know one another. The most honoured of you with Allah is the one who is most mindful of Him.', ref: 'Al-Hujurat 49:13' },
+  fourthings: { kind: 'hadith', ar: 'تُنْكَحُ الْمَرْأَةُ لِأَرْبَعٍ: لِمَالِهَا، وَلِحَسَبِهَا، وَلِجَمَالِهَا، وَلِدِينِهَا، فَاظْفَرْ بِذَاتِ الدِّينِ تَرِبَتْ يَدَاكَ', en: 'A woman is married for four things: her wealth, her family status, her beauty and her deen. Choose the one with deen, and you will succeed.', ref: 'Sahih al-Bukhari 5090' },
+  proposes: { kind: 'hadith', ar: 'إِذَا خَطَبَ إِلَيْكُمْ مَنْ تَرْضَوْنَ دِينَهُ وَخُلُقَهُ فَزَوِّجُوهُ، إِلَّا تَفْعَلُوا تَكُنْ فِتْنَةٌ فِي الْأَرْضِ وَفَسَادٌ عَرِيضٌ', en: 'If someone whose deen and character you are pleased with proposes to you, then marry (your daughter) to him. If you do not, there will be trouble on earth and great harm.', ref: 'Jami‘ at-Tirmidhi 1084' },
   rum21: { ar: 'وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً وَرَحْمَةً', en: 'And among His signs is that He created for you spouses from among yourselves, so that you may find tranquility in them, and He placed between you affection and mercy.', ref: 'Ar-Rum 30:21' },
   nisa128: { ar: 'فَلَا جُنَاحَ عَلَيْهِمَا أَن يُصْلِحَا بَيْنَهُمَا صُلْحًا ۚ وَالصُّلْحُ خَيْرٌ', en: 'There is no blame on them if they make peace between themselves, and peace is best.', ref: 'An-Nisa 4:128' },
   baqarah233: { ar: 'فَإِنْ أَرَادَا فِصَالًا عَن تَرَاضٍ مِّنْهُمَا وَتَشَاوُرٍ فَلَا جُنَاحَ عَلَيْهِمَا', en: 'If both parents wish to stop breastfeeding the child, by mutual consent and consultation, there is no blame on them.', ref: 'Al-Baqarah 2:233' },
@@ -62,7 +66,7 @@ const AYAH = {
   araf151: { ar: 'رَبِّ اغْفِرْ لِي وَلِأَخِي', en: 'My Lord, forgive me and my brother.', ref: 'Al-A‘raf 7:151' },
   family: { kind: 'hadith', ar: 'خَيْرُكُمْ خَيْرُكُمْ لِأَهْلِهِ، وَأَنَا خَيْرُكُمْ لِأَهْلِي', en: 'The best of you are those who are best to their families, and I am the best of you to my family.', ref: 'Jami‘ at-Tirmidhi 3895, narrated by Aisha; also Ibn Majah 1977' },
   home: { kind: 'hadith', ar: 'كَانَ يَكُونُ فِي مِهْنَةِ أَهْلِهِ، فَإِذَا حَضَرَتِ الصَّلاَةُ خَرَجَ إِلَى الصَّلاَةِ', en: 'He used to be <em class="pk">busy serving his family</em>, and when the time for prayer came, he went out to pray.', ref: 'Sahih al-Bukhari 676' },
-  ummsalamah: { kind: 'hadith', ar: 'يَا نَبِيَّ اللَّهِ، أَتُحِبُّ ذَلِكَ؟ اخْرُجْ ثُمَّ لَا تُكَلِّمْ أَحَدًا مِنْهُمْ كَلِمَةً حَتَّى تَنْحَرَ بُدْنَكَ وَتَدْعُوَ حَالِقَكَ فَيَحْلِقَكَ', en: 'O Prophet of Allah, do you want that? Go out, and do not say a word to any of them until you have sacrificed your camel and called your barber to shave your head.', ref: 'Sahih al-Bukhari 2731' },
+  ummsalamah: { kind: 'hadith', ar: 'يَا نَبِيَّ اللَّهِ، أَتُحِبُّ ذَلِكَ؟ اخْرُجْ ثُمَّ لَا تُكَلِّمْ أَحَدًا مِنْهُمْ كَلِمَةً حَتَّى تَنْحَرَ بُدْنَكَ وَتَدْعُوَ حَالِقَكَ فَيَحْلِقَكَ', en: 'O Prophet of Allah, do you want them to do it? Go out. Do not say a word to anyone. Sacrifice your animal, and call your barber to shave your head.', ref: 'Sahih al-Bukhari 2731' },
 };
 
 // The lived-experience chain from the audit ("Recommended real-experience answer design").
@@ -169,6 +173,41 @@ export const LIGHTS = [
           'Sometimes the honest outcome of getting to know someone is a kind, early “this isn’t right for us”.',
           'That is not a failure. Learning it before hearts and families are deeply invested is exactly what careful preparation is for.'), 'scales'),
       ] },
+      { id: 'niyyah-caste', title: 'Caste, and the best of you', mins: 7, steps: [
+        read('Zaat and biradari', p(
+          'In Pakistan, many families want a match from the same caste (zaat) or biradari.',
+          'Scholars discuss family background as part of being a suitable match. But Islam teaches three clear things:')
+          + list('Caste is not a measure of a person’s worth before Allah.',
+            'Deen and character come first.',
+            'Saying no to a good person <em>only</em> because of caste, or forcing a marriage <em>only</em> to keep it inside the caste, causes harm.'), 'arches'),
+        verse('The best of you', AYAH.hujurat13,
+          p('Tribes and families are there <strong>so we can know each other</strong>, not so one family can feel above another.')),
+        verse('Four reasons people marry', AYAH.fourthings,
+          p(`The Prophet ﷺ knew people look at family. He still said: <strong>put ${pk('deen')} first.</strong>`)),
+        story('Fatimah bint Qays', [
+          { art: 'speech', title: 'Two proposals', html: p(
+            'Fatimah bint Qays (r.a) was from a respected Quraysh family.',
+            'Two men proposed to her: Mu‘awiyah and Abu Jahm. She asked the Prophet ﷺ for advice.') },
+          { art: 'door', title: 'An unexpected name', html: p(
+            'He said: “Mu‘awiyah is poor. Abu Jahm is harsh with women. Marry <strong>Usamah ibn Zayd</strong>.”',
+            'Usamah was the son of a freed slave. Some people of that time would have said his family was “lower”.',
+            'At first, she did not like the idea.') },
+          { art: 'sprout', title: 'So much good', html: p(
+            'The Prophet ﷺ said again: “Marry Usamah.” She did.',
+            'Later she said: <em>“Allah put so much good in it that other women envied me.”</em> (Sahih Muslim 1480)')
+            + moral('The Prophet ﷺ looked at character, not family name. A good match can come from a family you did not expect.') },
+        ], { kicker: 'A story from the seerah' }),
+        verse('When a good person proposes', AYAH.proposes),
+        choice('A kind, practising man proposes. His caste is different. What does the hadith ask the family to look at first?', [
+          'His caste',
+          'His deen and his character',
+          'What people will say',
+        ], 1, 'Deen and character first. A family may have other wishes too, but these two come before everything else.'),
+        poll('How much does caste matter to your family when choosing a spouse?', [
+          ['none', 'Not at all'], ['little', 'A little'], ['lot', 'A lot'], ['must', 'It must be the same caste'],
+        ], 'Knowing this early helps you talk to your family before a proposal comes, not after.'),
+        reflect('Outside the biradari', 'A kind, practising person from another caste proposes. Your family says no only because of the caste. What would you feel? What would you say to them, and how?'),
+      ] },
       { id: 'niyyah-3', title: 'In your own words', mins: 5, kind: 'reflect', steps: [
         reflect('What marriage means to you', 'In your own words: what is marriage for? What do you hope to give, and what do you hope to receive?', { src: 'Q2' }),
         poll('Choose up to three qualities you most hope for in a spouse.', [
@@ -228,26 +267,87 @@ export const LIGHTS = [
           ['Saraiki', 'Saraiki'], ['Balochi', 'Balochi'], ['Other', 'Another language'],
         ], 'The language you argue, joke and express yourself in matters more than the one on your degree.', { save: 'languages', many: 8, src: 'Q48' }),
       ] },
-      { id: 'aaina-3', title: 'A time you changed', mins: 9, kind: 'reflect', steps: [
+      { id: 'aaina-3', title: 'A time you changed', mins: 12, kind: 'reflect', steps: [
         story('Advice from Umm Salamah', [
-          { art: 'tent', title: 'A journey that stopped short', html: p(
-            'In the sixth year after Hijrah, the Prophet ﷺ and about 1,400 companions travelled to Makkah for Umrah, in ihram, with their sacrificial animals.',
-            'At Hudaybiyyah, just outside the city, the Quraysh stopped them.') },
-          { art: 'scales', title: 'A treaty that felt like a defeat', html: p(
-            'Umrah was put off until the next year.',
-            'Quraysh refused to let “Bismillah ir-Rahman ir-Rahim” or “Muhammad, the Messenger of Allah” be written, and the Prophet ﷺ agreed to plainer wording.',
-            'Anyone from Quraysh who became Muslim and came to Madinah had to be sent back. Before the ink was dry, Abu Jandal, a Muslim, arrived in chains begging for help, and he was returned.')
-            + moral('Even ‘Umar (r.a) asked: “Are we not on the truth? Why should we accept this humiliation in our religion?” The companions were in shock.') },
+          { art: 'book', title: 'What this story is about', html: p(
+            'This is a true story from the life of the Prophet ﷺ.',
+            'The Prophet ﷺ had a very hard day. His companions were upset, and they did not do what he asked.',
+            'Then his wife gave him advice. He listened to her, and the problem was solved.',
+            'Read slowly. At the end, we will ask you one question.') },
+          { art: 'key', title: 'Words to know', rows: [
+            ['Umrah', 'A visit to the Kaaba in Makkah to worship Allah. It is like a small Hajj.'],
+            ['Ahram', 'The simple white clothes worn for Umrah and Hajj.'],
+            ['Quraysh', 'The tribe that ruled Makkah at that time. They were enemies of the Muslims.'],
+            ['Agreement', 'Also called a treaty: a promise in writing between two sides.'],
+            ['Sacrifice', 'Slaughtering an animal for Allah, as we do at Eid ul-Adha.'],
+            ['Companions', 'The Sahabah: the people who lived with the Prophet ﷺ and followed him.'],
+          ] },
+          { art: 'moon', title: 'A dream, and a long journey', html: p(
+            'It was 6 years after the Muslims moved to Madinah.',
+            'The Prophet ﷺ saw a dream. In the dream, he and his companions entered the Masjid al-Haram in Makkah, safe, with their heads shaved. The dream of a prophet is true, so he understood it as a sign from Allah to go.',
+            'The Prophet ﷺ prepared for the Umrah that year. About 1,400 companions went with him.',
+            'They wore ahram. They brought animals to sacrifice. They did not come to fight. They only came to worship.',
+            'They walked for many days towards Makkah. Everyone was happy. They had not seen the Kaaba for years.') },
+          { art: 'tent', title: 'Stopped outside Makkah', html: p(
+            `Near Makkah there is a place called ${pk('Hudaybiyyah')}.`,
+            'There, the Quraysh stopped the Muslims. They said: “You will not enter Makkah.”',
+            'The Muslims were very close to the Kaaba, but they could not go in.') },
+          { art: 'speech', title: 'Talking, not fighting', html: p(
+            'The Prophet ﷺ did not want a war. He wanted peace.',
+            'So the two sides talked. The Quraysh sent a man named <strong>Suhayl</strong> to make an agreement.') },
+          { art: 'scales', title: 'The rules of the agreement', html: p('The agreement had these rules:')
+            + list('The Muslims must go back home this year, without Umrah.',
+              'They can come next year for Umrah, for only 3 days.',
+              'There will be no fighting for 10 years.',
+              'If a person from Makkah runs away to the Muslims, the Muslims must send him back.',
+              'If a Muslim runs away to Makkah, the Quraysh do not have to send him back.')
+            + p('To the companions, these rules felt very unfair.') },
+          { art: 'card', title: 'Even the words were changed', html: p(
+            'Ali (r.a) was writing the agreement. He wrote: “Muhammad, the Messenger of Allah.”',
+            'Suhayl said: “If we believed you were the Messenger of Allah, we would not be fighting you. Write only your name.”',
+            'The Prophet ﷺ agreed. The words were changed.',
+            'The companions felt hurt. Their Prophet’s title was removed from the paper.') },
+          { art: 'wall', title: 'A man in chains', html: p(
+            'Just then, a young Muslim named <strong>Abu Jandal</strong> came. His hands and feet were in chains. His own family in Makkah had locked him up because he became Muslim.',
+            'He begged: “O Muslims, help me! Do not send me back!”',
+            'He was Suhayl’s own son. Suhayl said: “The agreement says you must return him.”',
+            'Abu Jandal was sent back. The companions cried.') },
+          { art: 'crack', title: 'A heavy heart', html: p(
+            'The companions were very sad and confused.',
+            'Even Umar (r.a), a strong and brave man, came to the Prophet ﷺ and asked: “Are we not on the truth? Then why should we accept this?”',
+            'The Prophet ﷺ said: “I am the Messenger of Allah. I will not disobey Him, and He will help me.”') },
           { art: 'door', title: 'Nobody moved', html: p(
-            'Allah’s Messenger ﷺ said to his companions, “Get up, slaughter your sacrifices and get your heads shaved.” By Allah, none of them got up, and he repeated his order three times.',
-            'When none of them got up, he left them, went to his wife Umm Salamah (r.a), and told her of the people’s attitude towards him.') },
-          { title: 'She said:', verse: AYAH.ummsalamah },
-          { art: 'lantern', title: 'He took her advice', html: p(
-            'He went out without a word, sacrificed his animal and called his barber. When the companions saw him do it, they all followed.')
-            + moral('The best of creation listened to his wife and changed his approach. Taking good advice is not weakness. It is wisdom.')
-            + p('<strong>Ideas to help you write:</strong> advice from a parent you first ignored, a teacher’s criticism that later helped you, a friend who told you a hard truth, or a habit you changed after someone pointed it out.') },
-        ], { kicker: 'A story from the seerah', cta: 'Now, your turn' }),
-        reflect('Changing your mind', 'Describe a time you changed your mind or your behaviour after someone’s advice or criticism. What made that possible? And if you can, a time you did not change. Why not?', { src: 'Q27–28, Q31' }),
+            'After the agreement was settled, the Prophet ﷺ said to his companions: “Get up. Sacrifice your animals and shave your heads.” (This is how Umrah is finished when you cannot complete it.)',
+            'Nobody got up.',
+            'He said it again. Nobody got up.',
+            'He said it a third time. Still, nobody got up. They were not being rude. They were in shock, and they still hoped something would change.') },
+          { art: 'tent', title: 'He went to his wife', html: p(
+            `The Prophet ﷺ went into his tent. His wife ${pk('Umm Salamah')} (r.a) was there.`,
+            'He told her what happened: “The people did not do what I asked.”',
+            'She listened. Then she gave him advice:'),
+            verse: AYAH.ummsalamah },
+          { art: 'lantern', title: 'Everyone followed', html: p(
+            'Her meaning was simple: <em>they will not follow your words today, but they will follow what you do.</em>',
+            'The Prophet ﷺ took her advice. He went out and said nothing. He sacrificed his animal. He called his barber, and his head was shaved.',
+            'When the companions saw this, they all got up at once. They sacrificed their animals and shaved each other’s heads. They hurried so much that they nearly hurt each other.')
+            + moral('One piece of advice from a wife solved the problem.') },
+          { art: 'horizon', title: 'The bad day was a victory', html: p('On the way home, Allah sent down a surah:'),
+            verse: AYAH.fath1 },
+          { art: 'sprout', title: 'A loss that was a win', html: p(
+            'The agreement that looked like a loss was really a win. There was peace for the next two years, and many people became Muslim during that time.',
+            `Two years later, the Muslims entered Makkah peacefully, which we know as ${pk('Fatah-e-Makkah')}.`) },
+          { art: 'mirror', title: 'What we learn', rows: [
+            ['1. Listen to your spouse', 'The Prophet ﷺ was the best of all people. He still listened to his wife’s advice and followed it.'],
+            ['2. Asking for help is not weakness', 'He went to her when things were hard. A husband or wife should be the first place to go for advice.'],
+            ['3. Actions speak louder than words', 'When people are upset, showing them what to do can work better than telling them again.'],
+          ] },
+        ], { kicker: 'A story from the seerah', cta: 'One question' }),
+        choice('The companions did not get up. What did the Prophet ﷺ do?', [
+          'He got angry and shouted at them.',
+          'He asked his wife for advice, and did what she said.',
+          'He left the place and went home.',
+        ], 1, 'Right. The best of people listened to his wife. Good advice can come from the person closest to you.'),
+        reflect('Changing your mind', 'Write about a time you changed your mind, or changed how you act, because someone gave you advice or told you that you were wrong. What helped you listen? Is there a time you did not listen? Why not?', { src: 'Q27–28, Q31' }),
         poll('When you are tired or disappointed, what helps you recover? Choose all that fit.', [
           ['quiet', 'Staying quiet for a while'], ['calm', 'A calm place with no noise'],
           ['hobby', 'A hobby, like fixing something or watching a film'], ['sleep', 'Sleeping'],
@@ -521,6 +621,36 @@ export const LIGHTS = [
           ['separate', 'Mostly separate, with agreed contributions'],
           ['open', 'Open: I would decide this together'],
         ], 'All of these work for couples who chose them together and say so out loud.', { save: 'money', src: 'Q6' }),
+      ] },
+      { id: 'ghar-jahez', title: 'Jahez: a gift, not a demand', mins: 7, steps: [
+        read('Mahr and jahez are not the same', p(
+          `${pk('Mahr')} is from Islam. The husband gives it to his wife. It is hers.`,
+          '<strong>Jahez</strong> is a custom in many cultures, including ours. It began as presents from the bride’s family to their daughter, given out of love and by their own choice. Over time, it has become something that is demanded, and a status symbol: who gives what, and who gives more.'), 'coins'),
+        read('What Islam says', p(
+          'In Islam, jahez is <strong>not required</strong>, and it is <strong>not a condition of nikah</strong>. A family giving their daughter a thing or two out of love, as a parting gift, is fine. But making jahez a condition, giving a list of things that must come, or putting a heavy weight on the bride’s family, is unjust.',
+          `The things on those lists are part of ${pk('nafaqah')}. In Islam, providing a home and what it needs is the <strong>husband’s duty</strong>, not the duty of the bride’s family.`,
+          'In many homes, jahez has become a heavy weight. Fathers take loans. Daughters wait years to marry because the family cannot afford it. Some brides are taunted for years because of what they “did not bring”.'), 'scales'),
+        story('Sana’s father', [
+          { art: 'house', title: 'A good proposal', html: p(
+            'Sana is 27. A good proposal has come.',
+            'The boy is kind and prays. Everyone is happy.') },
+          { art: 'chai', title: '“A car would be nice”', html: p(
+            'Then the boy’s aunt says: “Of course, there will be a full room of furniture, and a car would be nice.”',
+            'Nobody says no. Sana’s father smiles, but he does not sleep that night.') },
+          { art: 'coins', title: 'Six years of a loan', html: p(
+            'He takes a loan from his office. For six years, part of his salary goes to that loan.',
+            'Sana’s younger sister’s wedding is delayed because there is no money left.') },
+          { art: 'speech', title: 'One sentence', html: p(
+            'Later, Sana learned that her husband never wanted the furniture. He felt too shy to speak against his aunt.',
+            'One sentence from him could have saved her father six years of worry.')
+            + moral('If you do not want jahez, say it clearly and early, before anything is agreed. Silence lets others decide for you.') },
+        ], { kicker: 'An example' }),
+        choice('The boy’s family says “a car would be nice”. The boy does not want it. What is best?', [
+          'Stay quiet, so nobody is upset.',
+          'Tell his own family clearly, early, and kindly: “We will not ask for anything.”',
+          'Accept the car, and return it after the wedding.',
+        ], 1, 'Speaking early, to his own family, stops the demand before it becomes a weight on the other family.'),
+        reflect('If jahez comes up', 'If your family, or the other family, wants a big jahez, what would you say? Who would you say it to, and when?'),
       ] },
       { id: 'ghar-3', title: 'Living with family', mins: 8, steps: [
         read('Parents, in-laws and a new home', p(
