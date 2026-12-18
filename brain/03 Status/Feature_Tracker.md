@@ -33,6 +33,7 @@ All v0.6 and v0.7 features for real people are **Tested and not Verified**. The 
 |---|---|---|---|---|
 | Seven lights, 21 lessons, 96 steps, 11 step types | Tested | n/a | 0.1 | Counted by script on 18 Nov. Draft content. **Not reviewed** by scholars or counsellors. |
 | Seven lights revised from the owner's review: story pages, Qur'an and hadith passages (Arabic, translation, reference), pink terms, green and blue apology marks (D-98) | Tested | n/a | 0.12.0 | 8 multi-page stories, 5 passage steps. **Not reviewed** by scholars yet. Scholar and speaker tags: Planned. |
+| Plain-English Hudaybiyyah story; lessons on jahez and caste (D-100) | Tested | n/a | 0.12.2 | 23 lessons. **Not reviewed** by scholars yet. Urdu: Planned. |
 | 30 flashcards and Review (spaced repetition, no streaks) | Tested | n/a | 0.1 | |
 | Private journal | Tested | n/a | 0.1 | Never used for matching. |
 | Graded sliders (7 positions, phrased) | Tested | n/a | 0.3.1 | 3 sliders. |
