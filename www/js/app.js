@@ -26,6 +26,7 @@ import { Admin } from './screens/admin.js';
 import * as Notices from './notices.js';
 import * as Push from './push.js';
 import * as Live from './live.js';
+import * as Privacy from './privacy.js';
 import { personById } from './content/people.js';
 
 const TABS = [
@@ -120,6 +121,7 @@ function render({ soft = false } = {}) {
   currentName = name;
   current = el;
   view.replaceChildren(el);
+  Privacy.forRoute(name);   // no screenshots of photos, conversations and the admin console (D-100)
 
   tabs.hidden = depth !== 0 || name === 'welcome';
   if (!tabs.hidden) paintTabs(name);
