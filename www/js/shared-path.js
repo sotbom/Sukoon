@@ -35,6 +35,9 @@ export function mirror(id, data) {
   save();
 }
 
+// The one photo question at the end of the seven lights (0.13.0, D-102): asked once on this phone.
+export function markPhotoAsked(id) { own(id).photoAsked = true; save(); }
+
 // ── 1. seven lights ──
 export function commitAnswer(id, sectionId, text) {
   text = String(text || '').trim();
