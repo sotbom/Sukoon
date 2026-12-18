@@ -291,6 +291,14 @@ export const clearMyPhoto = () => rpc8('clear_my_photo', {});
 export const myPhoto = () => rpc8('my_photo', {});
 export const photoState = (pathId) => rpc8('photo_state', { p_path: pathId });
 export const revealPhoto = (pathId, yes) => rpc8('reveal_photo', { p_path: pathId, p_yes: !!yes });
+// v0.13.1 (supabase/26_photo_profile.sql, step 28): the small answer the conversation screen asks for often.
+// Before step 28 has run, the full photo_state answers instead (it carries the picture, so it is heavier).
+export const photoBrief = async (pathId) => {
+  const r = await rest('rpc/photo_brief', { method: 'POST', body: { p_path: pathId } });
+  if (r.status === 404) return { ...(await photoState(pathId)), full: true };
+  if (!r.ok) throw said(r, 'That did not work (' + r.status + ').');
+  return r.json;
+};
 // v0.8.3 (supabase/07_push.sql): this phone's notification token.
 const rpc9 = async (name, body = {}) => {
   const r = await rest('rpc/' + name, { method: 'POST', body });

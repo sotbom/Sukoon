@@ -1,4 +1,4 @@
-// My photo, and "reveal faces, together" on a real introduction (0.8.2, D-61). No demo photos.
+// My photo, and the shared photo on a real introduction (0.8.2, D-61; like a profile photo from 0.13.1, D-103).
 import { h, icon, back, go, refresh, confirmSheet, toast, sheet, haptic } from '../dom.js';
 import * as Srv from '../server.js';
 import { active } from '../live.js';
@@ -46,39 +46,108 @@ export function Photos() {
   return el;
 }
 
-// On a real shared path: reveal faces together. Whether they agreed is shown only when both faces appear.
-export function livePhotoCard(p) {
-  const block = h('div', { class: 'mu-card photo-reveal' },
-    h('h2', {}, 'Reveal faces, together'),
-    h('p', { class: 'muted' }, 'A separate choice for this introduction. Neither face is shown until you both agree.'),
-    guide(GUIDE.photos));
+// The shared photo (0.13.1, D-103), like a profile photo: asked once at the end of the seven lights, then a switch
+// at the top of the conversation. A face shows only when both said yes (the database decides, 26_photo_profile.sql);
+// whether the other said yes is never shown on its own.
+const yesNote = (p) => ({ title: `Show your photo to ${p.handle}?`,
+  body: `Only ${p.handle} will see it, and only if they say yes too. Then each of you sees the other’s photo at the top of your conversation. You can turn it off at any time, and both photos are hidden at once, but what they have already seen cannot be unseen.`,
+  yes: 'Yes, show my photo' });
+const offNote = (p) => ({ title: 'Hide the photos?',
+  body: `Both photos are hidden at once, yours and ${p.handle}’s. They see that the photos are hidden, not who turned them off. You can turn them on again later.`,
+  yes: 'Hide the photos' });
+
+// Tap a face: see it large, with a way to report it.
+export function photoViewer(p, data, after) {
+  sheet((close) => h('div', { class: 'sheet-body pv' },
+    h('img', { class: 'pv-img', src: data, alt: `Photo of ${p.handle}` }),
+    h('p', { class: 'small muted' }, 'Either of you can hide both photos at any time, from the top of your conversation.'),
+    h('button', { class: 'btn-link rp-link', onclick: () => { close(); reportPhotoSheet(p, after); } }, 'Report this picture')), { title: p.handle });
+}
+
+// On the shared path, once the seven lights are lit: the one question, then where it stands.
+export function photoAskCard(p, { chatOpen = false, asked = false, onAsked = () => {} } = {}) {
+  const block = h('div', { class: 'mu-card photo-reveal' }, h('h2', {}, 'Your photo'));
   const body = h('div', { 'aria-live': 'polite' }, h('p', { class: 'muted small' }, 'Loading…'));
   block.append(body);
+  const load = () => Photo.current(p.pathId).then(paint).catch((e) => body.replaceChildren(h('p', { class: 'muted small' }, e.message || 'Could not reach the server.')));
+  const set = async (yes) => {
+    try { paint(await Photo.reveal(p.pathId, yes)); } catch (e) { toast(e.message || 'That did not work. Try again.', 4500); }
+  };
+  const later = chatOpen ? 'You can turn it on whenever you like, at the top of your conversation.'
+    : 'Once your conversation opens, you can turn it on there whenever you like.';
   const paint = (st) => {
     if (!st) return body.replaceChildren(h('p', { class: 'muted small' }, 'Photos are not available yet.'));
-    const parts = [];
-    if (st.revealed) {
-      parts.push(h('div', { class: 'reveal-pair' },
-        h('figure', {}, h('img', { src: st.theirPhoto, alt: `Photo of ${p.handle}`, width: 160, height: 160 }), h('figcaption', {}, p.handle))),
-        h('p', { class: 'small muted' }, 'You both agreed. Either of you can withdraw, and both faces are hidden again.'),
-        h('button', { class: 'btn-link rp-link', onclick: () => reportPhotoSheet(p, async () => paint(await Photo.state(p.pathId).catch(() => null))) }, 'Report this picture'));
-    } else {
-      parts.push(h('div', { class: 'photo-locked' }, h('span', { html: icon('lock', 26) }), h('b', {}, 'Both faces stay private'),
-        h('p', { class: 'small muted' }, !st.hasMine ? 'Add your photo first.' : st.mineAgreed ? `You agreed. ${p.handle}’s face appears here if they agree too.` : 'Neither face is shown until you both agree.')));
+    if (!asked && !st.mineAgreed) {
+      return body.replaceChildren(
+        h('p', { class: 'stage-q' }, `Would you like to show your photo to ${p.handle}?`),
+        h('p', { class: 'muted small' }, 'If you both say yes, each of you sees the other’s photo, here and at the top of your conversation, like a profile photo.'),
+        guide(GUIDE.photos),
+        st.hasMine
+          ? h('button', { class: 'btn btn-primary', onclick: async () => {
+            if (!(await confirmSheet(yesNote(p)))) return;
+            asked = true; onAsked(); await set(true);
+          } }, 'Yes, if they agree too')
+          : h('button', { class: 'btn btn-primary', onclick: () => go('#photos') }, 'Add my photo first'),
+        h('p', { class: 'stage-private', html: icon('lock', 14) + '<span>Your answer is private. They learn it only if theirs is also yes.</span>' }),
+        h('button', { class: 'btn btn-quiet', onclick: () => { asked = true; onAsked(); toast(later, 4500); load(); } }, 'Not now'));
     }
-    if (!st.hasMine) parts.push(h('button', { class: 'btn btn-primary', onclick: () => go('#photos') }, 'Add my photo'));
-    else if (!st.mineAgreed) parts.push(h('button', { class: 'btn btn-primary', onclick: async () => {
-      if (!(await confirmSheet({ title: `Show your face to ${p.handle}?`, body: 'Only to this person, and only once they agree too. You may withdraw later, but what they have already seen cannot be unseen.', yes: 'Agree to reveal' }))) return;
-      try { paint(await Photo.reveal(p.pathId, true)); } catch (e) { toast(e.message || 'That did not work. Try again.', 4500); }
-    } }, 'Agree to reveal'));
-    else parts.push(h('button', { class: 'btn btn-quiet', onclick: async () => {
-      if (!(await confirmSheet({ title: 'Withdraw?', body: 'Both faces are hidden here at once.', yes: 'Withdraw' }))) return;
-      try { paint(await Photo.reveal(p.pathId, false)); } catch (e) { toast(e.message || 'That did not work. Try again.', 4500); }
-    } }, 'Withdraw my agreement'));
-    body.replaceChildren(...parts);
+    if (st.revealed) {
+      const face = h('button', { class: 'pv-face', 'aria-label': `See ${p.handle}’s photo`, onclick: () => photoViewer(p, st.theirPhoto, load) },
+        h('img', { src: st.theirPhoto, alt: '', width: 96, height: 96 }));
+      return body.replaceChildren(h('div', { class: 'pv-row' }, face,
+        h('p', { class: 'small' }, h('b', {}, 'You can see each other’s photos.'), h('br'), h('span', { class: 'muted' }, 'Tap to see it large.'))),
+        h('button', { class: 'btn-link', onclick: async () => { if (await confirmSheet(offNote(p))) set(false); } }, 'Hide the photos'));
+    }
+    if (st.mineAgreed) {
+      return body.replaceChildren(h('div', { class: 'photo-locked' }, h('span', { html: icon('lock', 26) }), h('b', {}, 'You said yes'),
+        h('p', { class: 'small muted' }, `${p.handle}’s photo appears here if they say yes too.`)),
+        h('button', { class: 'btn-link', onclick: () => set(false) }, 'Take back my yes'));
+    }
+    body.replaceChildren(h('p', { class: 'muted small' }, 'You chose not to share photos for now. ' + later),
+      !st.hasMine && h('button', { class: 'btn-link', onclick: () => go('#photos') }, 'Add my photo'));
   };
-  Photo.state(p.pathId).then(paint).catch((e) => body.replaceChildren(h('p', { class: 'muted small' }, e.message || 'Could not reach the server.')));
+  load();
   return block;
+}
+
+// In the conversation: their face as the profile photo, and a switch to share mine. `onNews(text)` puts a quiet line
+// in the conversation when the photos appear or are hidden again.
+export function chatPhoto(p, av, { onNews = () => {}, isOpen = () => true } = {}) {
+  const sw = h('input', { type: 'checkbox', class: 'switch', 'aria-label': `Show my photo to ${p.handle}` });
+  const label = h('small', {});
+  const row = h('label', { class: 'ch-photo', hidden: true }, h('span', { class: 'ch-photo-t' }, h('b', {}, 'Share photos'), label), sw);
+  const plain = av.innerHTML;
+  let st = null, timer = null, dead = false, busy = false;
+  const paint = (next) => {
+    const was = st?.revealed;
+    st = next;
+    if (!st) { row.hidden = true; return; }
+    if (was !== undefined && was !== st.revealed) onNews(st.revealed ? `You can now see each other’s photos. Tap ${p.handle}’s picture at the top.` : 'The photos are hidden again.');
+    av.classList.toggle('has-face', st.revealed);
+    if (st.revealed) av.replaceChildren(h('img', { src: st.theirPhoto, alt: '' }));
+    else av.innerHTML = plain;
+    av.setAttribute('aria-label', st.revealed ? `See ${p.handle}’s photo` : `${p.handle} has not shared a photo with you`);
+    row.hidden = !isOpen() && !st.mineAgreed;
+    sw.checked = st.mineAgreed;
+    label.textContent = st.revealed ? 'On. You see each other’s photos.' : st.mineAgreed ? `On. ${p.handle}’s photo shows if they turn it on too.` : 'Off';
+  };
+  const load = async () => { try { paint(await Photo.current(p.pathId)); } catch { /* offline: try again next time */ } };
+  av.addEventListener('click', () => { if (st?.revealed) photoViewer(p, st.theirPhoto, load); });
+  sw.addEventListener('change', async () => {
+    const want = sw.checked;
+    sw.checked = !want;   // until confirmed
+    if (busy || !st) return;
+    if (want && !st.hasMine) {
+      if (await confirmSheet({ title: 'Add your photo first', body: 'Add a clear, recent photo of yourself in Me › My photo, then come back and turn this on.', yes: 'Add my photo' })) go('#photos');
+      return;
+    }
+    if (!(await confirmSheet(want ? yesNote(p) : offNote(p)))) return;
+    busy = true;
+    try { paint(await Photo.reveal(p.pathId, want)); haptic(); } catch (e) { toast(e.message || 'That did not work. Try again.', 4500); }
+    busy = false;
+  });
+  const tick = async () => { if (dead) return; await load(); if (!dead) timer = setTimeout(tick, 30000); };
+  return { row, start: () => { timer = setTimeout(tick, 200); }, stop: () => { dead = true; clearTimeout(timer); }, refresh: load };
 }
 
 // Reporting a picture (0.11.0, D-96): only a face shown to me. The server keeps a copy with the report, and both faces

@@ -809,7 +809,17 @@ details.tg-row > :not(summary) { margin-top: 12px; }
 /* ───── conversation ───── */
 .chat { background: linear-gradient(180deg, #ECE6F8, var(--mist) 34%); }
 .ch-top { display: flex; align-items: center; gap: 10px; padding: calc(var(--sat) + 8px) 12px 8px 8px; }
-.ch-av { flex: none; width: 40px; }
+.ch-av { flex: none; width: 40px; height: 40px; padding: 0; border: 0; background: none; border-radius: 50%; overflow: hidden; cursor: default; }
+.ch-av.has-face { cursor: pointer; box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--line); }
+.ch-av img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ch-photo { display: flex; align-items: center; gap: 12px; padding: 6px 16px; background: rgba(255,255,255,.6); flex: none; cursor: pointer; }
+.ch-photo[hidden] { display: none; }
+.ch-photo-t { flex: 1; display: grid; font-size: 13px; }
+.ch-photo-t small { color: var(--ink-2); font-size: 11.5px; }
+.pv-row { display: flex; align-items: center; gap: 14px; margin: 14px 0; }
+.pv-face { flex: none; width: 96px; height: 96px; padding: 0; border: 0; border-radius: 50%; overflow: hidden; cursor: pointer; background: var(--mist); }
+.pv-face img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pv-img { display: block; width: 100%; height: auto; max-height: 70vh; object-fit: contain; border-radius: 18px; }
 .ch-who { flex: 1; min-width: 0; }
 .ch-who b { display: block; font: 500 18px/1.2 var(--serif); }
 .ch-who small { display: block; font-size: 11.500px; color: var(--ink-2); }

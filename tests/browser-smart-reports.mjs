@@ -99,9 +99,10 @@ try {
   const uidA = await mine(A, (S) => S.session.uid), uidB = await mine(B, (S) => S.session.uid), uidC = await mine(C, (S) => S.session.uid);
   await sql(`update public.profiles set handle = 'Sana' where id = '${uidB}'; update public.profiles set handle = 'Kamran' where id = '${uidC}'`);
   await sql(`select public.make_admin('${idA}')`);
-  // an introduction between B and C: the first light sealed by both, both photos shown
+  // an introduction between B and C: all seven lights sealed by both (photos are shared only after them, D-102), both photos shown
   const pid = (await sql(`insert into public.paths (a_id, b_id) values ('${uidB}', '${uidC}') returning id`)).trim().split('\n')[0].trim();
   await sql(`insert into public.light_answers (path_id, author_id, light, body) values ('${pid}', '${uidB}', 'niyyah', 'To build a calm, honest home.'), ('${pid}', '${uidC}', 'niyyah', 'Send me your number <b>now</b>, we can talk there.')`);
+  await sql(`insert into public.light_answers (path_id, author_id, light, body) select '${pid}', u, l, 'An answer about ' || l from unnest(array['${uidB}'::uuid, '${uidC}'::uuid]) u, unnest(array['aaina','guftagu','sulh','ghar','deen','ufuq']) l`);
   await sql(`insert into public.photos (user_id, data) values ('${uidB}', '${JPG}'), ('${uidC}', '${JPG}')`);
   await sql(`insert into public.photo_reveals (path_id, user_id) values ('${pid}', '${uidB}'), ('${pid}', '${uidC}')`);
 
@@ -126,7 +127,8 @@ try {
   const card = B.page.locator('.photo-reveal');
   await card.scrollIntoViewIfNeeded();
   await card.locator('img').waitFor({ timeout: 9000 });
-  await card.getByRole('button', { name: 'Report this picture' }).click(); await B.wait(600);
+  await card.locator('.pv-face').click(); await B.wait(600);
+  await B.page.locator('.sheet').getByRole('button', { name: 'Report this picture' }).click(); await B.wait(600);
   await B.page.locator('.sheet').getByText('It is not this person').click();
   await shot(B, 'report-picture');
   await click(B, 'Report the picture', B.page.locator('.sheet')); await B.wait(1800);

@@ -17,7 +17,7 @@ import { PAL, rosette, lantern, letter, starTile } from '../art.js';
 import { guide, spoken, sparks, clouds } from '../guide.js';
 import { sfx } from '../sound.js';
 import { privateBadge } from './lesson.js';
-import { livePhotoCard } from './photos.js';
+import { photoAskCard, chatPhoto } from './photos.js';
 
 const palVars = (color) => { const p = PAL[color]; return { '--c': p.c, '--soft': p.soft, '--deep': p.deep }; };
 let justLit = null; // section id revealed a moment ago, for the one-time animation
@@ -452,6 +452,9 @@ export function Mutual({ id }) {
   const later = (fn, ms) => timers.push(setTimeout(fn, ms));
   const stage = P.stageOf(id), lit = P.litIds(id).length, fresh = !!justLit;
   const card = stageCard(p, later);
+  // The one photo question, once the seven lights are lit (0.13.1, D-103)
+  const photo = p.live && p.pathId && P.allLit(id) && stage !== 'closed'
+    && photoAskCard(p, { chatOpen: P.liveChatOpen(id), asked: !!P.path(id).photoAsked, onAsked: () => P.markPhotoAsked(id) });
   const lightsBlock = h('div', { class: 'block' },
     h('h2', { class: 'block-h' }, 'Seven lights, together'),
     h('p', { class: 'muted small' }, lit < 7 ? 'One question under each light. You each write, and the two answers open together.' : 'All seven are lit. Open any of them to read again.'),
@@ -468,8 +471,7 @@ export function Mutual({ id }) {
         h('p', { class: 'muted' }, P.stageLabel(id)),
         h('div', { class: 'tg-dots big' }, SECTIONS.map((s) => h('i', { class: P.litIds(id).includes(s.id) ? 'on' : '', style: { '--c': PAL[lightById(s.id).color].c } })))),
       stage === 'lights' && P.mySealedCount(id) === 0 && guide(GUIDE.start),
-      stage === 'lights' || fresh ? [lightsBlock, card] : [card, lightsBlock],
-      p.live && p.pathId && stage !== 'closed' && livePhotoCard(p),
+      stage === 'lights' || fresh ? [lightsBlock, card, photo] : [card, photo, lightsBlock],
       stage !== 'families' && stage !== 'closed' && h('div', { class: 'mu-exit' },
         h('p', { class: 'muted small' }, 'Deciding this is not right, kindly and early, is a good outcome.'),
         h('button', { class: 'btn btn-quiet', onclick: async () => {
@@ -1053,6 +1055,11 @@ function LiveChat(p) {
         toast(`You blocked ${p.handle}`); afterEnd();
       } }, `Block ${p.handle}`))), { title: 'This conversation' });
 
+  // Their shared photo is the profile photo here, and a switch shares mine (0.13.1, D-103)
+  const av = h('button', { class: 'ch-av', type: 'button', html: rosette(p.handle) });
+  const face = chatPhoto(p, av, {
+    onNews: (text) => { list.append(h('div', { class: 'ch-sys new' }, text)); toBottom(true); },
+    isOpen: () => P.liveChatOpen(id) });
   const intro = [
     h('div', { class: 'ch-sys' }, basis(p, P.path(id))),
     h('div', { class: 'ch-sys' }, 'A wali cannot read this. Either of you may share a copy with your own wali, and either of you may end it at any time.'),
@@ -1063,16 +1070,17 @@ function LiveChat(p) {
   const el = h('section', { class: 'screen chat' },
     h('header', { class: 'ch-top' },
       h('button', { class: 'icon-btn', 'aria-label': 'Back', onclick: () => back('#mutual-' + id), html: icon('back') }),
-      h('span', { class: 'ch-av', html: rosette(p.handle) }),
+      av,
       h('span', { class: 'ch-who' }, h('b', {}, p.handle), h('small', {}, 'Real conversation')),
       h('button', { class: 'icon-btn ch-share', 'aria-label': 'Share with my wali, end, report or block', onclick: menu, html: icon('shield', 20) })),
+    face.row,
     h('div', { class: 'ch-pinbar' },
       h('div', { class: 'ch-pinhead' }, h('em', {}, 'Seven lights to talk through'), count),
       pins),
     keyNote, list, ended, family, replyBar, compose);
 
-  el.onShown = () => { paint(true); timer = setTimeout(poll, 300); };
-  el.onHide = () => { dead = true; clearTimeout(timer); };
+  el.onShown = () => { paint(true); timer = setTimeout(poll, 300); face.start(); };
+  el.onHide = () => { dead = true; clearTimeout(timer); face.stop(); };
   return el;
 }
 
