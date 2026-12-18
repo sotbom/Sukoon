@@ -27,7 +27,7 @@ Status labels are defined in [[Glossary]] section 1. **Tested** means automated 
 | Learning app (21 lessons, flashcards, journal, taaruf conversation) | Tested | Works on the phone in browser tests. The taaruf conversation opens after the first lesson. |
 | Accounts and server (Supabase) | Verified | Sign-up, sign-in on a second phone and role switching. Source: owner report, 15 Nov. |
 | Wali invitation by code, approve and decline | Tested | The bug "no code shown" was fixed in 0.6. The owner has not re-tested it on the real server. |
-| **Explore and the seven lights between two real people (v0.7)** | Tested | The owner has not yet run it on the real server. Explore opens step by step (D-101, 0.13.0): look after light 1, appear and answer after light 3, send interest after all seven. |
+| **Explore and the seven lights between two real people (v0.7)** | Tested | The owner has not yet run it on the real server. Explore opens step by step (D-102, 0.13.0): look after light 1, appear and answer after light 3, send interest after all seven. |
 | **Conversation between real people, exclusive mode, report and block (v0.8)** | Tested | Script 04 and the 0.8.0 APK. The owner has not yet run them on the real server. |
 | Final question, transcript and photos between real people | Planned | Only the sample-people version exists (Tested, sample people). |
 | Admin screen (reports, no-wali reasons, suspend and lift) | Tested | 0.9.1, script 11. Delete account and sign out: next in v0.9. |

@@ -19,7 +19,7 @@ export function noticeFrom(r) {
   const pid = peer && idFor(peer);
   const make = (text, href) => ({ key: `${r.kind}:${peer || ''}:${at}`, kind: r.kind, text, href, at });
   switch (r.kind) {
-    // Before all seven lights (D-101): the person is asked to finish the lessons; after light 3 they may answer.
+    // Before all seven lights (D-102): the person is asked to finish the lessons; after light 3 they may answer.
     case 'interest': return make(canExpress() ? 'Someone is interested in you. Look for the one who glows in Explore.'
       : canAppear() ? 'Someone is interested in you. You can see who in Explore and answer. Finish your lessons to meet them.'
         : 'Someone is interested in you. Finish your lessons to answer them.', '#explore');

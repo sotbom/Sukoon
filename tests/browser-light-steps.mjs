@@ -1,4 +1,4 @@
-// Explore step by step with the seven lights (0.13.0, D-101): the real app in three browsers against the stand-in
+// Explore step by step with the seven lights (0.13.0, D-102): the real app in three browsers against the stand-in
 // for Supabase (supabase-shim.mjs) running supabase/01 to 25 on a local PostgreSQL, with the steps switched ON.
 //
 //   PGHOST=/tmp PGPORT=55432 PGUSER=postgres supabase/tests/harness.sh sukoon_e2e

@@ -28,7 +28,7 @@ flowchart TD
 
 ## 2. The learning path (works with no server)
 
-- **Tabs:** Path · Review · Explore (locked until all lessons of the Niyyah light are complete; from 0.13.0 it opens step by step: look after light 1, appear and answer after light 3, send interest after all seven, D-101; "unlock all" only for admins and testers) · Journal · Me.
+- **Tabs:** Path · Review · Explore (locked until all lessons of the Niyyah light are complete; from 0.13.0 it opens step by step: look after light 1, appear and answer after light 3, send interest after all seven, D-102; "unlock all" only for admins and testers) · Journal · Me.
 - **Seven lights** in order, each with three lessons (21 total, 96 steps): Niyyah (intention), Aaina (seeing yourself), Guftagu (conversation), Sulh (repair), Ghar (home), Deen (faith together), Ufuq (horizon).
 - Step types: read, breathe, flip (flashcards), choice, multi, sort, order, build (graded for factual/skill steps only); poll, scale, reflect (never graded). 30 flashcards feed **Review** (gentle spaced repetition; missing a day costs nothing).
 - After the first lesson the **taaruf conversation** (14 questions, 4 chapters: Roots, Your days, The home ahead, Your own words) opens by itself and builds the **card**. Every question is skippable; each line on the card can be shown or hidden. The taaruf conversation opens after the first lesson. Explore opens later: after all lessons of the first light (Niyyah). The lesson order is checked by `lessonUnlocked()`; the Explore lock by `lightLit(LIGHTS[0])` (Source: code).

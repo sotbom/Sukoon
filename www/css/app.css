@@ -1368,7 +1368,7 @@ html.still .takeover .tk-wash { clip-path: none; animation: none !important; }
   .sy-page, .sy-page .prose p, .sy-row, .vr-orn svg { animation: none; }
 }
 
-/* ── The lights a person has lit (D-101): seven dots, or one glowing ring when all seven are lit ── */
+/* ── The lights a person has lit (D-102): seven dots, or one glowing ring when all seven are lit ── */
 .pc-name-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .ld { display: inline-flex; align-items: center; gap: 3px; flex: none; }
 .ld i { width: 8px; height: 8px; border-radius: 50%; background: #d9d4ca; }

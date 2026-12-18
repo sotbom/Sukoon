@@ -546,7 +546,7 @@ export const adminAnswerAppeal = (id, outcome, note) => rpc25('admin_answer_appe
 export const adminReportEvidence = (id) => rpc25('admin_report_evidence', { p_report: id });
 export const adminRemovePhoto = (id, note) => rpc25('admin_remove_photo', { p_report: id, p_note: note || null });
 
-// v0.13.0 (supabase/25_light_steps.sql, step 27): Explore opens step by step with the seven lights (D-101).
+// v0.13.0 (supabase/25_light_steps.sql, step 27): Explore opens step by step with the seven lights (D-102).
 // After light 1 a person looks and stars; after light 3 they appear and answer interest; after light 7 they send it.
 // The server cannot read the lessons (they are locked on the phone), so the app tells it the number; it only goes up.
 async function rpc27(name, body = {}) {

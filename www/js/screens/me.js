@@ -193,7 +193,7 @@ export function Me() {
           h('span', { class: 'row-ic', html: icon('chat', 18) }),
           h('span', { class: 'row-main' }, h('b', {}, 'Explore is paused'), h('small', {}, 'You are in a conversation. You can appear in Explore again when it ends.')),
           h('span', { class: 'row-go', html: icon('next', 18) })),
-        // Appearing in Explore opens after the third light (D-101); the server refuses it before then too.
+        // Appearing in Explore opens after the third light (D-102); the server refuses it before then too.
         Live.active() && !Live.openChatId() && !S.live.visible && !canAppear() && h('div', { class: 'row' },
           h('span', { class: 'row-ic', html: icon('lock', 18) }),
           h('span', { class: 'row-main' }, h('b', {}, 'Visible in Explore'), h('small', {}, `Opens after your third light. You have lit ${exploreLights()} of 7. Until then you can look around Explore, and nobody sees you.`))),
@@ -238,7 +238,7 @@ export function Me() {
             toggle(S.settings.calm, (v) => { S.settings.calm = v; save(); document.documentElement.classList.toggle('still', v); }, 'Reduce motion')))),
       h('div', { class: 'block demo' },
         h('h2', { class: 'block-h' }, 'Prototype controls'),
-        // Only for admins and testers (D-101): an admin marks a tester in Admin › People. The server checks it too.
+        // Only for admins and testers (D-102): an admin marks a tester in Admin › People. The server checks it too.
         mayUnlock() && h('label', { class: 'row' },
           h('span', { class: 'row-main' }, h('b', {}, 'Unlock everything'), h('small', {}, S.admin ? 'Open all lessons and all of Explore. For admins and testers only' : 'You are a tester: open all lessons and all of Explore')),
           toggle(!!S.demo.unlockAll, async (v) => {
@@ -261,7 +261,7 @@ export function Me() {
         } }, h('span', { class: 'row-main' }, h('b', {}, 'Erase everything on this device'), h('small', {}, 'Start again from the welcome screen')))),
       h('p', { class: 'fineprint' }, `${BRAND.name} prototype ${BRAND.version}. Working title.`)));
   // Ask the server again each time Me opens, so a new admin (or a removed one) sees the change at once.
-  // My lights too (D-101): what Explore allows me, and whether I may "Unlock everything" (a tester).
+  // My lights too (D-102): what Explore allows me, and whether I may "Unlock everything" (a tester).
   el.onShown = () => {
     if (!signedIn()) return;
     const was = !!S.admin, access = JSON.stringify(S.access);

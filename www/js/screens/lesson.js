@@ -484,7 +484,7 @@ export function Lesson({ id }) {
     const justLit = !wasLit && lightLit(light);
     const openedExplore = !exploreWas && exploreOpen();
     const openedAppear = !appearWas && canAppear(), openedExpress = !expressWas && canExpress();
-    if (justLit) syncLights().catch(() => {});   // the server learns the new number of lights (D-101)
+    if (justLit) syncLights().catch(() => {});   // the server learns the new number of lights (D-102)
     const stepNo = light.lessons.indexOf(lesson) + 1;
     [...beads.children].forEach((b) => { b.className = 'done'; });
     fb.className = 'l-fb';

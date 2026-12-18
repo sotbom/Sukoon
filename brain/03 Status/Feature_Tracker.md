@@ -67,6 +67,7 @@ All v0.6 and v0.7 features for real people are **Tested and not Verified**. The 
 | Stronger new passwords (D-97) | Tested | Android and web | 0.11.1 | At least 8 characters (owner's minimum); common passwords, runs and the Sukoon ID refused. Old passwords keep working. |
 | Storage limits before the pilot (D-97) | Tested | Server | 0.11.1 | Script 24: copies over 1 MB and photos only for pilot members and admins while invite only. |
 | Bot check on new accounts only (D-99) | Tested | Android and web | 0.12.1 | Cloudflare Turnstile on the create-account screen; Edge Function `signup` creates the account. Sign-in never checked. Real Cloudflare check not yet run on a phone. |
+| No screenshots of private screens; no Android data backup (D-101) | Tested | Android only | 0.12.3 | Conversation, introduction with photos, My photo, admin console, wali's shared copy. Real phone not yet checked. |
 | Full-screen warning and suspension; suspension keeps learning open (D-92) | Tested | n/a | 0.10.2 | Yellow warning and red suspension screens with a falling sign and a countdown; live, at sign-in and by notification; sign-in stays open; Explore shows "closed for now". |
 | Messages shared in a report (D-91) | Tested | n/a | 0.10.1 | Last 5/10/15 or from a point (timeline pointer); proven by fingerprints; admins read, viewers cannot; erased 90 days after the case closes. |
 | Cases, warnings, suspensions for some days (D-90) | Tested | n/a | 0.10.0 | Both IDs and records in a case; warn either side; suspend 1 to 365 days or until lifted. |
@@ -109,7 +110,7 @@ The rule "a wali cannot read the conversation" is a restriction, not a feature. 
 
 | Feature | Status | Scope | Ver | Notes |
 |---|---|---|---|---|
-| Explore stays locked until the person completes all lessons of the Niyyah light (`lightLit(LIGHTS[0])` in `store.js`). From 0.13.0 "Unlock everything" works only for admins and testers (D-101) | Tested | n/a | 0.1 | |
+| Explore stays locked until the person completes all lessons of the Niyyah light (`lightLit(LIGHTS[0])` in `store.js`). From 0.13.0 "Unlock everything" works only for admins and testers (D-102) | Tested | n/a | 0.1 | |
 | Appear in Explore (three ticks, recorded choice, can step out) | Verified | real people | 0.7 | Owner report, 7 Dec: two people used Explore against the real server. |
 | See real people of the other gender with a plain-language comparison | Verified | real people | 0.7 | At most 60. No photos. Owner report, 7 Dec. |
 | Secret interest, withdraw, 5 new interests in 24 hours | Tested | real people | 0.7 | |
@@ -162,10 +163,10 @@ The rule "a wali cannot read the conversation" is a restriction, not a feature. 
 | A taken name is kept with a number ("Quiet River 2") (D-85) | Tested | real people | 0.9.6 | `tests/browser-names.mjs`. |
 | Stars: a private star on an introduction; Explore order interest sent, starred, interested in me, the rest (D-86) | Tested | both | 0.9.6 | Script 16, `tests/browser-stars.mjs`. Sample people's stars stay on the phone. |
 | Explore shows only people with similar non-negotiables | Planned | real people | – | Owner idea 12 Dec (D-86 backlog). |
-| Explore step by step (D-101): look and star after light 1; appear, receive and answer interest after light 3; send interest after all seven | Tested | real people | 0.13.0 | Script 25 (step 27, 49 SQL checks), `tests/browser-light-steps.mjs`. Not run on the real server yet. |
-| Seven dots on each card, one glowing ring when all seven lights are lit (D-101) | Tested | both | 0.13.0 | Sample people show the ring. |
-| Mutual but waiting: the shared path opens by itself when both have lit all seven; notice "waiting" names the person; either may withdraw (D-101) | Tested | real people | 0.13.0 | Lock-screen words name nobody. |
-| Testers: an admin marks a seeker as tester (Admin › People); only admins and testers see "Unlock everything" (D-101) | Tested | both | 0.13.0 | |
+| Explore step by step (D-102): look and star after light 1; appear, receive and answer interest after light 3; send interest after all seven | Tested | real people | 0.13.0 | Script 25 (step 27, 49 SQL checks), `tests/browser-light-steps.mjs`. Not run on the real server yet. |
+| Seven dots on each card, one glowing ring when all seven lights are lit (D-102) | Tested | both | 0.13.0 | Sample people show the ring. |
+| Mutual but waiting: the shared path opens by itself when both have lit all seven; notice "waiting" names the person; either may withdraw (D-102) | Tested | real people | 0.13.0 | Lock-screen words name nobody. |
+| Testers: an admin marks a seeker as tester (Admin › People); only admins and testers see "Unlock everything" (D-102) | Tested | both | 0.13.0 | |
 | Moderation and incident process | Planned | n/a | People, not code. |
 | Retention and deletion policy and jobs | Partially Implemented | real people | Exists (0.8): `purge_ended_conversations()` deletes messages 30 days after a conversation ends; the admin runs or schedules it. 0.9.6: `purge_due()` deletes accounts 14 days after asking and 30 days after an unlifted suspension. Missing: policy text, other data. |
 | Push or live updates | Implemented | real people | 0.8.3: script 07 (22 SQL checks), Edge Function `push` (unit tests), app opt-in, daily review reminder (D-62). **Cannot be tested here**: needs Firebase, a real phone and the Actions build. |

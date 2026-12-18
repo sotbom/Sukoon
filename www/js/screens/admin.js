@@ -342,7 +342,7 @@ export function Admin() {
     } catch (e) { into.replaceChildren(h('p', { class: 'lock-msg' }, e?.message || 'That did not work.')); }
   }
 
-  // ── Lights and testers (D-101, supabase/25_light_steps.sql) ──
+  // ── Lights and testers (D-102, supabase/25_light_steps.sql) ──
   // How far a seeker is along the seven lights, and the tester switch: a tester may use "Unlock everything" in Me.
   const mayTest = () => role === 'owner' || role === 'moderator';
   function lightsBox(p) {

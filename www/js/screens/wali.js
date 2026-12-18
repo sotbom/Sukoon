@@ -20,6 +20,7 @@ import { switchAccount, passwordSheet, signOut, deleteAccount } from './me.js';
 import * as Quick from '../quick.js';
 import { quickSheet } from './quickui.js';
 import { waliEvents } from '../wali-events.js';
+import * as Privacy from '../privacy.js';
 
 const TABS = [['home', 'Events', 'star'], ['invite', 'Invite', 'plus'], ['notices', 'Notices', 'chat'], ['settings', 'Settings', 'me']];
 let tab = null;                 // kept while the app is open, so a redraw stays on the same tab
@@ -37,12 +38,13 @@ const seen = () => {
 // A copy shared by the person a wali stands beside (D-59): text only, no names.
 export function readCopy(who, copy) {
   const lines = receiptLinesFrom(copy.lines);
+  const release = Privacy.hold();   // no screenshots of a shared conversation (D-100)
   sheet(() => h('div', { class: 'sheet-body copy' },
     h('p', { class: 'muted small' }, `${who} chose to share this with you. Please keep it private.`),
     !lines.length && h('p', { class: 'muted' }, copy.unreadable
       ? 'This copy was locked for a key this phone no longer has. Ask them to share it again.' : 'There is nothing left to read in this copy.'),
     h('div', { class: 'copy-lines' }, lines.map((l) => h('div', { class: 'copy-line' + (l.mine ? ' mine' : '') },
-      h('b', {}, l.mine ? who : 'A potential spouse'), h('p', {}, l.text))))), { title: 'A shared conversation' });
+      h('b', {}, l.mine ? who : 'A potential spouse'), h('p', {}, l.text))))), { title: 'A shared conversation', onDismiss: release });
 }
 
 const ASK = (who) => `${who} asks your approval to talk with ${OTHER_PERSON}.`;

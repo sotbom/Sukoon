@@ -1,4 +1,4 @@
-// Explore opens step by step with the seven lights (0.13.0, D-101): what the app shows at each step.
+// Explore opens step by step with the seven lights (0.13.0, D-102): what the app shows at each step.
 // The rules themselves are in the database and tested in supabase/tests/25_light_steps.test.sql.
 // Run with `npm test`. No browser needed.
 import test from 'node:test';
@@ -30,7 +30,7 @@ test('the steps follow the lights lit on this phone', () => {
   assert.equal(exploreLights(), 7);
 });
 
-test('“Unlock everything” works only for admins and testers (D-101)', () => {
+test('“Unlock everything” works only for admins and testers (D-102)', () => {
   light(0);
   S.admin = false; S.access = null; S.demo.unlockAll = true;
   assert.equal(mayUnlock(), false);

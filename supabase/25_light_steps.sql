@@ -1,4 +1,4 @@
--- Sukoon, step 27 (v0.13.0, D-101): Explore opens step by step, with the seven lights.
+-- Sukoon, step 27 (v0.13.0, D-102): Explore opens step by step, with the seven lights.
 -- Paste the whole file into Supabase > SQL Editor > New query, then press Run. Safe to run more than once.
 -- Run it after 01 to 24. If you ever run 03, 08, 15, 16 or 23 again, run this file again after it.
 --

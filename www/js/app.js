@@ -26,6 +26,7 @@ import { Admin } from './screens/admin.js';
 import * as Notices from './notices.js';
 import * as Push from './push.js';
 import * as Live from './live.js';
+import * as Privacy from './privacy.js';
 import { personById } from './content/people.js';
 
 const TABS = [
@@ -120,6 +121,7 @@ function render({ soft = false } = {}) {
   currentName = name;
   current = el;
   view.replaceChildren(el);
+  Privacy.forRoute(name);   // no screenshots of photos, conversations and the admin console (D-100)
 
   tabs.hidden = depth !== 0 || name === 'welcome';
   if (!tabs.hidden) paintTabs(name);
@@ -218,7 +220,7 @@ let lightsTold = false;
 async function checkNotices() {
   if (vaultLocked() || !S.onboarded || S.role !== 'seeker') return;
   let fresh = [];
-  // My lights (D-101): told to the server once per opening, and again whenever another light is lit.
+  // My lights (D-102): told to the server once per opening, and again whenever another light is lit.
   if (Live.active() && (!lightsTold || (S.access && S.access.lights < litCount()))) {
     const was = JSON.stringify(S.access);
     try { await Live.syncLights(); lightsTold = true; } catch { /* offline: next time */ }

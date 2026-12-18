@@ -42,7 +42,7 @@ export function peerFrom({ uid, handle, gender, card, pathId = null, lights = nu
   for (const k of LISTS) if (Array.isArray(raw[k])) prefs[k] = raw[k].filter((x) => typeof x === 'string').slice(0, 20).map((x) => line(x, 40)).filter(Boolean);
   return {
     id: idFor(uid), uid: String(uid), live: true, pathId,
-    lights: Number.isInteger(lights) && lights >= 0 && lights <= 7 ? lights : null,   // lit lights, for the dots (D-101)
+    lights: Number.isInteger(lights) && lights >= 0 && lights <= 7 ? lights : null,   // lit lights, for the dots (D-102)
     handle: line(handle, 40) || 'Someone', g: gender === 'man' ? 'man' : 'woman',
     age: line(c.age, 20), region: line(c.region, 40),
     stage: narr.stage || '', about: narr.about || '', hopes: narr.hopes || '', essentials: narr.essentials || '', flexible: narr.flexible || '',
@@ -55,7 +55,7 @@ let busy = null, lastRefresh = 0;
 const ids = () => Object.keys(S.live.peers);
 const snapshot = () => JSON.stringify([S.live.peers, S.live.listed, S.live.sent, S.live.admirers, S.live.waiting, S.access, ids().map((id) => [S.people[id], S.shared[id], !!S.stars[id]])]);
 
-// ───────────── my lights (D-101, step 27) ─────────────
+// ───────────── my lights (D-102, step 27) ─────────────
 // Tell the server how many lights are lit on this phone, and learn what Explore allows me. The server cannot read
 // the lessons, so this number is all it knows; it only goes up. "Unlock everything" is passed on for admins and
 // testers, and switched off here for anyone the server does not allow. Null access: a server without step 27.
@@ -115,7 +115,7 @@ function apply(found, paths, stars = null) {
     if (row.interested) { sent.push(rec.id); if (S.people[rec.id] !== 'mutual') S.people[rec.id] = 'sent'; }
     else { listed.push(rec.id); if (S.people[rec.id] === 'sent') delete S.people[rec.id]; }
     if (row.admires === true && !row.interested) admirers.push(rec.id);   // interested in me, not yet answered (D-65)
-    if (row.admires === true && row.interested) waiting.push(rec.id);     // mutual, waiting for the lessons (D-101)
+    if (row.admires === true && row.interested) waiting.push(rec.id);     // mutual, waiting for the lessons (D-102)
   }
   const newlyMutual = [];
   for (const row of paths) {
