@@ -60,7 +60,7 @@ export async function changePassword(password) {
   const r = await call('/auth/v1/user', { method: 'PUT', token: t, body: { password } });
   if (!r.ok) throw fail(r, 'The password could not be changed.');
 }
-export function signOut() { S.session = null; save(); }
+export function signOut() { S.session = null; S.access = null; save(); }
 // Several calls can find the session expired at once (opening the app runs three or four). They share one
 // refresh, because Supabase rotates the refresh token: a second refresh with the old one can end the session.
 let refreshing = null;
@@ -378,7 +378,7 @@ export async function deleteMyAccount() {
 }
 
 // v0.9.3 (supabase/13_names_and_steps.sql): which setup steps the server has run (B-22). Null if step 15 is missing.
-export const SETUP_STEPS = [1, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25];
+export const SETUP_STEPS = [1, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27];
 export async function setupSteps() {
   const r = await rest('rpc/setup_steps', { method: 'POST', body: {} });
   return r.ok && Array.isArray(r.json) ? r.json : null;
@@ -545,3 +545,26 @@ export const adminAppealMessages = (id) => rpc25('admin_appeal_messages', { p_ap
 export const adminAnswerAppeal = (id, outcome, note) => rpc25('admin_answer_appeal', { p_appeal: id, p_outcome: outcome, p_note: note || null });
 export const adminReportEvidence = (id) => rpc25('admin_report_evidence', { p_report: id });
 export const adminRemovePhoto = (id, note) => rpc25('admin_remove_photo', { p_report: id, p_note: note || null });
+
+// v0.13.0 (supabase/25_light_steps.sql, step 27): Explore opens step by step with the seven lights (D-102).
+// After light 1 a person looks and stars; after light 3 they appear and answer interest; after light 7 they send it.
+// The server cannot read the lessons (they are locked on the phone), so the app tells it the number; it only goes up.
+async function rpc27(name, body = {}) {
+  const r = await rest('rpc/' + name, { method: 'POST', body });
+  if (!r.ok) {
+    if (r.status === 404) throw new ServerError('missing', 'The server does not know this yet. Has step 27 (25_light_steps.sql) been run in Supabase?');
+    throw said(r, 'That did not work (' + r.status + ').');
+  }
+  return r.json;
+}
+// Each resolves my access: { lights, counted, unlock_all, may_unlock, tester, browse, appear, answer, express },
+// or null on a server without step 27 (the app then keeps the older rules).
+const orNull = (p) => p.catch((e) => { if (e.kind === 'missing') return null; throw e; });
+export const setMyLights = (n) => orNull(rpc27('set_my_lights', { p_n: n }));
+export const setUnlockAll = (on) => orNull(rpc27('set_unlock_all', { p_on: !!on }));
+export const myAccess = () => orNull(rpc27('my_access'));
+// Explore with each person's number of lights; the older list (without it) until step 27 has been run.
+export const exploreList = () => rpc27('explore_list').then((x) => x || []).catch((e) => { if (e.kind === 'missing') return explorePeople(); throw e; });
+export const adminSetTester = (uid, on) => rpc27('admin_set_tester', { p_user: uid, p_on: !!on });
+export const adminLights = (uid) => orNull(rpc27('admin_lights', { p_user: uid }));
+export const adminTesters = () => orNull(rpc27('admin_testers')).then((x) => x || []);

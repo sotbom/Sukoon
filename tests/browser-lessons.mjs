@@ -39,7 +39,7 @@ try {
   await page.goto(origin);
   await page.evaluate(async () => {
     const { S, save } = await import('/js/store.js');
-    Object.assign(S, { onboarded: true, profile: { handle: 'Quiet Jasmine', gender: 'man', age: '25–29', region: 'Lahore' }, demo: { unlockAll: true }, taaruf: { ...S.taaruf, done: true } });
+    Object.assign(S, { onboarded: true, profile: { handle: 'Quiet Jasmine', gender: 'man', age: '25–29', region: 'Lahore' }, demo: { unlockAll: true }, admin: true, taaruf: { ...S.taaruf, done: true } });
     save();
   });
   await page.reload();

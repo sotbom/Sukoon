@@ -1,6 +1,6 @@
 {
   "name": "sukoon-prototype",
-  "version": "0.12.3",
+  "version": "0.13.0",
   "private": true,
   "type": "module",
   "description": "Marriage preparation and intentional matchmaking: learning-first prototype (working title: Sukoon).",
@@ -11,14 +11,15 @@
     "android:open": "cap open android",
     "test": "node --test tests/*.test.mjs",
     "test:browser": "node tests/browser-smoke.mjs && node tests/browser-path.mjs && node tests/browser-lessons.mjs",
-    "test:sql": "./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/01_02_foundation.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/04_conversation.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/08_interest_and_parting.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/09_backup.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/10_push_count.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/23_smart_reports.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/24_storage_limits.test.sql",
+    "test:sql": "./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/01_02_foundation.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/04_conversation.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/08_interest_and_parting.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/09_backup.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/10_push_count.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/23_smart_reports.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/25_light_steps.test.sql",
     "test:admin": "./supabase/tests/harness.sh sukoon_e2e && node tests/browser-admin.mjs",
     "test:pilot": "./supabase/tests/harness.sh sukoon_e2e && node tests/browser-pilot.mjs",
     "test:names": "./supabase/tests/harness.sh sukoon_e2e && node tests/browser-names.mjs",
     "test:stars": "./supabase/tests/harness.sh sukoon_e2e && node tests/browser-stars.mjs",
     "test:account": "./supabase/tests/harness.sh sukoon_e2e && node tests/browser-account.mjs",
     "test:two-phones": "./supabase/tests/harness.sh sukoon_e2e && node tests/browser-two-phones.mjs",
-    "test:reports": "./supabase/tests/harness.sh sukoon_e2e && node tests/browser-smart-reports.mjs"
+    "test:reports": "./supabase/tests/harness.sh sukoon_e2e && node tests/browser-smart-reports.mjs",
+    "test:light-steps": "./supabase/tests/harness.sh sukoon_e2e && node tests/browser-light-steps.mjs"
   },
   "dependencies": {
     "@capacitor-community/privacy-screen": "~8.0.0",

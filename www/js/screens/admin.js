@@ -342,6 +342,33 @@ export function Admin() {
     } catch (e) { into.replaceChildren(h('p', { class: 'lock-msg' }, e?.message || 'That did not work.')); }
   }
 
+  // ── Lights and testers (D-102, supabase/25_light_steps.sql) ──
+  // How far a seeker is along the seven lights, and the tester switch: a tester may use "Unlock everything" in Me.
+  const mayTest = () => role === 'owner' || role === 'moderator';
+  function lightsBox(p) {
+    const box = h('div', { class: 'adm-lights', 'aria-live': 'polite' });
+    if (!p?.id || p.role === 'wali') return box;
+    const paint = async () => {
+      let x = null;
+      try { x = await Srv.adminLights(p.id); } catch (e) { box.replaceChildren(h('p', { class: 'lock-msg small' }, e.message || 'That did not work.')); return; }
+      if (!x) return box.replaceChildren();   // a server without step 27
+      const line = `${x.lights} of 7 lights lit` + (x.counted !== x.lights ? ` (counted as ${x.counted}: everything unlocked)` : '') + (x.tester ? ' · tester' : '');
+      const btn = mayTest() && !x.admin && h('button', { class: 'btn btn-quiet' }, x.tester ? 'Remove tester' : 'Make tester');
+      if (btn) btn.onclick = async () => {
+        const on = !x.tester;
+        if (!(await confirmSheet({ title: on ? `Make ${who(p)} a tester?` : `Remove ${who(p)} as a tester?`,
+          body: on ? 'A tester can switch on “Unlock everything” in Me: all lessons open, and Explore counts them as having all seven lights. Use it only for people who test the app.' : 'They go back to their own lights. “Unlock everything” is switched off for them.',
+          yes: on ? 'Make tester' : 'Remove tester', no: 'Cancel' }))) return;
+        btn.disabled = true;
+        try { await Srv.adminSetTester(p.id, on); toast(on ? 'They are a tester now' : 'They are no longer a tester'); await paint(); }
+        catch (e) { btn.disabled = false; toast(e.message || 'That did not work.'); }
+      };
+      box.replaceChildren(h('p', { class: 'small' }, line), btn ? h('div', { class: 'adm-actions' }, btn) : null);
+    };
+    paint();
+    return box;
+  }
+
   // ── People: look one up by sign-in ID; everyone suspended ──
   async function people() {
     busy();
@@ -362,6 +389,7 @@ export function Admin() {
           p.banned && h('p', { class: 'adm-warn' }, `${until(p).replace(/^s/, 'S')}, since ${when(p.banned_at)}${p.ban_reason ? ': ' + p.ban_reason : ''}`),
           Array.isArray(p.warning_list) && p.warning_list.length > 0 && h('details', { class: 'adm-table' }, h('summary', {}, plural(p.warning_list.length, 'message from Sukoon', 'messages from Sukoon') + ' (warnings and notes)'),
             ...p.warning_list.map((w) => h('p', { class: 'small' }, `${w.kind === 'note' ? 'Note · ' : ''}${when(w.at)} · by ${w.by || 'a removed admin'}${w.withdrawn_at ? ' · withdrawn' : ''}${w.seen_at ? ' · read' : ' · not read yet'}: `, h('span', { class: 'muted' }, w.message)))),
+          lightsBox(p),
           personActions(p, reload),
           role === 'owner' && !p.admin && !p.banned && h('div', { class: 'adm-actions' }, h('button', { class: 'btn btn-quiet', onclick: () => makeAdmin(p, reload) }, 'Make admin'))) : h('p', { class: 'muted' }, 'No account with that ID.'));
       } catch (e) { found.replaceChildren(h('p', { class: 'lock-msg' }, e.message || 'That did not work.')); }
@@ -369,9 +397,10 @@ export function Admin() {
     };
     find.onclick = look;
     id.addEventListener('keydown', (e) => { if (e.key === 'Enter') look(); });
-    let banned = [];
+    let banned = [], testers = [];
     const nowali = h('div', { class: 'adm-body' }, h('p', { class: 'muted' }, 'Loading…'));
     try { banned = await Srv.adminBanned(); } catch (e) { return failed(e); }
+    try { testers = await Srv.adminTesters(); } catch { testers = []; }
     body.replaceChildren(
       h('div', { class: 'wali-form' }, h('label', {}, h('span', {}, 'Find a person by sign-in ID'), id), find), found,
       h('h2', { class: 'block-h adm-sub' }, 'Suspended now'),
@@ -381,6 +410,11 @@ export function Admin() {
         p.ban_reason && h('blockquote', { class: 'adm-note' }, p.ban_reason),
         p.purge_at && h('p', { class: 'adm-warn small' }, `Deleted for good on ${day(p.purge_at)} unless the suspension is lifted.`),
         personActions(p, reload))) : [h('p', { class: 'muted' }, 'Nobody is suspended.')]),
+      h('h2', { class: 'block-h adm-sub' }, 'Testers'),
+      h('p', { class: 'muted small' }, 'Testers may use “Unlock everything”. Look a person up above to make them a tester, or to remove them.'),
+      ...(testers.length ? testers.map((t) => h('article', { class: 'adm-card' },
+        h('div', { class: 'adm-head' }, h('b', {}, who(t)), h('small', {}, when(t.since))),
+        lightsBox(t))) : [h('p', { class: 'muted' }, 'No testers yet.')]),
       h('h2', { class: 'block-h adm-sub' }, 'Going on without a wali'), nowali);
     noWali(nowali);
   }

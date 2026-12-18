@@ -9,7 +9,7 @@
 // show it as text, never as markup.
 
 import * as Srv from './server.js';
-import { S, save } from './store.js';
+import { S, save, litCount, mayUnlock } from './store.js';
 import { SECTIONS } from './content/together.js';
 import { TOPICS } from './content/people.js';
 import * as P from './shared-path.js';
@@ -29,7 +29,7 @@ const SCALES = ['pace', 'social'];
 const LISTS = ['languages', 'topics'];
 
 // A person from the server -> the record the screens use. Never trusts the card's shape.
-export function peerFrom({ uid, handle, gender, card, pathId = null }) {
+export function peerFrom({ uid, handle, gender, card, pathId = null, lights = null }) {
   const c = card && typeof card === 'object' && !Array.isArray(card) ? card : {};
   const narr = {};
   for (const n of Array.isArray(c.narratives) ? c.narratives.slice(0, 8) : []) if (n && NARRATIVE.includes(n.key)) narr[n.key] = para(n.text, 900);
@@ -42,6 +42,7 @@ export function peerFrom({ uid, handle, gender, card, pathId = null }) {
   for (const k of LISTS) if (Array.isArray(raw[k])) prefs[k] = raw[k].filter((x) => typeof x === 'string').slice(0, 20).map((x) => line(x, 40)).filter(Boolean);
   return {
     id: idFor(uid), uid: String(uid), live: true, pathId,
+    lights: Number.isInteger(lights) && lights >= 0 && lights <= 7 ? lights : null,   // lit lights, for the dots (D-102)
     handle: line(handle, 40) || 'Someone', g: gender === 'man' ? 'man' : 'woman',
     age: line(c.age, 20), region: line(c.region, 40),
     stage: narr.stage || '', about: narr.about || '', hopes: narr.hopes || '', essentials: narr.essentials || '', flexible: narr.flexible || '',
@@ -52,7 +53,30 @@ export function peerFrom({ uid, handle, gender, card, pathId = null }) {
 // ───────────── Explore ─────────────
 let busy = null, lastRefresh = 0;
 const ids = () => Object.keys(S.live.peers);
-const snapshot = () => JSON.stringify([S.live.peers, S.live.listed, S.live.sent, S.live.admirers, ids().map((id) => [S.people[id], S.shared[id], !!S.stars[id]])]);
+const snapshot = () => JSON.stringify([S.live.peers, S.live.listed, S.live.sent, S.live.admirers, S.live.waiting, S.access, ids().map((id) => [S.people[id], S.shared[id], !!S.stars[id]])]);
+
+// ───────────── my lights (D-102, step 27) ─────────────
+// Tell the server how many lights are lit on this phone, and learn what Explore allows me. The server cannot read
+// the lessons, so this number is all it knows; it only goes up. "Unlock everything" is passed on for admins and
+// testers, and switched off here for anyone the server does not allow. Null access: a server without step 27.
+export async function syncLights() {
+  if (!active()) return null;
+  let a = await Srv.setMyLights(litCount());
+  if (a) {
+    if (S.demo.unlockAll && !a.may_unlock && !S.admin) S.demo.unlockAll = false;
+    if (a.may_unlock && !!S.demo.unlockAll !== !!a.unlock_all) a = (await Srv.setUnlockAll(!!S.demo.unlockAll)) || a;
+  }
+  S.access = a || null;
+  save();
+  return S.access;
+}
+export async function setUnlock(on) {
+  if (on && !mayUnlock()) throw new Error('Only admins and testers can unlock everything.');
+  S.demo.unlockAll = !!on; save();
+  if (active()) { const a = await Srv.setUnlockAll(!!on); if (a) { S.access = a; save(); } }
+}
+// May I look at real people? With step 27, after light 1 (visible or not); before it, only while visible.
+export const browsing = () => (S.access ? !!S.access.browse : !!S.live.visible);
 
 // Bring Explore up to date: my card (when I am visible), the people I may see, and my shared paths.
 // Resolves { changed, newlyMutual: [ids] }. Calls close together share one request.
@@ -64,10 +88,11 @@ export function refresh({ force = false } = {}) {
     try {
       if (!S.live.at) await learnVisibility().catch(() => {}); // first time on this device: the server knows whether I am visible
       if (S.live.visible) await Srv.syncProfile();
+      await syncLights().catch(() => {});
       ensureChatKey().catch(() => {});   // so that the other person can write to me as soon as a conversation opens
       const paths = await Srv.myPaths();
-      const found = S.live.visible ? await Srv.explorePeople() : [];
-      const stars = S.live.visible ? await Srv.myStars().catch(() => null) : null;
+      const found = browsing() ? await Srv.exploreList() : [];
+      const stars = browsing() ? await Srv.myStars().catch(() => null) : null;
       lastRefresh = Date.now();
       return apply(found, paths, stars);
     } finally { busy = null; }
@@ -83,13 +108,14 @@ function apply(found, paths, stars = null) {
     for (const uid of stars) S.stars[idFor(uid)] = true;
   }
   const was = Object.fromEntries(ids().map((id) => [id, S.people[id]]));
-  const peers = {}, listed = [], sent = [], admirers = [];
+  const peers = {}, listed = [], sent = [], admirers = [], waiting = [];
   for (const row of found) {
-    const rec = peerFrom({ uid: row.id, handle: row.handle, gender: row.gender, card: row.card });
+    const rec = peerFrom({ uid: row.id, handle: row.handle, gender: row.gender, card: row.card, lights: row.lights });
     peers[rec.id] = rec;
     if (row.interested) { sent.push(rec.id); if (S.people[rec.id] !== 'mutual') S.people[rec.id] = 'sent'; }
     else { listed.push(rec.id); if (S.people[rec.id] === 'sent') delete S.people[rec.id]; }
     if (row.admires === true && !row.interested) admirers.push(rec.id);   // interested in me, not yet answered (D-65)
+    if (row.admires === true && row.interested) waiting.push(rec.id);     // mutual, waiting for the lessons (D-102)
   }
   const newlyMutual = [];
   for (const row of paths) {
@@ -106,7 +132,7 @@ function apply(found, paths, stars = null) {
   forgetVanished(paths);
   // a person who is nowhere any more (turned invisible, never answered) is forgotten, unless I passed or stepped back
   for (const id of Object.keys(S.people)) if (P.isLive(id) && !peers[id] && S.people[id] !== 'ended' && S.people[id] !== 'passed') delete S.people[id];
-  S.live.peers = peers; S.live.listed = listed; S.live.sent = sent; S.live.admirers = admirers; S.live.at = Date.now();
+  S.live.peers = peers; S.live.listed = listed; S.live.sent = sent; S.live.admirers = admirers; S.live.waiting = waiting; S.live.at = Date.now();
   save();
   return { changed: snapshot() !== before, newlyMutual };
 }

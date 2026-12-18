@@ -196,7 +196,7 @@ try {
 
   // ── 6. B is interested too: it is mutual, for both ──
   await B.page.locator('.pc').click(); await B.wait(700);
-  await click(B, 'Express interest'); await B.wait(1800);
+  await click(B, 'Answer their interest'); await B.wait(1800);   // the one who is interested in B is answered (D-102 wording)
   await waitFor(B, 'It is mutual');
   await shot(B, '24-it-is-mutual');
   assert.equal(await sql('select count(*) from public.paths'), '1', 'one path now exists');
