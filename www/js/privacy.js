@@ -1,4 +1,4 @@
-// No screenshots of private screens (0.12.2, D-100). On the Android app, a screen that shows a real person's photo,
+// No screenshots of private screens (0.12.3, D-101). On the Android app, a screen that shows a real person's photo,
 // a conversation, a shared copy for a wali, or the admin console is marked secure (Android's FLAG_SECURE, through the
 // plugin @capacitor-community/privacy-screen): screenshots and screen recordings come out black, and the screen is
 // blank in the list of recent apps. Every other screen (lessons, journal, Explore cards) can be captured as before.

@@ -33,6 +33,7 @@ All v0.6 and v0.7 features for real people are **Tested and not Verified**. The 
 |---|---|---|---|---|
 | Seven lights, 21 lessons, 96 steps, 11 step types | Tested | n/a | 0.1 | Counted by script on 18 Nov. Draft content. **Not reviewed** by scholars or counsellors. |
 | Seven lights revised from the owner's review: story pages, Qur'an and hadith passages (Arabic, translation, reference), pink terms, green and blue apology marks (D-98) | Tested | n/a | 0.12.0 | 8 multi-page stories, 5 passage steps. **Not reviewed** by scholars yet. Scholar and speaker tags: Planned. |
+| Plain-English Hudaybiyyah story; lessons on jahez and caste (D-100) | Tested | n/a | 0.12.2 | 23 lessons. **Not reviewed** by scholars yet. Urdu: Planned. |
 | 30 flashcards and Review (spaced repetition, no streaks) | Tested | n/a | 0.1 | |
 | Private journal | Tested | n/a | 0.1 | Never used for matching. |
 | Graded sliders (7 positions, phrased) | Tested | n/a | 0.3.1 | 3 sliders. |
@@ -66,7 +67,7 @@ All v0.6 and v0.7 features for real people are **Tested and not Verified**. The 
 | Stronger new passwords (D-97) | Tested | Android and web | 0.11.1 | At least 8 characters (owner's minimum); common passwords, runs and the Sukoon ID refused. Old passwords keep working. |
 | Storage limits before the pilot (D-97) | Tested | Server | 0.11.1 | Script 24: copies over 1 MB and photos only for pilot members and admins while invite only. |
 | Bot check on new accounts only (D-99) | Tested | Android and web | 0.12.1 | Cloudflare Turnstile on the create-account screen; Edge Function `signup` creates the account. Sign-in never checked. Real Cloudflare check not yet run on a phone. |
-| No screenshots of private screens; no Android data backup (D-100) | Tested | Android only | 0.12.2 | Conversation, introduction with photos, My photo, admin console, wali's shared copy. Real phone not yet checked. |
+| No screenshots of private screens; no Android data backup (D-101) | Tested | Android only | 0.12.3 | Conversation, introduction with photos, My photo, admin console, wali's shared copy. Real phone not yet checked. |
 | Full-screen warning and suspension; suspension keeps learning open (D-92) | Tested | n/a | 0.10.2 | Yellow warning and red suspension screens with a falling sign and a countdown; live, at sign-in and by notification; sign-in stays open; Explore shows "closed for now". |
 | Messages shared in a report (D-91) | Tested | n/a | 0.10.1 | Last 5/10/15 or from a point (timeline pointer); proven by fingerprints; admins read, viewers cannot; erased 90 days after the case closes. |
 | Cases, warnings, suspensions for some days (D-90) | Tested | n/a | 0.10.0 | Both IDs and records in a case; warn either side; suspend 1 to 365 days or until lifted. |

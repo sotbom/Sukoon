@@ -7,9 +7,11 @@ const { LIGHTS, LESSONS, CARDS, passage } = await import('../www/js/content/jour
 const steps = LESSONS.flatMap((l) => l.steps.map((s) => ({ ...s, lesson: l.id })));
 const KNOWN = ['read', 'breathe', 'flip', 'choice', 'multi', 'sort', 'order', 'build', 'poll', 'scale', 'reflect', 'story', 'verse'];
 
-test('seven lights, three lessons each, every step of a known type', () => {
+test('seven lights, three lessons each (four in Niyyah and Ghar), every step of a known type', () => {
   assert.equal(LIGHTS.length, 7);
-  LIGHTS.forEach((l) => assert.equal(l.lessons.length, 3, l.id));
+  LIGHTS.forEach((l) => assert.equal(l.lessons.length, ['niyyah', 'ghar'].includes(l.id) ? 4 : 3, l.id));
+  assert.deepEqual(LIGHTS[0].lessons.map((l) => l.id), ['niyyah-1', 'niyyah-2', 'niyyah-caste', 'niyyah-3']);
+  assert.deepEqual(LIGHTS[4].lessons.map((l) => l.id), ['ghar-1', 'ghar-2', 'ghar-jahez', 'ghar-3']);
   steps.forEach((s) => assert.ok(KNOWN.includes(s.t), `${s.lesson}: unknown step ${s.t}`));
 });
 
@@ -57,4 +59,23 @@ test('coloured sort items say the same words as their plain text', () => {
     assert.equal(html.replace(/<[^>]+>/g, ''), text);
   });
   CARDS.forEach((c) => assert.ok(c.front && c.back));
+});
+
+test('Hudaybiyyah in plain words (owner field test, 18 Dec): words to know, many pages, a check, local spelling', () => {
+  const lesson = LESSONS.find((l) => l.id === 'aaina-3');
+  const i = lesson.steps.findIndex((s) => s.t === 'story');
+  const st = lesson.steps[i];
+  assert.ok(st.pages.length >= 14);
+  assert.equal(st.pages[1].title, 'Words to know');
+  assert.equal(lesson.steps[i + 1].t, 'choice', 'a quick check right after the story');
+  const text = JSON.stringify(st);
+  assert.ok(text.includes('ahram') && !/ihram/i.test(text));
+  assert.ok(text.includes('Fatah-e-Makkah'));
+});
+
+test('jahez and caste each have their own lesson, with a story before the journal', () => {
+  for (const id of ['niyyah-caste', 'ghar-jahez']) {
+    const t = LESSONS.find((l) => l.id === id).steps.map((s) => s.t);
+    assert.ok(t.indexOf('story') >= 0 && t.indexOf('story') < t.indexOf('reflect'), id);
+  }
 });

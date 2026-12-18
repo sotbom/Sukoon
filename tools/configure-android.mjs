@@ -35,7 +35,7 @@ if(!text.includes('Sukoon: one fixed debug key')){
 }
 await writeFile(path,text);console.log(`Android version ${pkg.version} (${code}), signed with android-overlay/debug.keystore`);
 
-// No automatic backup of the app's data to Google, and none copied phone-to-phone (D-100, 0.12.2). Everything Sukoon
+// No automatic backup of the app's data to Google, and none copied phone-to-phone (D-101, 0.12.3). Everything Sukoon
 // keeps is locked with the password anyway; its own locked copy on the server (D-69) brings it back on a new phone.
 // android-overlay/res/xml/data_extraction_rules.xml excludes everything for Android 12 and later.
 const manifestPath=new URL('../android/app/src/main/AndroidManifest.xml',import.meta.url);

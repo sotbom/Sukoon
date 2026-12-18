@@ -1,4 +1,4 @@
-// No screenshots of private screens (0.12.2, D-100): which screens are secure, and the flag follows them.
+// No screenshots of private screens (0.12.3, D-101): which screens are secure, and the flag follows them.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 const Privacy = await import('../www/js/privacy.js');

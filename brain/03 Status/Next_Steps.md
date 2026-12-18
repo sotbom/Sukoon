@@ -2,7 +2,7 @@
 title: Next Steps and Roadmap to v1.0
 type: status
 baseline: v0.7.0
-updated: 2026-12-16
+updated: 2026-12-18
 ---
 
 # Next Steps
@@ -94,7 +94,8 @@ updated: 2026-12-16
 
 **v0.12.1: a bot check only when an account is created (D-99).** **Tested** in a browser with a stand-in for Cloudflare; the real check needs a phone. **Owner:** follow `docs/SIGNUP_CHECK_SETUP.md`: add the secret `TURNSTILE_SECRET`, deploy the Edge Function `signup` with Verify JWT off, merge, build the APK, install on every test phone, create one new test account, and only then switch off "Allow new users to sign up" in Supabase. No SQL step.
 
-**v0.12.2: no screenshots of private screens; no Android backup of app data (D-100).** **Tested** (unit) and the Android build on GitHub. No SQL step. **Owner:** merge, build the APK, install. Then try a screenshot in a conversation (it should be black or refused) and on a lesson (it should work as before). Open Recent apps while in a conversation: the Sukoon card should be blank.
+**v0.12.2: plain-English Hudaybiyyah story; new lessons on jahez and caste (D-100).** **Tested.** **Owner:** merge, build the APK, read Aaina 3, Niyyah › Caste and Ghar › Jahez; field-test again with a basic English reader. Scholars to check the new passages and the caste wording. A person who already finished Niyyah must do the caste lesson before Explore opens again. **Later:** Urdu for the whole app; more local issues (watta satta, wedding costs, inheritance, cousin marriage, remarriage).
+**v0.12.3: no screenshots of private screens; no Android backup of app data (D-101).** **Tested** (unit) and the Android build on GitHub. No SQL step. **Owner:** merge, build the APK, install. Then try a screenshot in a conversation (it should be black or refused) and on a lesson (it should work as before). Open Recent apps while in a conversation: the Sukoon card should be blank.
 
 **v0.12.0: the seven lights revised, with story and passage pages (D-98).** **Tested** (`tests/lessons.test.mjs`, `tests/browser-lessons.mjs`). **Owner:** merge, build the APK, and read through the lessons (Me › prototype controls › unlock all helps). Then have scholars check every Arabic passage, translation and reference, and the seerah stories. No SQL step. **Later task:** tags for scholars and speakers on the profile (needs a database change).
 
