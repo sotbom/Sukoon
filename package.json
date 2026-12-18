@@ -1,6 +1,6 @@
 {
   "name": "sukoon-prototype",
-  "version": "0.12.1",
+  "version": "0.12.2",
   "private": true,
   "type": "module",
   "description": "Marriage preparation and intentional matchmaking: learning-first prototype (working title: Sukoon).",
@@ -21,6 +21,7 @@
     "test:reports": "./supabase/tests/harness.sh sukoon_e2e && node tests/browser-smart-reports.mjs"
   },
   "dependencies": {
+    "@capacitor-community/privacy-screen": "~8.0.0",
     "@capacitor/android": "^8.0.0",
     "@capacitor/app": "^8.0.0",
     "@capacitor/core": "^8.0.0",

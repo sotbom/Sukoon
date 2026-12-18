@@ -94,6 +94,8 @@ updated: 2026-12-16
 
 **v0.12.1: a bot check only when an account is created (D-99).** **Tested** in a browser with a stand-in for Cloudflare; the real check needs a phone. **Owner:** follow `docs/SIGNUP_CHECK_SETUP.md`: add the secret `TURNSTILE_SECRET`, deploy the Edge Function `signup` with Verify JWT off, merge, build the APK, install on every test phone, create one new test account, and only then switch off "Allow new users to sign up" in Supabase. No SQL step.
 
+**v0.12.2: no screenshots of private screens; no Android backup of app data (D-100).** **Tested** (unit) and the Android build on GitHub. No SQL step. **Owner:** merge, build the APK, install. Then try a screenshot in a conversation (it should be black or refused) and on a lesson (it should work as before). Open Recent apps while in a conversation: the Sukoon card should be blank.
+
 **v0.12.0: the seven lights revised, with story and passage pages (D-98).** **Tested** (`tests/lessons.test.mjs`, `tests/browser-lessons.mjs`). **Owner:** merge, build the APK, and read through the lessons (Me › prototype controls › unlock all helps). Then have scholars check every Arabic passage, translation and reference, and the seerah stories. No SQL step. **Later task:** tags for scholars and speakers on the profile (needs a database change).
 
 **Backlog (owner idea, 12 Dec, not for now):** show in Explore only people whose non-negotiables are the same or similar to mine, so each person's Explore fits them (D-86). Needs a clear list of which answers count as non-negotiable, and the owner's yes on how strict "similar" is.

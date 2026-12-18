@@ -34,3 +34,14 @@ if(!text.includes('Sukoon: one fixed debug key')){
   text=text.slice(0,open)+signing(keystore)+text.slice(open);
 }
 await writeFile(path,text);console.log(`Android version ${pkg.version} (${code}), signed with android-overlay/debug.keystore`);
+
+// No automatic backup of the app's data to Google, and none copied phone-to-phone (D-100, 0.12.2). Everything Sukoon
+// keeps is locked with the password anyway; its own locked copy on the server (D-69) brings it back on a new phone.
+// android-overlay/res/xml/data_extraction_rules.xml excludes everything for Android 12 and later.
+const manifestPath=new URL('../android/app/src/main/AndroidManifest.xml',import.meta.url);
+let manifest=await readFile(manifestPath,'utf8');
+if(!/android:allowBackup="(true|false)"/.test(manifest))throw Error('No android:allowBackup in AndroidManifest.xml');
+manifest=manifest.replace(/android:allowBackup="true"/,'android:allowBackup="false"');
+if(!manifest.includes('android:fullBackupContent='))manifest=manifest.replace('android:allowBackup="false"','android:allowBackup="false"\n        android:fullBackupContent="false"');
+if(!manifest.includes('android:dataExtractionRules='))manifest=manifest.replace('android:allowBackup="false"','android:allowBackup="false"\n        android:dataExtractionRules="@xml/data_extraction_rules"');
+await writeFile(manifestPath,manifest);console.log('Android backup of app data: off');
