@@ -39,18 +39,34 @@ test('no account on this phone: nothing to sign in to', async () => {
   assert.equal(calls.length, 0);
 });
 
-test('an account made while offline is created now, then marked as made', async () => {
+test('an account made offline before 0.12.1 is never created without the Turnstile check (D-99)', async () => {
   S.session = null; S.account = { id: 'SK-CCCC-DDDD', pending: true };
-  fake((url) => url.includes('/signup') ? reply(200, session(2)) : reply(500, {}));
+  fake((url) => url.includes('/signup') ? reply(200, session(2)) : reply(400, { error_code: 'invalid_credentials' }));
+  await assert.rejects(Srv.reconnect('a good password'), (e) => e.kind === 'credentials');
+  assert.ok(!calls.some((c) => c.url.includes('/signup')), 'no sign-up is tried from here');
+  assert.equal(S.account.pending, true);
+});
+
+test('an offline account that already exists signs in', async () => {
+  S.session = null; S.account = { id: 'SK-CCCC-DDDD', pending: true };
+  fake(() => reply(200, session(3)));
   assert.equal(await Srv.reconnect('a good password'), true);
   assert.equal(S.account.pending, false);
 });
 
-test('an offline account that already exists signs in instead', async () => {
-  S.session = null; S.account = { id: 'SK-CCCC-DDDD', pending: true };
-  fake((url) => url.includes('/signup') ? reply(422, { error_code: 'user_already_exists' }) : reply(200, session(3)));
-  assert.equal(await Srv.reconnect('a good password'), true);
-  assert.equal(S.account.pending, false);
+test('a new account goes through the signup function with the Turnstile answer, then signs in (D-99)', async () => {
+  S.session = null;
+  fake((url) => url.includes('/functions/v1/signup') ? reply(200, { ok: true }) : url.includes('grant_type=password') ? reply(200, session(5)) : reply(500, {}));
+  await Srv.signUp('sk-eeee-ffff', 'a good password', 'cf-answer');
+  const asked = calls.find((c) => c.url.includes('/functions/v1/signup'));
+  assert.deepEqual(asked.body, { id: 'SK-EEEE-FFFF', password: 'a good password', token: 'cf-answer' });
+  assert.ok(!calls.some((c) => c.url.includes('/auth/v1/signup')), 'Supabase\'s own sign-up is not used');
+  assert.equal(Srv.signedIn(), true);
+  await assert.rejects(Srv.signUp('SK-EEEE-FFFF', 'a good password', null), (e) => e.kind === 'check', 'no answer: nothing is sent');
+  fake((url) => url.includes('/functions/v1/signup') ? reply(409, { error: 'taken' }) : reply(500, {}));
+  await assert.rejects(Srv.signUp('SK-EEEE-FFFF', 'a good password', 'cf'), (e) => e.kind === 'taken');
+  fake(() => reply(403, { error: 'check' }));
+  await assert.rejects(Srv.signUp('SK-EEEE-FFFF', 'a good password', 'cf'), (e) => e.kind === 'check');
 });
 
 test('a wrong password says so and stays signed out', async () => {

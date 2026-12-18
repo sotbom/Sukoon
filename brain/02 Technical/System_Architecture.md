@@ -54,7 +54,7 @@ flowchart LR
 - Postgres with **Row Level Security on every table**. Direct table access is minimal; most access goes through `security definer` functions with `set search_path = ''` and explicit `grant execute to authenticated`; the `anon` (not signed-in) role gets nothing.
 - Authentication: Supabase Auth with email+password where the "email" is the placeholder; **Confirm email is off**, anonymous sign-ins off. Source: owner report, 15 Nov (see the server setup log in the project notes).
 - Details of tables and functions: [[Database_Documentation]].
-- No Edge Functions, no Storage buckets, no Realtime, no cron jobs are used in v0.7. Source: code (no code references them).
+- No Edge Functions, no Storage buckets, no Realtime, no cron jobs are used in v0.7. Source: code (no code references them). From 0.8.3 the Edge Function `push` sends notifications; from 0.12.1 the Edge Function `signup` creates every new account after a Cloudflare Turnstile check (D-99), and Supabase's own sign-up is off.
 
 ## 4. Build and delivery
 

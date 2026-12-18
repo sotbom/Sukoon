@@ -6,4 +6,7 @@ export const SERVER = {
   // People sign in with an ID, not an email. Supabase needs an address, so the ID is paired with this
   // domain, which can never exist or receive mail. Nobody ever sees or types it.
   idDomain: 'id.sukoon.invalid',
+  // Cloudflare Turnstile, the check that a new account is made by a person (D-99). The site key is public by design;
+  // its secret half is kept only by the server function supabase/functions/signup.
+  turnstileSiteKey: '0x4AAAAAAG1g3f1tGHrOVk1W',
 };

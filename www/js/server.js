@@ -36,11 +36,18 @@ function keep(json) {
 }
 
 export const signedIn = () => !!S.session?.access;
-export async function signUp(id, password) {
-  const r = await call('/auth/v1/signup', { method: 'POST', body: { email: emailOf(id), password } });
-  if (!r.ok) throw fail(r, 'The account could not be created.');
-  if (!r.json?.access_token) throw new ServerError('server', 'The account was created but not signed in. Check that “Confirm email” is off in Supabase.');
-  keep(r.json);
+// A new account (0.12.1, D-99): only through the server function "signup", which first checks the Turnstile answer
+// (turnstile.js) with Cloudflare. Supabase's own sign-up is switched off. Then an ordinary sign-in, with no check.
+export async function signUp(id, password, check) {
+  if (!check) throw new ServerError('check', 'Creating an account needs a connection and a quick check that you are a person. Please try again.');
+  const r = await call('/functions/v1/signup', { method: 'POST', body: { id: String(id).trim().toUpperCase(), password, token: check } });
+  if (!r.ok) {
+    const code = r.json?.error;
+    if (r.status === 409 || code === 'taken') throw new ServerError('taken', 'That ID is already in use.');
+    if (r.status === 403 || code === 'check') throw new ServerError('check', 'The check that you are a person did not pass. Please try again.');
+    throw fail(r, 'The account could not be created.');
+  }
+  await signIn(id, password);
 }
 export async function signIn(id, password) {
   const r = await call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: emailOf(id), password } });
@@ -76,8 +83,9 @@ export async function reconnect(password) {
   const id = S.account?.id;
   if (!id || !password) return false;
   if (S.account.pending) {
-    try { await signUp(id, password); }
-    catch (e) { if (e.kind !== 'taken') throw e; await signIn(id, password); }
+    // Made offline before 0.12.1 (D-99): a new account now needs the Turnstile check, which only the screen that
+    // creates an account has. So here it can only be signed in to, if it already exists (V-12).
+    await signIn(id, password);
     S.account = { ...S.account, pending: false }; save();
   } else {
     await signIn(id, password);

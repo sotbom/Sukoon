@@ -72,8 +72,9 @@ Severity: **S1** must fix before any outside tester · **S2** fix before a wider
 | V-05 | **Content** (lessons, shared questions, no-wali pledges) not reviewed by scholars, counsellors or safeguarding advisers; **fiqh review** of the no-wali route and pledges pending. **0.12.0 (D-98):** the revised lessons now quote Qur'an verses and hadith in Arabic with translation and reference, and tell seerah stories; the owner will have scholars check every passage, translation, reference and story wording before real users. |
 | V-06 | **Device lock** (password vault) not reviewed by a security specialist. |
 | V-07 | Not tested with screen readers; English only. |
-| V-08 | **Anyone can create an account** (16 Dec security review): the invite-only pilot gates Explore, not sign-up. 0.11.1 limits what such accounts can store; a Turnstile check on sign-up is the planned fix. Photos and Shared Path answers are stored readable (protected by database rules only). The APK is signed with the public debug key. |
-| V-09 | `tests/browser-quick.mjs` fails at its first step on main: it expects the journey after an account is made, but the PIN is required since 0.10.5. |
+| V-10 | **Anyone can create an account** (16 Dec security review; **closed by 0.12.1 once the owner switches Supabase's own sign-up off**: new accounts then need the Turnstile check, D-99): the invite-only pilot gates Explore, not sign-up. 0.11.1 limits what such accounts can store; a Turnstile check on sign-up is the planned fix. Photos and Shared Path answers are stored readable (protected by database rules only). The APK is signed with the public debug key. |
+| V-11 | `tests/browser-quick.mjs` fails at its first step on main: it expects the journey after an account is made, but the PIN is required since 0.10.5. |
+| V-12 | An account made **offline** before 0.12.1 (shown in Me as "Your account is created when you are next online") can no longer be created on the server, because a new account needs the Turnstile check, which only the create-account screen has. Such a phone keeps working offline; to get onto the server, remove the account from the phone (Me) and create a new one. Very unlikely in the pilot. |
 | V-08 | Test coverage of scripts 01 and 02 exists only as earlier local runs; not stored in the folder. |
 
 ## E. Already fixed (history, for context)

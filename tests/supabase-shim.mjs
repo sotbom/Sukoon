@@ -9,6 +9,7 @@
 // It is NOT PostgREST: it understands only the few request shapes the app uses, and refuses the rest.
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { readRequest } from '../supabase/functions/signup/index.ts';
 
 const ID = /^[a-z_][a-z0-9_]*$/;
 const lit = (v) => {
@@ -18,6 +19,14 @@ const lit = (v) => {
   return `'${JSON.stringify(v).replace(/'/g, "''")}'::jsonb`;
 };
 const TABLES = new Set(['profiles', 'wali_links', 'wali_requests']);
+
+// Cloudflare Turnstile, imitated for the browser tests (D-99): the widget answers at once with this token, and the
+// "signup" function above accepts only it. Call fakeTurnstile(ctx) next to the route for the server.
+export const FAKE_TURNSTILE_TOKEN = 'fake-turnstile-token-for-tests';
+const FAKE_TURNSTILE_JS = `(() => { let o = null; const answer = () => setTimeout(() => o && o.callback(${JSON.stringify(FAKE_TURNSTILE_TOKEN)}), 50);
+  window.turnstile = { render(box, opts) { o = opts; window.__turnstileRendered = (window.__turnstileRendered || 0) + 1; answer(); return 'w1'; }, reset() { answer(); }, remove() {} }; })();`;
+export const fakeTurnstile = (ctx) => ctx.route('https://challenges.cloudflare.com/**', (route) =>
+  route.fulfill({ status: 200, contentType: 'text/javascript', body: FAKE_TURNSTILE_JS }));
 
 export function createShim({ db }) {
   const users = new Map();     // email -> { id, password }
@@ -60,15 +69,18 @@ export function createShim({ db }) {
       tokens.set(access, uid); refresh.set(ref, uid);
       return { status: 200, body: { access_token: access, token_type: 'bearer', expires_in: 3600, refresh_token: ref, user: { id: uid, email } } };
     };
-    if (path === '/auth/v1/signup') {
-      const email = String(body?.email || '').toLowerCase();
-      if (!email || String(body?.password || '').length < 6) return { status: 422, body: { error_code: 'weak_password', msg: 'Password should be at least 6 characters.' } };
-      if (users.has(email)) return { status: 422, body: { error_code: 'user_already_exists', msg: 'User already registered' } };
+    // Supabase's own sign-up is switched off from 0.12.1 (D-99): accounts come only through the "signup" function.
+    if (path === '/auth/v1/signup') return { status: 422, body: { error_code: 'signup_disabled', msg: 'Signups not allowed for this instance' } };
+    if (path === '/functions/v1/signup') {
+      const ask = readRequest(body);
+      if (!ask) return { status: 400, body: { error: 'bad' } };
+      if (ask.token !== FAKE_TURNSTILE_TOKEN) return { status: 403, body: { error: 'check' } };
+      if (users.has(ask.email)) return { status: 409, body: { error: 'taken' } };
       const id = randomUUID();
-      const r = await psql(`insert into auth.users (id, email) values (${lit(id)}, ${lit(email)});`);
+      const r = await psql(`insert into auth.users (id, email) values (${lit(id)}, ${lit(ask.email)});`);
       if (r.code) return dbError(r.err);
-      users.set(email, { id, password: body.password });
-      return session(id, email);
+      users.set(ask.email, { id, password: ask.password });
+      return { status: 200, body: { ok: true } };
     }
     if (path === '/auth/v1/token' && grant === 'password') {
       const u = users.get(String(body?.email || '').toLowerCase());
@@ -147,7 +159,7 @@ export function createShim({ db }) {
     if (!apikey.startsWith('sb_publishable_')) return { status: 401, body: { message: 'No API key found in request' } };
     let r;
     try {
-      r = u.pathname.startsWith('/auth/v1/') ? await auth(u.pathname, u.searchParams, body, uid, method)
+      r = u.pathname.startsWith('/auth/v1/') || u.pathname === '/functions/v1/signup' ? await auth(u.pathname, u.searchParams, body, uid, method)
         : u.pathname.startsWith('/rest/v1/') ? await rest(method, u.pathname, u.searchParams, body, uid, headers.prefer || headers.Prefer)
         : { status: 404, body: {} };
     } catch (e) { r = { status: 400, body: { message: String(e.message) } }; }
