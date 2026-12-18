@@ -196,7 +196,7 @@ try {
 
   // ── 6. B is interested too: it is mutual, for both ──
   await B.page.locator('.pc').click(); await B.wait(700);
-  await click(B, 'Express interest'); await B.wait(1800);
+  await click(B, 'Answer their interest'); await B.wait(1800);   // the one who is interested in B is answered (D-102 wording)
   await waitFor(B, 'It is mutual');
   await shot(B, '24-it-is-mutual');
   assert.equal(await sql('select count(*) from public.paths'), '1', 'one path now exists');
@@ -487,7 +487,7 @@ try {
   }
   assert.equal(await sql('select count(*) from public.photos'), '2', 'both photos are on the server');
   await shot(A, '36e-my-photo');
-  // 0.13.0 (D-102): asked once on the shared path, then a switch in the conversation; the face is the profile photo
+  // 0.13.1 (D-103): asked once on the shared path, then a switch in the conversation; the face is the profile photo
   await nav(A, pathA, 2000);
   assert.equal(await A.page.locator('.photo-reveal img').count(), 0, 'no face before both agree');
   assert.ok((await text(A, '.photo-reveal')).includes('Would you like to show your photo'), 'the one question, after the seven lights');
@@ -526,7 +526,7 @@ try {
   assert.equal(await B.page.locator('.ch-av img').count(), 0, 'one switch off hides both');
   await waitFor(A, 'The photos are hidden again.', 40000);
   assert.equal(await A.page.locator('.ch-av img').count(), 0, 'A no longer sees the face');
-  done.push('the photo is asked once after the seven lights; in the conversation a switch shows both faces as profile photos, a tap shows it large, one switch off hides both (D-102)');
+  done.push('the photo is asked once after the seven lights; in the conversation a switch shows both faces as profile photos, a tap shows it large, one switch off hides both (D-103)');
   await nav(B, chatB, 2000);
 
   // ── 14a. Ending asks for an optional reason, and whether to share it; "Stay" changes nothing (0.8.5) ──

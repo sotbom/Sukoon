@@ -1,8 +1,8 @@
--- Checks for 25_photo_profile.sql, run against the local stand-in database (see harness.sh).
--- It runs the 24 checks first (and those before), then runs script 25 twice (safe twice).
-\ir 24_storage_limits.test.sql
-\ir ../25_photo_profile.sql
-\ir ../25_photo_profile.sql
+-- Checks for 26_photo_profile.sql, run against the local stand-in database (see harness.sh).
+-- It runs the 25 checks first (and those before), then runs script 26 twice (safe twice).
+\ir 25_light_steps.test.sql
+\ir ../26_photo_profile.sql
+\ir ../26_photo_profile.sql
 
 begin;
 do $$
@@ -15,7 +15,7 @@ begin
   insert into public.profiles (id, role, handle, gender, visible) values
     (A,'seeker','Face Amna','woman',true), (B,'seeker','Face Bilal','man',true),
     (C,'seeker','Face Saad','man',true), (D,'seeker','Face Dua','woman',true);
-  perform t.ok((select count(*) from public.schema_steps where step = 27) = 1, 'step 27 is recorded once');
+  perform t.ok((select count(*) from public.schema_steps where step = 28) = 1, 'step 28 is recorded once');
   foreach pid in array array[A,B,C,D] loop perform t.as_user(pid); perform public.set_my_photo(jpg); end loop;
 
   -- before the seven lights are lit, nobody can agree
@@ -69,4 +69,4 @@ begin
   perform t.err(format('select public.reveal_photo(%L, true)', pid), 'has closed', 'no new yes on a closed introduction');
 end $$;
 rollback;
-select 'all 25_photo_profile checks passed' as result;
+select 'all 26_photo_profile checks passed' as result;

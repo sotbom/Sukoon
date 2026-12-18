@@ -1377,3 +1377,23 @@ html.still .takeover .tk-wash { clip-path: none; animation: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .sy-page, .sy-page .prose p, .sy-row, .vr-orn svg { animation: none; }
 }
+
+/* ── The lights a person has lit (D-102): seven dots, or one glowing ring when all seven are lit ── */
+.pc-name-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ld { display: inline-flex; align-items: center; gap: 3px; flex: none; }
+.ld i { width: 8px; height: 8px; border-radius: 50%; background: #d9d4ca; }
+.ld i.on { background: var(--brass, #c08a2e); box-shadow: 0 0 5px rgba(232, 176, 74, .7); }
+.ld-full i { width: 16px; height: 16px; background: transparent; border: 2.5px solid var(--brass, #c08a2e);
+  box-shadow: 0 0 8px rgba(232, 176, 74, .85), inset 0 0 4px rgba(232, 176, 74, .6); animation: ld-glow 3.2s ease-in-out infinite; }
+@keyframes ld-glow { 50% { box-shadow: 0 0 14px rgba(232, 176, 74, 1), inset 0 0 6px rgba(232, 176, 74, .8); } }
+.still .ld-full i { animation: none; }
+.p-lights { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 6px; }
+.p-lights small { color: var(--muted, #776f63); font-size: 13px; }
+.ex-steps { text-align: left; margin: 8px 0 14px; }
+.ex-steps li { display: flex; gap: 8px; align-items: flex-start; justify-content: flex-start; padding: 4px 0; color: var(--muted, #776f63); text-align: left; font-size: 15px; line-height: 1.4; }
+.ex-steps li span { flex: 1; text-align: left; }
+.ex-steps li svg { flex: none; margin-top: 3px; }
+.ex-steps li.done { color: inherit; }
+.ex-steps li.done svg { color: var(--brass, #c08a2e); }
+.ex-steps .ex-steps-n { font-weight: 600; color: inherit; padding-top: 8px; }
+.adm-lights:empty { display: none; }

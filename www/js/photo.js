@@ -1,4 +1,4 @@
-// REAL PHOTOS (0.8.2, D-61; a profile photo in the conversation from 0.13.0, D-102). The rules live in supabase/06_photos.sql: a face is shown only inside an open
+// REAL PHOTOS (0.8.2, D-61; a profile photo in the conversation from 0.13.1, D-103). The rules live in supabase/06_photos.sql: a face is shown only inside an open
 // introduction, only when both have a photo and both agreed. Photos are never kept on this phone's storage:
 // they stay in memory while a screen is open.
 import * as Srv from './server.js';
@@ -34,7 +34,7 @@ export const clearMine = () => Srv.clearMyPhoto();
 export const state = async (pathId) => photoStateFrom(await Srv.photoState(pathId));
 export const reveal = async (pathId, yes) => photoStateFrom(await Srv.revealPhoto(pathId, yes));
 
-// The conversation's profile photo (0.13.0, D-102). The screen asks for the small brief often; the picture itself is
+// The conversation's profile photo (0.13.1, D-103). The screen asks for the small brief often; the picture itself is
 // fetched only when it is new (their photo changed, or both faces have just been shown). Kept in memory only.
 const faces = new Map();   // path id -> { at, data }
 export async function current(pathId) {

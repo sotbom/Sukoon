@@ -452,7 +452,7 @@ export function Mutual({ id }) {
   const later = (fn, ms) => timers.push(setTimeout(fn, ms));
   const stage = P.stageOf(id), lit = P.litIds(id).length, fresh = !!justLit;
   const card = stageCard(p, later);
-  // The one photo question, once the seven lights are lit (0.13.0, D-102)
+  // The one photo question, once the seven lights are lit (0.13.1, D-103)
   const photo = p.live && p.pathId && P.allLit(id) && stage !== 'closed'
     && photoAskCard(p, { chatOpen: P.liveChatOpen(id), asked: !!P.path(id).photoAsked, onAsked: () => P.markPhotoAsked(id) });
   const lightsBlock = h('div', { class: 'block' },
@@ -1055,7 +1055,7 @@ function LiveChat(p) {
         toast(`You blocked ${p.handle}`); afterEnd();
       } }, `Block ${p.handle}`))), { title: 'This conversation' });
 
-  // Their shared photo is the profile photo here, and a switch shares mine (0.13.0, D-102)
+  // Their shared photo is the profile photo here, and a switch shares mine (0.13.1, D-103)
   const av = h('button', { class: 'ch-av', type: 'button', html: rosette(p.handle) });
   const face = chatPhoto(p, av, {
     onNews: (text) => { list.append(h('div', { class: 'ch-sys new' }, text)); toBottom(true); },

@@ -17,7 +17,7 @@ updated: 2026-11-19
 
 | # | Requirement | Source | Status |
 |---|---|---|---|
-| R1 | The app shall be learning-first. Explore stays locked until the person completes all lessons of the Niyyah light (`lightLit(LIGHTS[0])` in `store.js`), or turns on the prototype control "unlock all". | 13 Nov, blueprint | Tested. The same rule applies to real people. |
+| R1 | The app shall be learning-first. Explore stays locked until the person completes all lessons of the Niyyah light (`lightLit(LIGHTS[0])` in `store.js`), or turns on the prototype control "unlock all". **From 0.13.0 (D-102):** Explore opens step by step: look and star after light 1, appear and answer interest after light 3, send interest after all seven; "unlock all" only for admins and testers. | 13 Nov, blueprint | Tested. The same rule applies to real people. |
 | R2 | (a) The app shall unlock each lesson only after the person completes the previous lesson (`lessonUnlocked()`; Source: code). **[you decide]** Your words were "one light unlocked at a time". The code locks by lesson. Say if you also want the lights themselves to unlock in order. (b) The app shall provide a switch that turns off sound and a switch that reduces motion. When the device setting "reduce motion" is on, the app shall use a plain fade between screens. (c) The intent "soothing, Mimo/Brilliant-style steps" is in [[Project_Vision]]. | 13 Nov | Tested |
 | R3 | The owner shall not invite a person who is not known to the owner until all items in [[Release_Checklist]] section B are complete. | 13 Nov, Claude's launch plan | Partially Implemented (see [[Next_Steps]]) |
 | R4 | A person chooses a two-part pseudonym. The app collects minimal personal information. | 14 Nov | Tested |
@@ -69,7 +69,7 @@ updated: 2026-11-19
 ## D. Product rules as implemented (so tests can check them)
 
 1. A person becomes visible in Explore only after three explicit ticks: 18 or older and free to marry; the people in the app are real; the card is kept on the server and can be withdrawn.
-2. Explore shows **only visible people of the other gender**. It never shows the person's own card. It never shows a person with whom there is already a path.
+2. Explore shows **only visible people of the other gender**. It never shows the person's own card. It never shows a person with whom there is already a path. From 0.13.0 (D-102) a person may look from light 1 without being visible, and only people with three or more lights are shown.
 3. An interest is invisible to the other person until both have sent one. Withdrawing an interest still counts in the limit of 5 new interests in 24 hours.
 4. Mutual interest creates one path for the pair.
 5. Each person writes the seven lights **in order, once, with no later edit**. The server returns the other person's answer **only when both have sealed that light**.

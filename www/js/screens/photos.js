@@ -1,4 +1,4 @@
-// My photo, and the shared photo on a real introduction (0.8.2, D-61; like a profile photo from 0.13.0, D-102).
+// My photo, and the shared photo on a real introduction (0.8.2, D-61; like a profile photo from 0.13.1, D-103).
 import { h, icon, back, go, refresh, confirmSheet, toast, sheet, haptic } from '../dom.js';
 import * as Srv from '../server.js';
 import { active } from '../live.js';
@@ -46,8 +46,8 @@ export function Photos() {
   return el;
 }
 
-// The shared photo (0.13.0, D-102), like a profile photo: asked once at the end of the seven lights, then a switch
-// at the top of the conversation. A face shows only when both said yes (the database decides, 25_photo_profile.sql);
+// The shared photo (0.13.1, D-103), like a profile photo: asked once at the end of the seven lights, then a switch
+// at the top of the conversation. A face shows only when both said yes (the database decides, 26_photo_profile.sql);
 // whether the other said yes is never shown on its own.
 const yesNote = (p) => ({ title: `Show your photo to ${p.handle}?`,
   body: `Only ${p.handle} will see it, and only if they say yes too. Then each of you sees the other’s photo at the top of your conversation. You can turn it off at any time, and both photos are hidden at once, but what they have already seen cannot be unseen.`,
