@@ -69,7 +69,7 @@ const mine = (ph, fn, arg) => ph.page.evaluate(async ([src, a]) => { const m = a
 // create a real account the way a person would: welcome, then ID and password
 async function seeker(ph, gender) {
   await ph.page.goto(origin); await ph.wait(800);
-  await ph.page.getByRole('button', { name: /I am looking for a match/ }).click(); await ph.wait(800);
+  await ph.page.getByRole('button', { name: /here for the matrimonial service/ }).click(); await ph.page.waitForTimeout(500); await ph.page.getByRole('button', { name: /I am looking for a match/ }).click(); await ph.wait(800);
   for (let i = 0; i < 8 && !(await ph.page.locator('.gate-key').count()); i++) {
     if (await ph.page.locator('.w-setup').count()) await ph.page.locator(`.w-setup .opt[data-g="${gender}"]`).click();
     await ph.page.locator('.w-foot .btn-primary').click(); await ph.wait(900);
@@ -81,7 +81,7 @@ async function seeker(ph, gender) {
 }
 async function walisPhone(ph) {
   await ph.page.goto(origin); await ph.wait(800);
-  await ph.page.getByRole('button', { name: /I am a wali/ }).click(); await ph.wait(800);
+  await ph.page.getByRole('button', { name: /here for the matrimonial service/ }).click(); await ph.page.waitForTimeout(500); await ph.page.getByRole('button', { name: /I am a wali/ }).click(); await ph.wait(800);
   await ph.page.getByLabel('Password', { exact: true }).fill(PASSWORD); await ph.page.getByLabel('Repeat password').fill(PASSWORD);
   await ph.page.locator('.gate-key .pledge input').check();
   await click(ph, 'Lock my app');

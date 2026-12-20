@@ -20,19 +20,61 @@ import { signUp, signIn, reconnect, pullProfile, pushProfile, syncProfile, Serve
 const shell = (cls, ...kids) => h('section', { class: 'screen gate ' + cls }, clouds(), h('div', { class: 'scroll gate-body' }, kids));
 const withBack = (el, onBack) => { if (onBack) el.prepend(cornerBack(() => { haptic(); onBack(); })); return el; };
 
-// ── 1. Who is holding this phone? ──
-export function RoleChoice(onChosen, onSignIn) {
-  const pick = (role) => { S.role = role; save(); haptic(); sfx.select(); onChosen(role); };
-  const choice = (role, art, title, sub) => h('button', { class: 'role', onclick: () => pick(role) },
+// ── 1. Why are you here? (0.14.0, D-104) ──
+// First: to learn, or to use the matrimonial service. A learner is then asked whether they are married (the married
+// path skips the lessons about choosing a spouse); the matrimonial service asks who is holding the phone, as before.
+// el.goBack() steps back inside this screen, and says false on the first question (Android back then leaves the app).
+export function RoleChoice(onChosen, onSignIn, start = 'why') {
+  let step = start;
+  const pick = (role, track = null) => { S.role = role; S.track = track; save(); haptic(); sfx.select(); onChosen(role); };
+  const choice = (art, title, sub, onclick) => h('button', { class: 'role', onclick },
     h('span', { class: 'role-art', html: art }), h('span', { class: 'role-main' }, h('b', {}, title), h('small', {}, sub)), h('span', { class: 'row-go', html: icon('next', 20) }));
-  return shell('gate-role',
-    h('div', { class: 'gate-hero' }, h('span', { class: 'gate-lan', html: lantern('honey', true) }),
-      h('em', {}, 'Assalamu alaikum'), h('h1', {}, `Welcome to ${BRAND.name}. Who is holding this phone?`)),
-    h('div', { class: 'roles' },
-      choice('seeker', rosette('Seeker'), 'I am looking for a match', 'Prepare yourself, then meet people through what matters to them.'),
-      choice('wali', lantern('sage', true), 'I am a wali', 'Someone has asked you to stand beside them. You approve, advise and are kept informed.')),
-    h('button', { class: 'btn-link', onclick: () => onSignIn?.() }, 'I already have a Sukoon ID'),
-    h('p', { class: 'hint', html: icon('lock', 14) + '<span>You can change this until you begin. A wali never needs to make a profile.</span>' }));
+  const to = (next) => { haptic(); step = next; paint(); };
+  const STEPS = {
+    why: () => [
+      h('div', { class: 'gate-hero' }, h('span', { class: 'gate-lan', html: lantern('honey', true) }),
+        h('em', {}, 'Assalamu alaikum'), h('h1', {}, `Welcome to ${BRAND.name}. Why are you here?`)),
+      h('div', { class: 'roles' },
+        choice(spot('chai', 'honey'), 'I am here to learn', 'Lessons for a good marriage, before or after the nikah. No matchmaking.', () => to('learn')),
+        choice(rosette('Seeker'), 'I am here for the matrimonial service', 'To look for a match, or to stand beside someone as their wali.', () => to('match'))),
+      h('button', { class: 'btn-link', onclick: () => onSignIn?.() }, 'I already have a Sukoon ID'),
+      h('p', { class: 'hint', html: icon('lock', 14) + '<span>You can change this until you begin. Someone who comes to learn never appears to anyone.</span>' })],
+    learn: () => [
+      h('div', { class: 'gate-hero' }, h('span', { class: 'gate-lan', html: lantern('rose', true) }),
+        h('em', {}, 'To learn'), h('h1', {}, 'Are you married?')),
+      h('div', { class: 'roles' },
+        choice(lantern('honey', true), 'I am not married yet', 'The seven lights: your intention, yourself, talking, repair, home, faith and the years ahead.', () => pick('learner', 'single')),
+        choice(lantern('rose', true), 'I am married', 'Lessons for the marriage you have: renewing it, talking, repair, rights, family and closeness.', () => pick('learner', 'married'))),
+      h('p', { class: 'hint', html: icon('lock', 14) + '<span>This stays on this phone. It only chooses your lessons, and you can change it later in Me.</span>' })],
+    match: () => [
+      h('div', { class: 'gate-hero' }, h('span', { class: 'gate-lan', html: lantern('honey', true) }),
+        h('em', {}, 'The matrimonial service'), h('h1', {}, 'Who is holding this phone?')),
+      h('div', { class: 'roles' },
+        choice(rosette('Seeker'), 'I am looking for a match', 'Prepare yourself, then meet people through what matters to them.', () => pick('seeker')),
+        choice(lantern('sage', true), 'I am a wali', 'Someone has asked you to stand beside them. You approve, advise and are kept informed.', () => pick('wali'))),
+      h('button', { class: 'btn-link', onclick: () => onSignIn?.() }, 'I already have a Sukoon ID'),
+      h('p', { class: 'hint', html: icon('lock', 14) + '<span>You can change this until you begin. A wali never needs to make a profile.</span>' })],
+  };
+  const body = h('div', { class: 'scroll gate-body' });
+  const el = h('section', { class: 'screen gate gate-role' }, clouds(), body);
+  let corner = null;
+  function paint() {
+    corner?.remove(); corner = null;
+    if (step !== 'why') { corner = cornerBack(() => el.goBack()); el.prepend(corner); }
+    body.replaceChildren(...STEPS[step]());
+    body.scrollTop = 0;
+  }
+  el.goBack = () => { if (step === 'why') return false; to('why'); return true; };
+  paint();
+  return el;
+}
+
+// A learner signing in on a new phone, when the saved progress could not come back: which path? (D-104)
+export function TrackChoice(onChosen) {
+  const el = RoleChoice(onChosen, null, 'learn');
+  el.goBack = () => false;
+  el.querySelector('.corner-back')?.remove();
+  return el;
 }
 
 // An account that asked to be deleted is kept 14 days (D-78, 0.9.6). Signing in within them asks: keep it?
@@ -74,7 +116,8 @@ export function SignIn(onDone, onBack) {
       S.role = mine?.role || S.role || 'seeker';
       if (mine?.handle) S.profile.handle = mine.handle;
       if (mine?.gender) S.profile.gender = mine.gender;
-      S.onboarded = (restored && S.onboarded) || (S.role === 'seeker' && !!mine?.handle && !!mine?.gender);
+      if (S.role !== 'learner') S.track = null;   // the married path is only for a learner (D-104)
+      S.onboarded = (restored && S.onboarded) || (S.role === 'seeker' && !!mine?.handle && !!mine?.gender) || (S.role === 'learner' && !!mine?.handle);
       S.keyAsked = true; S.account = { id: who, pending: false };
       if (restored) { flushSave(); toast('Welcome back. Your progress is here again.'); }
       else { await createVault(pw.value, who, JSON.stringify(S)); backupNow(); }

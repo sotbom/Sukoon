@@ -1,6 +1,6 @@
 // Boot, routing, tab bar, mist between screens, and the thin bridge to Android (back button, haptics).
 
-import { Lock, RoleChoice, WaliHome, CreateKey, SignIn, Accounts } from './screens/gate.js';
+import { Lock, RoleChoice, TrackChoice, WaliHome, CreateKey, SignIn, Accounts } from './screens/gate.js';
 import { syncProfile, signedIn } from './server.js';
 import * as Standing from './standing.js';
 import { canVault, hasVault, vaultLocked, seal, destroyVault, choosing, vaultId, settled } from './vault.js';
@@ -8,7 +8,7 @@ import * as Quick from './quick.js';
 import { backupNow } from './backup.js';
 import { useVault, flushSave } from './store.js';
 import { h, $, icon, toast, sheet, noteRoute, go, back, canGoBack, closeTopSheet, closeAllSheets, setNativeHaptics } from './dom.js';
-import { S, save, exploreOpen, dueCards, litCount } from './store.js';
+import { S, save, exploreOpen, dueCards, litCount, learner } from './store.js';
 import { Welcome } from './screens/welcome.js';
 import { Journey } from './screens/journey.js';
 import { Lesson } from './screens/lesson.js';
@@ -38,6 +38,9 @@ const TABS = [
 ];
 const ROUTES = { journey: Journey, review: Review, explore: Explore, journal: Journal, me: Me, lesson: Lesson, person: Person, mutual: Mutual, entry: Entry, card: Card, about: About, taaruf: Taaruf, wali: Wali, chat: Chat, decide: Decide, profile: Profile, preview: ProspectPreview, photos: Photos, notices: NoticesScreen, admin: Admin };
 const isTab = (name) => TABS.some((t) => t[0] === name);
+// A learner (D-104) has no Explore, no card, no wali and no conversation: these screens send them to the path.
+const MATCHING = new Set(['explore', 'person', 'mutual', 'taaruf', 'wali', 'chat', 'decide', 'profile', 'preview', 'photos', 'card']);
+const myTabs = () => (learner() ? TABS.filter((t) => t[0] !== 'explore') : TABS);
 
 const view = $('#view');
 const tabs = $('#tabs');
@@ -53,7 +56,7 @@ function parse() {
 
 function paintTabs(name) {
   const chatId = Live.openChatId();
-  tabs.replaceChildren(...TABS.map(([id, label, ic]) => {
+  tabs.replaceChildren(...myTabs().map(([id, label, ic]) => {
     const due = id === 'review' ? dueCards().length : 0, fresh = id === 'me' ? Notices.unread() : 0;
     // In a conversation (0.8.8, D-73) Explore is paused, so its place becomes the conversation itself, with the unread count.
     if (id === 'explore' && chatId && !Standing.suspended()) {
@@ -78,7 +81,7 @@ function paintTabs(name) {
 let signingIn = false; // the 'I already have an ID' screen is showing
 // One step back from the first screens (0.8.5), so a wrong tap never traps anyone. null where there is no way back.
 let startBack = null;
-const toRoles = () => { S.role = null; S.keyAsked = false; save(); render(); };
+const toRoles = () => { S.role = null; S.track = null; S.keyAsked = false; save(); render(); };
 function render({ soft = false } = {}) {
   if (!soft) closeAllSheets();
   const keep = soft && current ? current.querySelector('.scroll, .j-scroll')?.scrollTop : null;
@@ -97,7 +100,7 @@ function render({ soft = false } = {}) {
   } else if (!S.onboarded && !S.role) {
     name = 'welcome';
     if (signingIn) { startBack = () => { signingIn = false; render(); }; el = SignIn(() => { signingIn = false; render(); }, startBack); }
-    else el = RoleChoice(() => render(), () => { signingIn = true; render(); });
+    else { el = RoleChoice(() => render(), () => { signingIn = true; render(); }); startBack = () => el.goBack(); }
   } else if (!S.onboarded && S.role === 'wali' && !S.keyAsked && !hasVault() && canVault()) {
     name = 'welcome'; startBack = toRoles; el = CreateKey(() => render(), 'wali', startBack);
   } else if (!S.onboarded && S.role === 'wali') {
@@ -107,11 +110,15 @@ function render({ soft = false } = {}) {
     name = 'welcome';
     el = Welcome(() => render(), toRoles);
     startBack = () => el.goBack();
-  } else if (S.role === 'seeker' && !S.keyAsked && !hasVault() && canVault()) {
+  } else if ((S.role === 'seeker' || S.role === 'learner') && !S.keyAsked && !hasVault() && canVault()) {
     // asked once, straight after the welcome; later it lives in Me
-    name = 'welcome'; startBack = () => { S.onboarded = false; save(); render(); }; el = CreateKey(begin, 'seeker', startBack);
+    name = 'welcome'; startBack = () => { S.onboarded = false; save(); render(); }; el = CreateKey(begin, S.role, startBack);
+  } else if (learner() && !S.track) {
+    // a learner signed in on a new phone and the saved progress did not come back: which path? (D-104)
+    name = 'welcome'; el = TrackChoice(() => render());
   } else {
     const r = parse();
+    if (learner() && MATCHING.has(r.name)) { r.name = 'journey'; r.id = null; if (location.hash && location.hash !== '#journey') history.replaceState(null, '', '#journey'); }
     name = r.name;
     el = ROUTES[name]({ id: r.id });
   }
@@ -197,7 +204,7 @@ async function initNative() {
       if (canGoBack()) return history.back();
       if (isTab(currentName) && currentName !== 'journey') return go('#journey', true);
       if (!isTab(currentName) && currentName !== 'welcome') return back('#journey');
-      if (currentName === 'welcome' && startBack) return startBack();
+      if (currentName === 'welcome' && startBack && startBack() !== false) return;
       App.minimizeApp?.();
     });
   } catch { /* the system default (leave the app) still works */ }

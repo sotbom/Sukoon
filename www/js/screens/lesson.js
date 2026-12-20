@@ -2,7 +2,7 @@
 // Wrong answers cost nothing: no hearts, no lives, no streak to lose (blueprint, Pillar A).
 
 import { h, icon, haptic, toast, back, go, ordinal } from '../dom.js';
-import { S, completeLesson, lightLit, lessonUnlocked, setAnswer, upsertReflection, reflectionByKey, exploreOpen, canAppear, canExpress } from '../store.js';
+import { S, completeLesson, lightLit, lessonUnlocked, setAnswer, upsertReflection, reflectionByKey, exploreOpen, canAppear, canExpress, lightNo, learner } from '../store.js';
 import { syncLights } from '../live.js';
 import { lessonById, cardById, scaleBand, scaleSay, passage } from '../content/journey.js';
 import { PAL, spot, lantern, starPath, sceneWeekend, weekendKnob } from '../art.js';
@@ -505,7 +505,7 @@ export function Lesson({ id }) {
       h('div', { class: 'done-art', html: rays + (justLit
         ? `<span class="done-halo"></span>${lantern(light.color, true, 'done-lantern')}`
         : `<svg class="done-star" viewBox="0 0 100 100"><path d="${starPath(50, 50, 30, 22)}" fill="${pal.c}"/><path d="${starPath(50, 50, 14, 10, 8, 0)}" fill="#fff"/></svg>`) }),
-      h('em', { class: 'done-kicker' }, justLit ? `${ordinal[light.n - 1]} light` : `Step ${stepNo} of ${light.lessons.length} in ${light.name}`),
+      h('em', { class: 'done-kicker' }, justLit ? `${ordinal[lightNo(light) - 1]} light` : `Step ${stepNo} of ${light.lessons.length} in ${light.name}`),
       h('h2', { class: 'done-h' }, justLit ? `${light.name} is lit` : lesson.title),
       h('p', { class: 'done-line' }, justLit ? light.line : 'Done. Take what was useful and leave the rest.'),
       items.length > 0 && h('ul', { class: 'done-list' }, items.map(([i, t]) => h('li', { html: i + `<span>${t}</span>` }))),
@@ -514,7 +514,7 @@ export function Lesson({ id }) {
     haptic('success');
     (justLit ? sfx.light : sfx.good)();
     // After the very first step, the guide asks to get to know the person (taaruf).
-    const invite = !S.taaruf.done && !justLit && lesson === light.lessons[0] && light.n === 1;
+    const invite = !learner() && !S.taaruf.done && !justLit && lesson === light.lessons[0] && light.n === 1;   // no card for a learner (D-104)
     api.cta(invite ? 'Continue' : justLit ? 'Carry it up the path' : 'Back to the path', true);
     onCta = () => (invite ? go('#taaruf', true) : back('#journey'));
     if (openedExplore) api.skip('See today’s introductions', () => go('#explore', true));

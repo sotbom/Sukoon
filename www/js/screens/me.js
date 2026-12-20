@@ -3,8 +3,8 @@
 import * as Quick from '../quick.js';
 import { quickSheet, offerAfterPassword } from './quickui.js';
 import { h, icon, go, back, toast, confirmSheet, refresh, sheet, withEye } from '../dom.js';
-import { S, save, resetAll, litCount, myCards, flushSave, canAppear, exploreLights, mayUnlock } from '../store.js';
-import { LIGHTS, LESSONS, scaleSay } from '../content/journey.js';
+import { S, save, resetAll, litCount, myCards, flushSave, canAppear, exploreLights, mayUnlock, learner, track, myLights, myLessons } from '../store.js';
+import { LIGHTS, scaleSay } from '../content/journey.js';
 import { TOPICS, optionLabel, randomHandle } from '../content/people.js';
 import { BRAND } from '../content/brand.js';
 import { chooseName } from '../components/name-picker.js';
@@ -17,7 +17,7 @@ import { waliSheet, noWaliSheet } from './together.js';
 import { canVault, hasVault, vaultId, removeVault, settled, lockNow } from '../vault.js';
 import { backupNow } from '../backup.js';
 import { changePassword } from '../password.js';
-import { forgetPushToken, learnAdmin, signedIn, deleteMyAccount } from '../server.js';
+import { forgetPushToken, learnAdmin, signedIn, deleteMyAccount, becomeSeeker, syncProfile } from '../server.js';
 import * as Notices from '../notices.js';
 import { messagesSheet } from './side.js';
 import * as Push from '../push.js';
@@ -127,6 +127,44 @@ export async function switchAccount() {
   location.hash = ''; location.reload();
 }
 
+// Why I am here (D-104): a learner can change between the two learning paths, and someone who is not married can
+// start looking for a match. Lessons done stay done: Guftagu and Sulh are on both paths.
+function pathSheet() {
+  const married = track() === 'married';
+  sheet((close) => h('div', { class: 'sheet-body' },
+    h('p', {}, married ? 'You are here to learn, on the path for married people.' : 'You are here to learn, on the path before marriage.'),
+    h('p', { class: 'muted small' }, 'Nobody sees you, and you see nobody. Your lessons, cards and reflections stay with you if you change path.'),
+    h('button', { class: 'btn btn-quiet', onclick: () => {
+      S.track = married ? 'single' : 'married'; save(); close(); refresh();
+      toast(married ? 'You are now on the path before marriage.' : 'You are now on the path for married people.');
+    } }, married ? 'Change to the path before marriage' : 'I am married: change to the married path'),
+    !married && h('button', { class: 'btn btn-primary', onclick: () => { close(); seekerSheet(); } }, 'Start looking for a match')), { title: 'Why you are here' });
+}
+function seekerSheet() {
+  let gender = null;
+  const join = h('button', { class: 'btn btn-primary', disabled: true }, 'Join the matrimonial service');
+  const opts = [['woman', 'A woman'], ['man', 'A man']].map(([g, label]) => h('button', { class: 'opt', onclick: () => {
+    gender = g; opts.forEach((b, i) => b.classList.toggle('picked', i === (g === 'woman' ? 0 : 1))); join.disabled = false;
+  } }, h('span', { class: 'opt-dot' }), h('span', {}, label)));
+  sheet((close) => {
+    join.onclick = async () => {
+      if (S.account && !signedIn()) return toast('This needs a connection to the server. Lock the app, open it with your password, then try again.', 5000);
+      join.disabled = true; join.textContent = 'Joining…';
+      try {
+        if (signedIn()) await becomeSeeker(gender);
+        S.role = 'seeker'; S.track = null; S.profile.gender = gender; save();
+        if (signedIn()) syncProfile();
+        close(); toast('Welcome to the matrimonial service. Explore opens step by step as you light your lanterns.', 5000);
+        go('#journey', true); refresh();
+      } catch (e) { join.disabled = false; join.textContent = 'Join the matrimonial service'; toast(e.message || 'That did not work. Please try again.', 5000); }
+    };
+    return h('div', { class: 'sheet-body' },
+      h('p', {}, 'You will follow the same seven lights. Explore opens step by step: you can look around after the first light, appear after the third, and show interest after all seven.'),
+      h('p', { class: 'muted small' }, 'You will be asked for a wali before any conversation. You cannot go back to learning only from the app.'),
+      h('p', { class: 'w-q' }, 'I am'), h('div', { class: 'opts' }, opts), join);
+  }, { title: 'Look for a match?' });
+}
+
 const toggle = (on, fn, label) => {
   const input = h('input', { type: 'checkbox', class: 'switch', 'aria-label': label });
   input.checked = !!on;
@@ -136,8 +174,8 @@ const toggle = (on, fn, label) => {
 
 export function Me() {
   const stats = [
-    [litCount(), 'of 7 lights lit'],
-    [Object.keys(S.lessons).length, `of ${LESSONS.length} steps taken`],
+    [litCount(), `of ${myLights().length} lights lit`],
+    [myLessons().filter((l) => S.lessons[l.id]).length, `of ${myLessons().length} steps taken`],
     [S.journal.length, 'private reflections'],
     [myCards().length, 'cards kept'],
   ];
@@ -160,7 +198,12 @@ export function Me() {
           h('span', { class: 'row-ic on', html: icon('shield', 18) }),
           h('span', { class: 'row-main' }, h('b', {}, 'Admin controls'), h('small', {}, 'Overview, cases, people, admins, log and pilot')),
           h('span', { class: 'row-go', html: icon('next', 18) })),
-        h('button', { class: 'row', onclick: () => go('#notices') },
+        // A learner (D-104): which path, and the door to the matrimonial service
+        learner() && h('button', { class: 'row', onclick: () => pathSheet() },
+          h('span', { class: 'row-ic on', html: icon('lantern', 18) }),
+          h('span', { class: 'row-main' }, h('b', {}, 'Why you are here: to learn'), h('small', {}, track() === 'married' ? 'The path for married people. Change it here' : 'The path before marriage. Change it, or start looking for a match')),
+          h('span', { class: 'row-go', html: icon('next', 18) })),
+        !learner() && h('button', { class: 'row', onclick: () => go('#notices') },
           h('span', { class: 'row-ic' + (Notices.unread() ? ' on' : ''), html: icon('star', 18) }),
           h('span', { class: 'row-main' }, h('b', {}, Notices.unread() ? `Notices (${Notices.unread()} new)` : 'Notices'), h('small', {}, 'Interest, replies, your wali and your daily review')),
           h('span', { class: 'row-go', html: icon('next', 18) })),
@@ -179,12 +222,12 @@ export function Me() {
           h('span', { class: 'row-main' }, h('b', {}, Push.isOn() ? 'Notifications are on' : 'Turn on notifications'),
             h('small', {}, Push.isOn() ? 'Tap to turn them off on this phone' : 'When the app is closed. They never show a name or a message.')),
           h('span', { class: 'row-go', html: icon('next', 18) })),
-        h('button', { class: 'row', onclick: () => go('#taaruf') },
+        !learner() && h('button', { class: 'row', onclick: () => go('#taaruf') },
           h('span', { class: 'row-ic on', html: icon('star', 18) }),
           h('span', { class: 'row-main' }, h('b', {}, S.taaruf.done ? 'Tell me about you, again' : 'Tell me about you'), h('small', {}, `${taarufCount()} of ${TAARUF.length} answered. A short conversation that writes your card.`)),
           h('span', { class: 'row-go', html: icon('next', 18) })),
-        ...[['#profile','pen','My introduction & requirements','Write your own words and choose what to share'],['#preview','eye','See myself as a prospect','Your exact discovery preview'],['#photos','photo','My photo','Your own photo; shown only when you and one person both agree']].map(([route,ic,title,desc]) => h('button',{class:'row',onclick:()=>go(route)},h('span',{class:'row-ic',html:icon(ic,18)}),h('span',{class:'row-main'},h('b',{},title),h('small',{},desc)),h('span',{class:'row-go',html:icon('next',18)}))),
-        h('button', { class: 'row', onclick: () => go('#card') },
+        ...(learner() ? [] : [['#profile','pen','My introduction & requirements','Write your own words and choose what to share'],['#preview','eye','See myself as a prospect','Your exact discovery preview'],['#photos','photo','My photo','Your own photo; shown only when you and one person both agree']].map(([route,ic,title,desc]) => h('button',{class:'row',onclick:()=>go(route)},h('span',{class:'row-ic',html:icon(ic,18)}),h('span',{class:'row-main'},h('b',{},title),h('small',{},desc)),h('span',{class:'row-go',html:icon('next',18)})))),
+        !learner() && h('button', { class: 'row', onclick: () => go('#card') },
           h('span', { class: 'row-ic', html: icon('eye', 18) }),
           h('span', { class: 'row-main' }, h('b', {}, 'My discovery card'), h('small', {}, 'What a stranger would see, and nothing more')),
           h('span', { class: 'row-go', html: icon('next', 18) })),
@@ -215,11 +258,11 @@ export function Me() {
           h('span', { class: 'row-main' }, h('b', {}, Quick.status(vaultId()).pin ? 'Change your PIN' : 'Set your PIN'),
             h('small', {}, Quick.status(vaultId()).pin ? 'Your PIN opens Sukoon on this phone. Choose a new one here' : '4 digits open Sukoon on this phone instead of your password')),
           h('span', { class: 'row-go', html: icon('next', 18) })),
-        S.noWali && h('button', { class: 'row', onclick: () => noWaliSheet() },
+        !learner() && S.noWali && h('button', { class: 'row', onclick: () => noWaliSheet() },
           h('span', { class: 'row-ic', html: icon('shield', 18) }),
           h('span', { class: 'row-main' }, h('b', {}, 'Proceeding without a wali'), h('small', {}, 'Your reason and your pledges. Read them, change them or take them back')),
           h('span', { class: 'row-go', html: icon('next', 18) })),
-        S.wali && h('button', { class: 'row', onclick: () => waliSheet() },
+        !learner() && S.wali && h('button', { class: 'row', onclick: () => waliSheet() },
           h('span', { class: 'row-ic', html: icon('shield', 18) }),
           h('span', { class: 'row-main' }, h('b', {}, 'My wali'), h('small', {}, `${S.wali.name}, ${S.wali.relation.toLowerCase()}. See, change or remove this contact`)),
           h('span', { class: 'row-go', html: icon('next', 18) })),
@@ -246,13 +289,13 @@ export function Me() {
             catch (e) { S.demo.unlockAll = false; save(); toast(e.message || 'That did not work.'); }
             refresh();
           }, 'Unlock everything')),
-        h('label', { class: 'row' },
+        !learner() && h('label', { class: 'row' },
           h('span', { class: 'row-main' }, h('b', {}, 'Automatic sample responses'), h('small', {}, 'When on, sample people answer by themselves after a moment. When off, nothing happens until you press a “Prototype: simulate” control')),
           toggle(!!S.demo.auto, (v) => { S.demo.auto = v; save(); toast(v ? 'Sample people now answer by themselves' : 'Nothing answers by itself now'); }, 'Automatic sample responses')),
         Live.active() && h('label', { class: 'row' },
           h('span', { class: 'row-main' }, h('b', {}, 'Show fictional sample people'), h('small', {}, 'In Explore, under the real people. They are made up, and answer only if “Automatic sample responses” is on')),
           toggle(!!S.demo.samples, (v) => { S.demo.samples = v; save(); refresh(); }, 'Show fictional sample people')),
-        h('button', { class: 'row', onclick: () => { S.demo.dayOffset = (S.demo.dayOffset || 0) + 1; save(); toast('Explore now shows tomorrow’s introductions'); } },
+        !learner() && h('button', { class: 'row', onclick: () => { S.demo.dayOffset = (S.demo.dayOffset || 0) + 1; save(); toast('Explore now shows tomorrow’s introductions'); } },
           h('span', { class: 'row-main' }, h('b', {}, 'Jump to tomorrow'), h('small', {}, 'See the next set of introductions'))),
         h('button', { class: 'row danger', onclick: async () => {
           if (!(await confirmSheet({ title: 'Erase everything?', body: hasVault() ? 'This account’s progress, answers and journal will be removed from this device. A copy saved on the server comes back if you sign in again. Other accounts on this phone are not touched.' : 'Your progress, answers and journal will be removed from this device. This cannot be undone.', yes: 'Erase everything', danger: true }))) return;

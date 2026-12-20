@@ -69,7 +69,7 @@ const mine = (ph, fn, arg) => ph.page.evaluate(async ([src, a]) => { const m = a
 // create a real account the way a person would: welcome, then ID and password
 async function seeker(ph, gender) {
   await ph.page.goto(origin); await ph.wait(800);
-  await ph.page.getByRole('button', { name: /I am looking for a match/ }).click(); await ph.wait(800);
+  await ph.page.getByRole('button', { name: /here for the matrimonial service/ }).click(); await ph.page.waitForTimeout(500); await ph.page.getByRole('button', { name: /I am looking for a match/ }).click(); await ph.wait(800);
   for (let i = 0; i < 8 && !(await ph.page.locator('.gate-key').count()); i++) {
     if (await ph.page.locator('.w-setup').count()) await ph.page.locator(`.w-setup .opt[data-g="${gender}"]`).click();
     await ph.page.locator('.w-foot .btn-primary').click(); await ph.wait(900);
@@ -81,7 +81,7 @@ async function seeker(ph, gender) {
 }
 async function walisPhone(ph) {
   await ph.page.goto(origin); await ph.wait(800);
-  await ph.page.getByRole('button', { name: /I am a wali/ }).click(); await ph.wait(800);
+  await ph.page.getByRole('button', { name: /here for the matrimonial service/ }).click(); await ph.page.waitForTimeout(500); await ph.page.getByRole('button', { name: /I am a wali/ }).click(); await ph.wait(800);
   await ph.page.getByLabel('Password', { exact: true }).fill(PASSWORD); await ph.page.getByLabel('Repeat password').fill(PASSWORD);
   await ph.page.locator('.gate-key .pledge input').check();
   await click(ph, 'Lock my app');
@@ -117,7 +117,7 @@ try {
   await click(B, 'Delete my account'); await B.wait(500);
   await shot(B, 'account-delete-confirm');
   await B.page.locator('.sheet').last().getByRole('button', { name: 'Delete my account' }).click();
-  await B.page.getByText('Who is holding this phone?').waitFor({ timeout: 15000 });
+  await B.page.getByText('Why are you here?').waitFor({ timeout: 15000 });
   assert.equal(await sql(`select (delete_after > now() + interval '13 days') from public.profiles where id = '${uidB}'`), 't', 'deleted in 14 days (D-78)');
   assert.equal(await sql(`select count(*) from public.paths where (a_id = '${uidB}' or b_id = '${uidB}') and status = 'open'`), '0', 'the introduction came to rest');
   assert.equal(await B.page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('sukoon.vault')).length), 0, 'nothing of the account stays on the phone');
@@ -151,7 +151,7 @@ try {
   await A.page.getByRole('button', { name: /^Signed in as/ }).click(); await A.wait(500);
   await click(A, 'Sign out of this phone'); await A.wait(2000);
   await A.page.locator('.sheet').last().getByRole('button', { name: 'Sign out' }).click();
-  await A.page.getByText('Who is holding this phone?').waitFor({ timeout: 15000 });
+  await A.page.getByText('Why are you here?').waitFor({ timeout: 15000 });
   done.push('A signs out: the account leaves the phone');
   await click(A, 'I already have a Sukoon ID'); await A.wait(600);
   await A.page.getByLabel('Sign-in ID').fill(idA); await A.page.getByLabel('Password', { exact: true }).fill(PASSWORD);

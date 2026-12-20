@@ -114,10 +114,11 @@ async function freeName(avoid) {
 }
 async function pushProfileOnce(role) {
   const t = await token(), uid = S.session.uid;
-  const mine = { handle: S.profile.handle || null, gender: S.profile.gender || null, card: role === 'wali' ? {} : discoveryData(), updated_at: new Date().toISOString() };
+  const mine = { handle: S.profile.handle || null, gender: S.profile.gender || null, card: role === 'seeker' ? discoveryData() : {}, updated_at: new Date().toISOString() };   // a wali and a learner (D-104) have no card
   const made = await call('/rest/v1/profiles', { method: 'POST', token: t, prefer: 'return=minimal', body: { id: uid, role, ...mine } });
   if (made.ok) return 'created';
   if (nameTaken(made)) throw new ServerError('name_taken', 'That name is already used by someone.');
+  if (role === 'learner' && made.json?.code === '23514') throw new ServerError('missing', 'The server does not know learners yet. Has step 29 (27_learners.sql) been run in Supabase?');
   if (made.status !== 409) throw fail(made, 'Your profile could not be saved.');
   const changed = await call('/rest/v1/profiles?id=eq.' + uid, { method: 'PATCH', token: t, prefer: 'return=minimal', body: mine });
   if (nameTaken(changed)) throw new ServerError('name_taken', 'That name is already used by someone.');
@@ -576,3 +577,14 @@ export const exploreList = () => rpc27('explore_list').then((x) => x || []).catc
 export const adminSetTester = (uid, on) => rpc27('admin_set_tester', { p_user: uid, p_on: !!on });
 export const adminLights = (uid) => orNull(rpc27('admin_lights', { p_user: uid }));
 export const adminTesters = () => orNull(rpc27('admin_testers')).then((x) => x || []);
+
+// v0.14.0 (supabase/27_learners.sql, step 29): people who come only to learn (D-104). The server keeps them as
+// role 'learner': never in Explore, no card, no wali. Only a learner can become a seeker, and only for themselves.
+export async function becomeSeeker(gender) {
+  const r = await rest('rpc/become_seeker', { method: 'POST', body: { p_gender: gender } });
+  if (!r.ok) {
+    if (r.status === 404) throw new ServerError('missing', 'The server does not know this yet. Has step 29 (27_learners.sql) been run in Supabase?');
+    throw said(r, 'That did not work (' + r.status + ').');
+  }
+  return r.json === true;
+}

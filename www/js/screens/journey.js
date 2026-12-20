@@ -2,8 +2,7 @@
 // Colour arrives in each stretch of sky as its lantern is lit.
 
 import { h, icon, toast, sheet, go, ordinal } from '../dom.js';
-import { S, lessonDone, lightLit, litCount, currentLesson, lessonUnlocked, myCards } from '../store.js';
-import { LIGHTS } from '../content/journey.js';
+import { S, lessonDone, lightLit, litCount, currentLesson, lessonUnlocked, myCards, myLights, lightNo, learner } from '../store.js';
 import { PAL, lantern, starPath, starTile, rosette } from '../art.js';
 import { TAARUF } from '../content/taaruf.js';
 import { taarufCount } from './taaruf.js';
@@ -16,11 +15,20 @@ function lightSheet(light) {
   const pal = PAL[light.color];
   const lit = lightLit(light);
   const cards = myCards().filter((c) => c.light === light.id).length;
+  const head = h('div', { class: 'ls-head' },
+    h('span', { class: 'ls-lantern', html: lantern(light.color, lit) }),
+    h('div', {},
+      h('em', {}, `${ordinal[lightNo(light) - 1]} light`),
+      h('h3', {}, light.name, ' ', h('span', { class: 'ur', lang: 'ur' }, light.ur)),
+      h('p', { class: 'muted' }, light.line)));
+  // a light of the married path that is named but not written yet (D-104)
+  if (light.soon) return sheet(() => h('div', { class: 'sheet-body ls', style: { '--c': pal.c, '--soft': pal.soft, '--deep': pal.deep } },
+    head, h('p', { class: 'muted' }, 'These lessons are being written, and will be checked by scholars before they arrive. They come in a later update, by themselves.')));
   sheet((close) => h('div', { class: 'sheet-body ls', style: { '--c': pal.c, '--soft': pal.soft, '--deep': pal.deep } },
     h('div', { class: 'ls-head' },
       h('span', { class: 'ls-lantern', html: lantern(light.color, lit) }),
       h('div', {},
-        h('em', {}, `${ordinal[light.n - 1]} light`),
+        h('em', {}, `${ordinal[lightNo(light) - 1]} light`),
         h('h3', {}, light.name, ' ', h('span', { class: 'ur', lang: 'ur' }, light.ur)),
         h('p', { class: 'muted' }, light.line))),
     h('ul', { class: 'ls-list' }, light.lessons.map((lesson) => {
@@ -38,6 +46,7 @@ function lightSheet(light) {
 }
 
 export function Journey() {
+  const LIGHTS = myLights(), total = LIGHTS.length;   // the married path or the first one (D-104)
   const cur = currentLesson();
   const lit = litCount();
   const started = Object.keys(S.lessons).length > 0;
@@ -87,12 +96,12 @@ export function Journey() {
     const left = n - doneCount;
     const lan = h('button', {
       class: 'j-lantern' + (isLit ? ' lit' : ''), style: { bottom: lanternY + 'px' },
-      'aria-label': `${light.name}, ${light.gloss}. ${isLit ? 'Lit.' : `${left} step${left > 1 ? 's' : ''} left to light it.`}`,
+      'aria-label': `${light.name}, ${light.gloss}. ${light.soon ? 'Coming in a later update.' : isLit ? 'Lit.' : `${left} step${left > 1 ? 's' : ''} left to light it.`}`,
       onclick: () => lightSheet(light),
     }, h('span', { class: 'j-halo' }), h('span', { class: 'j-lan', html: lantern(light.color, isLit) }));
 
     return h('section', {
-      class: 'j-light' + (isLit ? ' is-lit' : reached ? ' is-cur' : ' is-far'),
+      class: 'j-light' + (isLit ? ' is-lit' : reached ? ' is-cur' : ' is-far') + (light.soon ? ' is-soon' : ''),
       style: { height: H + 'px', '--c': pal.c, '--soft': pal.soft, '--deep': pal.deep, '--next': next.soft },
     },
       h('div', { class: 'j-sky' }),
@@ -100,15 +109,19 @@ export function Journey() {
       h('div', { class: 'j-banner' },
         h('em', {}, `${ordinal[li]} light`),
         h('h2', {}, light.name, h('span', { class: 'ur', lang: 'ur' }, light.ur)),
-        h('p', {}, light.gloss)),
+        h('p', {}, light.gloss),
+        light.soon && h('small', { class: 'j-soon' }, 'Coming soon')),
       nodes, lan);
   });
 
   const foot = h('div', { class: 'j-ground', html: `<svg viewBox="0 0 320 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 50Q80 10 160 44T320 30V120H0Z" fill="#F8DCE3"/><path d="M0 82Q90 44 190 76T320 62V120H0Z" fill="#F3D3DC"/></svg>` },
     h('p', {}, started ? 'Where you began' : 'Your path begins here'));
-  const summit = h('div', { class: 'j-summit' + (lit === 7 ? ' is-lit' : '') },
+  const allLit = lit === total, written = LIGHTS.some((l) => l.soon);
+  const summit = h('div', { class: 'j-summit' + (allLit ? ' is-lit' : '') },
     h('span', { html: `<svg viewBox="0 0 120 90" width="120" height="90" aria-hidden="true"><path d="M74 18A29 29 0 1 0 74 72A22 22 0 1 1 74 18Z" fill="currentColor"/><path d="${starPath(92, 30, 7, 5)}" fill="currentColor"/></svg>` }),
-    h('p', {}, lit === 7 ? 'All seven lights are lit. Return to any of them whenever you like.' : 'The horizon. Seven lights from here.'));
+    h('p', {}, allLit ? `All ${total === 7 ? 'seven' : total} lights are lit. Return to any of them whenever you like.`
+      : !cur && written ? 'You have finished every light written so far. The next ones come in a later update.'
+        : `The horizon. ${total === 7 ? 'Seven' : total} lights from here.`));
   if (!cur) target = summit;
 
   const scroll = h('div', { class: 'j-scroll', style: { '--tile': starTile('#ffffff', 0.9) } },
@@ -117,13 +130,13 @@ export function Journey() {
   const el = h('section', { class: 'screen journey' },
     h('header', { class: 'j-head' },
       h('div', { class: 'j-hello' }, h('small', {}, 'Assalamu alaikum'), h('strong', {}, S.profile.handle || 'Traveller')),
-      h('div', { class: 'j-lits', role: 'img', 'aria-label': `${lit} of 7 lights lit` },
+      h('div', { class: 'j-lits', role: 'img', 'aria-label': `${lit} of ${total} lights lit` },
         LIGHTS.map((l) => h('i', { class: lightLit(l) ? 'on' : '', style: { '--c': PAL[l.color].c } })),
-        h('span', {}, `${lit} of 7`))),
+        h('span', {}, `${lit} of ${total}`))),
     scroll,
     clouds('j-clouds'),
     h('div', { class: 'motes', 'aria-hidden': 'true' }, Array.from({ length: 9 }, (_, i) => h('i', { style: { '--i': i } }))),
-    started && !S.taaruf.done && h('button', { class: 'invite j-invite', onclick: () => go('#taaruf') },
+    started && !S.taaruf.done && !learner() && h('button', { class: 'invite j-invite', onclick: () => go('#taaruf') },
       h('span', { class: 'invite-av', html: rosette(S.profile.handle) }),
       h('span', { class: 'invite-main' }, h('b', {}, taarufCount() ? 'Shall we finish your card?' : 'Tell me about you'), h('small', {}, taarufCount() ? `${taarufCount()} of ${TAARUF.length} answered` : 'A two-minute conversation that writes your card')),
       h('span', { class: 'row-go', html: icon('next', 18) })));
