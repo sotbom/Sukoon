@@ -10,7 +10,8 @@ import { offerAfterPassword } from './quickui.js';
 
 // Ask Android for notifications, with a word first about what they say. Resolves true when they are on.
 export function offerNotifications() {
-  if (!Push.availableNow() || Push.isOn() || Push.asked() || !signedIn()) return Promise.resolve(false);
+  // a learner (D-104) has nothing to be told yet: notifications are about interest, walis and messages
+  if (!Push.availableNow() || Push.isOn() || Push.asked() || !signedIn() || S.role === 'learner') return Promise.resolve(false);
   const wali = S.role === 'wali';
   return new Promise((resolve) => {
     let on = false;

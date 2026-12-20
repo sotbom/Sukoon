@@ -16,7 +16,11 @@ flowchart TD
   A[App opens] --> L{Locked with a password?}
   L -- yes --> LK[Lock screen: password, or 'I forgot' = erase local data]
   L -- no --> R{Role chosen?}
-  R -- no --> RC[Who is holding this phone?<br/>I am looking for a match / I am a wali / I already have an ID]
+  R -- no --> WHY[Why are you here?<br/>To learn / The matrimonial service / I already have an ID]
+  WHY -- to learn --> MAR[Are you married?]
+  MAR -- not yet --> WL[Welcome: pick a name, no gender] --> J1[The seven lights, no Explore]
+  MAR -- married --> WL2[Welcome: pick a name, no gender] --> J2[The married path: Tajdeed, Guftagu, Sulh, four lights coming]
+  WHY -- matrimonial service --> RC[Who is holding this phone?<br/>I am looking for a match / I am a wali]
   RC -- looking --> W[Welcome: pick a name and gender]
   RC -- wali --> CK1[Create ID + password] --> WH[Wali home: enter invitation code, see wards, approve/decline]
   RC -- I already have an ID --> SI[Sign in: SK-XXXX-XXXX + password; card comes back from server]
@@ -24,6 +28,7 @@ flowchart TD
   CK2 --> J[Path: seven lights]
 ```
 
+- **Two paths (0.14.0, D-104).** A learner has the tabs Path, Review, Journal and Me only (no Explore, card, wali, photo or notices). Me › Why you are here changes between the two learning paths, and lets an unmarried learner start looking for a match (asks woman or man; `become_seeker`, step 29). Whether a learner is married stays on the phone.
 - Creating the ID makes a real Supabase account; the password also encrypts everything on the phone. "Not now" is allowed (prototype). Source: code (`gate.js`, `server.js`, `vault.js`).
 
 ## 2. The learning path (works with no server)

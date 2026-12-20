@@ -2,7 +2,7 @@
 // per account, and a locked copy is kept on the server (backup.js). Without an ID it is stored readable.
 // Keep all reads/writes behind this file.
 
-import { LIGHTS, LESSONS, CARDS } from './content/journey.js';
+import { LESSONS, CARDS, PATHS } from './content/journey.js';
 import { hasVault } from './vault.js';
 
 const KEY = 'sukoon.state.v1';
@@ -24,7 +24,8 @@ const fresh = () => ({
   taaruf: { done: false, seen: {} },      // the conversation that builds the card
   wali: null,                             // { name, relation, contact }: one wali for every introduction
   noWali: null,                           // { category, reason, at }: declared when a wali is impossible; reason is never shared
-  role: null,                             // 'seeker' | 'wali': asked on first opening
+  role: null,                             // 'seeker' | 'wali' | 'learner': asked on first opening (learner: D-104)
+  track: null,                            // a learner's path (D-104): 'single' | 'married'. Kept on this phone only, never sent
   keyAsked: false,                        // the ID-and-password step has been offered once
   account: null,                          // { id, pending, synced }: the account on the server
   waliLink: null,                         // { id, code, status, wali_id }: my invitation to my wali, as the server has it
@@ -124,15 +125,26 @@ export function keepGuest(guest) {
   } catch { /* ignore */ }
 }
 
+// ---------- the two ways to use the app (D-104) ----------
+// A learner came only to learn: no Explore, no card, no wali. A married learner follows the married path.
+export const learner = () => S.role === 'learner';
+export const track = () => (learner() && S.track === 'married' ? 'married' : 'single');
+export const myLights = () => PATHS[track()];
+export const myLessons = () => myLights().flatMap((l) => l.lessons);
+// The number of a light on my own path (Guftagu is the third light on the married path, not the second).
+export const lightNo = (light) => myLights().indexOf(light) + 1 || light.n || 1;
+
 // ---------- journey progress ----------
 export const lessonDone = (id) => !!S.lessons[id];
-export const lightLit = (light) => light.lessons.every((l) => lessonDone(l.id));
-export const litCount = () => LIGHTS.filter(lightLit).length;
-export const currentLesson = () => LESSONS.find((l) => !lessonDone(l.id)) || null;
+// A light that is named but not written yet (`soon`) is never lit.
+export const lightLit = (light) => light.lessons.length > 0 && light.lessons.every((l) => lessonDone(l.id));
+export const litCount = () => myLights().filter(lightLit).length;
+export const currentLesson = () => myLessons().find((l) => !lessonDone(l.id)) || null;
 export function lessonUnlocked(lesson) {
   if (unlocked()) return true;
-  const i = LESSONS.indexOf(lesson);
-  return i === 0 || lessonDone(LESSONS[i - 1].id);
+  let all = myLessons(), i = all.indexOf(lesson);
+  if (i < 0) { all = LESSONS; i = all.indexOf(lesson); }   // a lesson from the other path, opened by its address
+  return i <= 0 || lessonDone(all[i - 1].id);
 }
 export function completeLesson(lesson) {
   const first = !S.lessons[lesson.id];
@@ -149,7 +161,7 @@ export function completeLesson(lesson) {
 // "Unlock everything" is for admins and testers only (the server says who); for anyone else it does nothing.
 export const mayUnlock = () => !!S.admin || !!S.access?.may_unlock;
 export const unlocked = () => !!S.demo.unlockAll && mayUnlock();
-export const exploreLights = () => Math.max(unlocked() ? 7 : litCount(), Number(S.access?.counted) || 0);
+export const exploreLights = () => (learner() ? 0 : Math.max(unlocked() ? 7 : litCount(), Number(S.access?.counted) || 0));   // a learner has no Explore
 export const exploreOpen = () => exploreLights() >= 1;
 export const canAppear = () => exploreLights() >= 3;
 export const canExpress = () => exploreLights() >= 7;

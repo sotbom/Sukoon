@@ -52,7 +52,7 @@ try {
   // 0.4: the app first asks who is holding the phone
   assert.equal(await page.locator('.role').count(), 2, 'first screen offers two roles');
   await shot('00-who-is-holding-this-phone');
-  await page.getByRole('button', { name: /I am looking for a match/ }).click(); await wait(900);
+  await page.getByRole('button', { name: /here for the matrimonial service/ }).click(); await page.waitForTimeout(500); await page.getByRole('button', { name: /I am looking for a match/ }).click(); await wait(900);
   for (let i = 0; i < 8 && !(await state())?.onboarded; i++) {
     if (await page.locator('.w-setup').count()) await page.locator('.w-setup .opt').first().click();
     await page.locator('.w-foot .btn-primary').click(); await wait(800);
@@ -359,12 +359,12 @@ try {
   const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const wp = await ctx2.newPage(); wp.on('pageerror', (e) => errors.push('wali page: ' + e.message));
   await wp.goto(origin); await wp.waitForTimeout(900);
-  await wp.getByRole('button', { name: /I am a wali/ }).click(); await wp.waitForTimeout(900);
+  await wp.getByRole('button', { name: /here for the matrimonial service/ }).click(); await wp.waitForTimeout(500); await wp.getByRole('button', { name: /I am a wali/ }).click(); await wp.waitForTimeout(900);
   assert.equal(await wp.locator('.gate-key').count(), 1, 'a wali is offered an ID and password too');
   // 0.8.5: a wrong tap is never a trap. Back from the wali's key, and from the first page of the welcome
   await wp.getByRole('button', { name: 'Back', exact: true }).click(); await wp.waitForTimeout(700);
   assert.equal(await wp.locator('.gate-role').count(), 1, 'back from the wali key leads to the role choice');
-  await wp.getByRole('button', { name: /I am looking for a match/ }).click(); await wp.waitForTimeout(900);
+  await wp.getByRole('button', { name: /here for the matrimonial service/ }).click(); await wp.waitForTimeout(500); await wp.getByRole('button', { name: /I am looking for a match/ }).click(); await wp.waitForTimeout(900);
   await wp.locator('.w-foot .btn-primary').click(); await wp.waitForTimeout(700);
   await wp.getByRole('button', { name: 'Back', exact: true }).click(); await wp.waitForTimeout(700);
   assert.equal(await wp.locator('.w-track').count(), 1, 'back on the second welcome page goes to the first page');
@@ -372,7 +372,7 @@ try {
   assert.equal(await wp.locator('.gate-role').count(), 1, 'back on the first welcome page leads to the role choice');
   await wp.reload(); await wp.waitForTimeout(900);
   assert.equal(await wp.locator('.gate-role').count(), 1, 'and it stays there after a restart');
-  await wp.getByRole('button', { name: /I am a wali/ }).click(); await wp.waitForTimeout(900);
+  await wp.getByRole('button', { name: /here for the matrimonial service/ }).click(); await wp.waitForTimeout(500); await wp.getByRole('button', { name: /I am a wali/ }).click(); await wp.waitForTimeout(900);
   await wp.getByRole('button', { name: 'Not now' }).click(); await wp.waitForTimeout(900);
   assert.ok((await wp.locator('.gate-wali').innerText()).includes('You have been asked to stand beside someone'));
   assert.ok((await wp.locator('.gate-wali').innerText()).includes('Enter the code they sent you'), 'a wali with nobody linked starts on Invite (D-71)');
@@ -392,7 +392,7 @@ try {
   const ctx3 = await browser.newContext({ viewport: { width: 390, height: 844 } }); await imitate(ctx3); await fakeTurnstile(ctx3);
   const p3 = await ctx3.newPage(); p3.on('pageerror', (e) => errors.push('account page: ' + e.message));
   await p3.goto(origin); await p3.waitForTimeout(800);
-  await p3.getByRole('button', { name: /I am looking for a match/ }).click(); await p3.waitForTimeout(800);
+  await p3.getByRole('button', { name: /here for the matrimonial service/ }).click(); await p3.waitForTimeout(500); await p3.getByRole('button', { name: /I am looking for a match/ }).click(); await p3.waitForTimeout(800);
   for (let i = 0; i < 8 && !(await p3.locator('.gate-key').count()); i++) {
     if (await p3.locator('.w-setup').count()) await p3.locator('.w-setup .opt').first().click();
     await p3.locator('.w-foot .btn-primary').click(); await p3.waitForTimeout(900);

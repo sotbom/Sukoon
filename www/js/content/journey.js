@@ -116,6 +116,11 @@ export const CARDS = [
   { id: 'earlyhonesty', light: 'ufuq', front: 'Early honesty', back: 'Sharing hopes about children, money and where to live before engagement. Kinder than discovering the difference later.' },
   { id: 'digitalboundary', light: 'ufuq', front: 'Digital boundary', back: 'An agreement about phones, photos and privacy: what is shared, with whom, and what stays between you.' },
   { id: 'askfirst', light: 'ufuq', front: 'Ask first', back: 'The habit of checking before posting or sharing anything about your spouse or family.' },
+  // Tajdeed (the married path, 0.14.0, D-104)
+  { id: 'tajdeed', light: 'tajdeed', front: 'Tajdeed', back: 'Renewal. Making your good intention fresh again. In a marriage: choosing your spouse again, kindly, on an ordinary day.' },
+  { id: 'shukr', light: 'tajdeed', front: 'Shukr', back: 'Thankfulness. In a home it means saying “thank you” out loud for small things, not only feeling it.' },
+  { id: 'husnzann', light: 'tajdeed', front: 'Husn-e-zann', back: 'Thinking well of someone. When your spouse does something odd, you first look for a kind reason before a bad one.' },
+  { id: 'smallgood', light: 'tajdeed', front: 'Small and steady', back: 'A small good deed done often is worth more than a big one done once. This is true in worship, and in marriage.' },
 ];
 
 export const LIGHTS = [
@@ -843,7 +848,119 @@ LIGHTS.forEach((light, i) => {
     lesson.steps.forEach((s) => { if (s.t === 'reflect') s.key = `${lesson.id}:${r++}`; });
   });
 });
+
+// ───────────────────────── THE MARRIED PATH (0.14.0, D-104) ─────────────────────────
+// For a person who is already married and is here only to learn. It skips the lessons about choosing a spouse
+// and reuses the lights that fit any marriage: Guftagu and Sulh are the same objects as above, so progress in
+// them counts on both paths. Lights marked `soon` are named but not written yet: they are drafted in the review
+// doc first, and filled in later versions after the owner and scholars have read them.
+const TAJDEED = {
+  id: 'tajdeed', name: 'Tajdeed', ur: 'تجدید', gloss: 'Renewal', color: 'rose',
+  line: 'Why you married, and how to choose your spouse again each day.',
+  lessons: [
+    { id: 'tajdeed-1', title: 'Why we stay', mins: 4, steps: [
+      breathe('One slow breath before we begin. This is for you and your marriage. Nobody is grading it.'),
+      read('Three words for a home', p(
+        `The Qur’an tells us what spouses find in each other: ${pk('sakinah')} (calm), ${pk('mawaddah')} (love that is shown) and ${pk('rahmah')} (mercy).`)
+        + passage(AYAH.rum21)
+        + p('Before the nikah, these words are a hope. After the nikah, they are daily work. They grow from small things, done again and again.'), 'lantern'),
+      choice('When does a marriage need rahmah (mercy) the most?', [
+        'When everything is easy',
+        'When your spouse is tired, ill, or has made a mistake',
+        'When guests are watching',
+      ], 1, 'Love comes easily on good days. Mercy is what holds a home together on hard days.'),
+      sort('Does this build the home, or wear it down?', ['Builds it', 'Wears it down'], [
+        ['Saying “thank you” for a cup of tea', 0],
+        ['Checking their phone in secret', 1],
+        ['Asking about their day, and really listening', 0],
+        ['Bringing up an old mistake in every fight', 1],
+        ['Making dua for them by name', 0],
+        ['Making fun of them in front of family', 1],
+      ], 'Small things decide the feeling of a home. Most of them take less than a minute.'),
+      read('Make your niyyah again', p(
+        `${pk('Niyyah')} means intention. You made an intention when you married. It is good to make it fresh again. This is ${pk('tajdeed')}: renewal.`,
+        'You can say it simply: “I will be kind to my spouse for the sake of Allah.” Then even ordinary work at home becomes worship.')
+        + passage(AYAH.home)
+        + moral('The Prophet ﷺ helped at home with his own hands. Serving your family is not small work.'), 'sprout'),
+      flip('tajdeed', 'smallgood'),
+    ] },
+    { id: 'tajdeed-2', title: 'Small things, every day', mins: 5, steps: [
+      verse('The best of you', AYAH.family,
+        p('The Prophet ﷺ did not say the best of you are the richest, or the most famous, or the best speakers.',
+          'He said the best of you are the best <b>to their families</b>. Your home is the first place your character is tested.')),
+      story('Tea at Asr', [
+        { art: 'chai', html: p(
+          'Hamid and Rabia have been married for six years. They have two children and very busy days.',
+          'Every day at Asr, Rabia makes tea. Every day, Hamid drinks it while he looks at his phone.') },
+        { art: 'lantern', html: p(
+          'One day, Hamid puts the phone down. He says: “Thank you for the tea. You do this every day, and I never say it. How was your day?”',
+          'Rabia’s eyes fill with tears. She is not sad. She feels <b>seen</b>.')
+          + moral(`One sentence of ${pk('shukr')} (thankfulness) cost Hamid nothing. It meant a lot to Rabia.`) },
+      ], { kicker: 'A short story' }),
+      poll('How do you most like to be shown care?', [
+        ['words', 'Kind words and “thank you”'],
+        ['time', 'Time together, without phones'],
+        ['help', 'Help with my work or chores'],
+        ['gifts', 'A small gift or surprise'],
+        ['close', 'Closeness: a hug, holding hands'],
+      ], 'People feel loved in different ways. Tell your spouse which one is yours. Then ask which one is theirs.'),
+      choice('Your spouse comes home tired and quiet. What is a kind first move?', [
+        'Ask “What is wrong?” again and again until they answer',
+        'Give them water or tea, and say: “Take your time. I am here.”',
+        'Go quiet too, and wait for them to speak first',
+      ], 1, 'A tired person needs rest before talk. Being near them, kindly, says “I am on your side”.'),
+      read('Think well of them first', p(
+        `${pk('Husn-e-zann')} means thinking well of someone.`,
+        'Your spouse forgot to call. Maybe they do not care. Or maybe their phone died, or their boss kept them late. Look for the kind reason first, and then ask gently.'), 'mirror'),
+      flip('shukr', 'husnzann'),
+    ] },
+    { id: 'tajdeed-3', title: 'Our story so far', mins: 8, kind: 'reflect', steps: [
+      story('The first year', [
+        { art: 'house', html: p(
+          'Bilal and Maryam have been married for ten years. One evening, they look at old photos from their first year.',
+          'They laugh at the small flat, the old car, and the day the gas cylinder ran out when guests came.') },
+        { art: 'bridge', html: p(
+          'Then they remember the hard month, when Bilal lost his job. They were scared, but they got through it <b>together</b>.')
+          + moral('Remembering what you have already survived reminds you that you are a team.') },
+        { title: 'Ideas to help you write', html: list(
+          'What you hoped for on the day of your nikah',
+          'A good thing that came true',
+          'A hard time you got through together',
+          'Something your spouse does that you are thankful for') },
+      ], { kicker: 'A short story', cta: 'Now, your turn' }),
+      reflect('Our story so far', 'Think back to the start of your marriage. What did you hope for? What good things have come true? What hard time did you get through together?'),
+      reflect('One thing this week', 'Choose one small kind thing you will do for your spouse this week, for the sake of Allah. Write it down. Then do it.'),
+      read('A light renewed', p(
+        'A marriage is not made once. It is made again every day, in small ways.',
+        'Come back to this light whenever you need to remember why you chose each other.'), 'lantern'),
+    ] },
+  ],
+};
+// Named, not written yet (0.14.0): the review doc holds their outlines.
+const soon = (id, name, ur, gloss, color, line) => ({ id, name, ur, gloss, color, line, soon: true, lessons: [] });
+const byId = (id) => LIGHTS.find((l) => l.id === id);
+export const MARRIED_LIGHTS = [
+  TAJDEED,
+  byId('guftagu'),
+  byId('sulh'),
+  soon('huqooq', 'Huqooq', 'حقوق', 'Rights, both ways', 'apricot', 'What you owe each other, and how to give it with kindness.'),
+  soon('khandan', 'Khandan', 'خاندان', 'Family', 'aqua', 'In-laws, a joint home and money, with fairness to everyone.'),
+  soon('qurbat', 'Qurbat', 'قربت', 'Closeness', 'peri', 'Staying close as the years pass: time, care and privacy.'),
+  soon('tarbiyat', 'Tarbiyat', 'تربیت', 'Raising a family', 'lilac', 'Parenting as a team, and the long road ahead.'),
+];
+TAJDEED.lessons.forEach((lesson) => {
+  lesson.light = TAJDEED;
+  lesson.cards = lesson.steps.filter((s) => s.t === 'flip').flatMap((s) => s.ids);
+  let r = 0;
+  lesson.steps.forEach((s) => { if (s.t === 'reflect') s.key = `${lesson.id}:${r++}`; });
+});
+// The two paths (D-104): 'single' is the path above, for everyone looking for a match or learning before marriage.
+export const PATHS = { single: LIGHTS, married: MARRIED_LIGHTS };
+export const pathLessons = (path) => (PATHS[path] || LIGHTS).flatMap((l) => l.lessons);
+const ALL_LIGHTS = [...LIGHTS, ...MARRIED_LIGHTS.filter((l) => !LIGHTS.includes(l))];
+
 export const LESSONS = LIGHTS.flatMap((l) => l.lessons);
-export const lessonById = (id) => LESSONS.find((l) => l.id === id);
-export const lightById = (id) => LIGHTS.find((l) => l.id === id);
+// Lessons and lights of both paths can be opened by id (a married person's Tajdeed, a card from it in Review).
+export const lessonById = (id) => ALL_LIGHTS.flatMap((l) => l.lessons).find((l) => l.id === id);
+export const lightById = (id) => ALL_LIGHTS.find((l) => l.id === id);
 export const cardById = (id) => CARDS.find((c) => c.id === id);
