@@ -136,13 +136,16 @@ function pathSheet() {
     h('p', { class: 'muted small' }, 'Nobody sees you, and you see nobody. Your lessons, cards and reflections stay with you if you change path.'),
     h('button', { class: 'btn btn-quiet', onclick: () => {
       S.track = married ? 'single' : 'married'; save(); close(); refresh();
+      if (signedIn()) syncProfile();   // the admins' totals count the path (D-107)
       toast(married ? 'You are now on the path before marriage.' : 'You are now on the path for married people.');
     } }, married ? 'Change to the path before marriage' : 'I am married: change to the married path'),
     !married && h('button', { class: 'btn btn-primary', onclick: () => { close(); seekerSheet(); } }, 'Start looking for a match')), { title: 'Why you are here' });
 }
+// The gender given at the start is kept (D-107): only a learner from 0.14.0, who was never asked, is asked here.
 function seekerSheet() {
-  let gender = null;
-  const join = h('button', { class: 'btn btn-primary', disabled: true }, 'Join the matrimonial service');
+  const known = S.profile.gender === 'woman' || S.profile.gender === 'man';
+  let gender = known ? S.profile.gender : null;
+  const join = h('button', { class: 'btn btn-primary', disabled: !known }, 'Join the matrimonial service');
   const opts = [['woman', 'A woman'], ['man', 'A man']].map(([g, label]) => h('button', { class: 'opt', onclick: () => {
     gender = g; opts.forEach((b, i) => b.classList.toggle('picked', i === (g === 'woman' ? 0 : 1))); join.disabled = false;
   } }, h('span', { class: 'opt-dot' }), h('span', {}, label)));
@@ -151,7 +154,7 @@ function seekerSheet() {
       if (S.account && !signedIn()) return toast('This needs a connection to the server. Lock the app, open it with your password, then try again.', 5000);
       join.disabled = true; join.textContent = 'Joining…';
       try {
-        if (signedIn()) await becomeSeeker(gender);
+        if (signedIn()) await becomeSeeker(gender);   // the server keeps a gender it already has
         S.role = 'seeker'; S.track = null; S.profile.gender = gender; save();
         if (signedIn()) syncProfile();
         close(); toast('Welcome to the matrimonial service. Explore opens step by step as you light your lanterns.', 5000);
@@ -161,7 +164,7 @@ function seekerSheet() {
     return h('div', { class: 'sheet-body' },
       h('p', {}, 'You will follow the same seven lights. Explore opens step by step: you can look around after the first light, appear after the third, and show interest after all seven.'),
       h('p', { class: 'muted small' }, 'You will be asked for a wali before any conversation. You cannot go back to learning only from the app.'),
-      h('p', { class: 'w-q' }, 'I am'), h('div', { class: 'opts' }, opts), join);
+      !known && h('p', { class: 'w-q' }, 'I am'), !known && h('div', { class: 'opts' }, opts), join);
   }, { title: 'Look for a match?' });
 }
 

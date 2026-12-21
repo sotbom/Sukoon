@@ -43,7 +43,9 @@ try {
     save();
   });
   await page.reload();
-  const { LESSONS } = await import('../www/js/content/journey.js');
+  // both paths (D-104, D-107): the seven lights, then the married path's own lessons
+  const J = await import('../www/js/content/journey.js');
+  const LESSONS = [...J.LESSONS, ...J.MARRIED_LIGHTS.flatMap((l) => l.lessons).filter((l) => !J.LESSONS.includes(l))];
   let stories = 0, verses = 0;
   for (const lesson of LESSONS) {
     await page.goto(origin + '/#lesson-' + lesson.id); await wait(500);
@@ -94,8 +96,10 @@ try {
     }
     assert.ok((await page.locator('.l-step').getAttribute('class')).includes('done'), `${lesson.id} reaches its end`);
   }
-  assert.equal(stories, 10, 'ten stories');
-  assert.equal(verses, 8, 'eight passage steps');
+  // every story and passage step of both paths was shown (10 and 8 on the seven lights alone, 0.12)
+  const count = (t) => LESSONS.flatMap((l) => l.steps).filter((s) => s.t === t).length;
+  assert.equal(stories, count('story'), 'every story');
+  assert.equal(verses, count('verse'), 'every passage step');
   // A story can be read backwards too.
   await page.goto(origin + '/#lesson-aaina-3'); await wait(600);
   await cta(); await wait(450);

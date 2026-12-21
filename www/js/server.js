@@ -115,12 +115,17 @@ async function freeName(avoid) {
 async function pushProfileOnce(role) {
   const t = await token(), uid = S.session.uid;
   const mine = { handle: S.profile.handle || null, gender: S.profile.gender || null, card: role === 'seeker' ? discoveryData() : {}, updated_at: new Date().toISOString() };   // a wali and a learner (D-104) have no card
-  const made = await call('/rest/v1/profiles', { method: 'POST', token: t, prefer: 'return=minimal', body: { id: uid, role, ...mine } });
+  if (role === 'learner') mine.learn_path = S.track === 'married' ? 'married' : 'single';   // for the admins' totals (D-107, step 30)
+  // a server before step 30 does not know learn_path: send the rest without it
+  const unknownPath = (r) => !r.ok && 'learn_path' in mine && /learn_path/.test(JSON.stringify(r.json || ''));
+  let made = await call('/rest/v1/profiles', { method: 'POST', token: t, prefer: 'return=minimal', body: { id: uid, role, ...mine } });
+  if (unknownPath(made)) { delete mine.learn_path; made = await call('/rest/v1/profiles', { method: 'POST', token: t, prefer: 'return=minimal', body: { id: uid, role, ...mine } }); }
   if (made.ok) return 'created';
   if (nameTaken(made)) throw new ServerError('name_taken', 'That name is already used by someone.');
   if (role === 'learner' && made.json?.code === '23514') throw new ServerError('missing', 'The server does not know learners yet. Has step 29 (supabase/migrations/…_step_29_learners.sql) reached Supabase?');
   if (made.status !== 409) throw fail(made, 'Your profile could not be saved.');
-  const changed = await call('/rest/v1/profiles?id=eq.' + uid, { method: 'PATCH', token: t, prefer: 'return=minimal', body: mine });
+  let changed = await call('/rest/v1/profiles?id=eq.' + uid, { method: 'PATCH', token: t, prefer: 'return=minimal', body: mine });
+  if (unknownPath(changed)) { delete mine.learn_path; changed = await call('/rest/v1/profiles?id=eq.' + uid, { method: 'PATCH', token: t, prefer: 'return=minimal', body: mine }); }
   if (nameTaken(changed)) throw new ServerError('name_taken', 'That name is already used by someone.');
   if (!changed.ok) throw fail(changed, 'Your profile could not be saved.');
   return 'updated';
@@ -580,11 +585,19 @@ export const adminTesters = () => orNull(rpc27('admin_testers')).then((x) => x |
 
 // v0.14.0 (supabase/migrations/20261221000200_step_29_learners.sql, step 29): people who come only to learn (D-104). The server keeps them as
 // role 'learner': never in Explore, no card, no wali. Only a learner can become a seeker, and only for themselves.
+// From step 30 (D-107) the gender given at the start is kept: pass null when the learner already gave it.
 export async function becomeSeeker(gender) {
-  const r = await rest('rpc/become_seeker', { method: 'POST', body: { p_gender: gender } });
+  const r = await rest('rpc/become_seeker', { method: 'POST', body: { p_gender: gender || null } });
   if (!r.ok) {
     if (r.status === 404) throw new ServerError('missing', 'The server does not know this yet. Has step 29 (supabase/migrations/…_step_29_learners.sql) reached Supabase?');
     throw said(r, 'That did not work (' + r.status + ').');
   }
   return r.json === true;
 }
+
+// v0.14.1 (step 30, D-107): totals of learners for the admin overview. Null on a server without step 30.
+export const adminLearners = () => rest('rpc/admin_learners', { method: 'POST', body: {} }).then((r) => {
+  if (r.status === 404) return null;
+  if (!r.ok) throw said(r, 'The learners could not be counted (' + r.status + ').');
+  return r.json;
+});

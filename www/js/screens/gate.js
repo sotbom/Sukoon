@@ -69,6 +69,18 @@ export function RoleChoice(onChosen, onSignIn, start = 'why') {
   return el;
 }
 
+// A learner from 0.14.0 was never asked woman or man. From 0.14.1 (D-107) the owner's totals need it: asked once.
+export function GenderAsk(onDone) {
+  const pick = (g) => { S.profile.gender = g; save(); haptic(); sfx.select(); if (signedIn()) syncProfile(); onDone(); };
+  const choice = (g, title, art) => h('button', { class: 'role', onclick: () => pick(g) },
+    h('span', { class: 'role-art', html: art }), h('span', { class: 'role-main' }, h('b', {}, title)), h('span', { class: 'row-go', html: icon('next', 20) }));
+  return shell('gate-role',
+    h('div', { class: 'gate-hero' }, h('span', { class: 'gate-lan', html: lantern('honey', true) }),
+      h('em', {}, 'One quick question'), h('h1', {}, 'Are you a woman or a man?')),
+    h('div', { class: 'roles' }, choice('woman', 'I am a woman', lantern('rose', true)), choice('man', 'I am a man', lantern('peri', true))),
+    h('p', { class: 'hint', html: icon('lock', 14) + '<span>Only counted in totals, never shown to anyone. If you ever join the matrimonial service, you will not be asked again.</span>' }));
+}
+
 // A learner signing in on a new phone, when the saved progress could not come back: which path? (D-104)
 export function TrackChoice(onChosen) {
   const el = RoleChoice(onChosen, null, 'learn');

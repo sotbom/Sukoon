@@ -485,6 +485,18 @@ export function Admin() {
           weekChart('Reports made', weeks, 'reports'), weekChart('Reports dealt with', weeks, 'resolved')),
         endedChart(st.ended || {}));
     }
+    // People who came only to learn (D-104), by gender and path (step 30, D-107). Totals only.
+    let ln = null;
+    try { ln = await Srv.adminLearners(); } catch { /* the rest of the overview still shows */ }
+    if (ln) {
+      const n = (k) => String(ln[k] ?? 0);
+      parts.push(h('h3', { class: 'adm-sub' }, 'Learners'),
+        h('div', { class: 'adm-kpis' },
+          kpi(n('learners'), 'learners in all'), kpi(n('wives'), 'wives (married women)'), kpi(n('husbands'), 'husbands (married men)'),
+          kpi(n('single_women'), 'unmarried women'), kpi(n('single_men'), 'unmarried men'), kpi(n('new_week'), 'new in the last 7 days'),
+          kpi(n('joined_matching'), 'began as learners, now looking for a match'),
+          Number(ln.not_given) > 0 && kpi(n('not_given'), 'have not said yet (older app)')));
+    }
     parts.push(h('p', { class: 'muted small' }, 'Weeks begin on Monday, Pakistan time. These are counts only: nobody is named, scored or ranked.'));
     body.replaceChildren(...parts);
   }

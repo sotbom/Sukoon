@@ -57,14 +57,14 @@ try {
   // ── 2. a married learner ──
   await page.getByRole('button', { name: /I am here to learn/ }).click(); await page.waitForTimeout(400);
   await page.getByRole('button', { name: /I am married/ }).click(); await page.waitForTimeout(800);
-  assert.equal(await page.locator('.w-setup .opts').count(), 0, 'a learner is not asked woman or man');
-  await welcome(page);
+  assert.equal(await page.locator('.w-setup .opts').count(), 1, 'a learner is asked woman or man too (D-107)');
+  await welcome(page, { gender: 'A woman' });
   let s = await state(page);
-  assert.equal(s.role, 'learner'); assert.equal(s.track, 'married'); assert.equal(s.profile.gender, null);
+  assert.equal(s.role, 'learner'); assert.equal(s.track, 'married'); assert.equal(s.profile.gender, 'woman');
   assert.deepEqual(await tabs(page), ['Path', 'Review', 'Journal', 'Me'], 'no Explore for a learner');
   const banners = await page.locator('.j-banner h2').allInnerTexts();
-  assert.ok(banners[0].startsWith('Tajdeed') && banners[1].startsWith('Guftagu') && banners[2].startsWith('Sulh'), 'the married lights, in order');
-  assert.equal(await page.locator('.j-soon').count(), 4, 'four lights are still being written');
+  assert.deepEqual(banners.map((b) => b.match(/^[A-Za-z]+/)[0]), ['Tajdeed', 'Guftagu', 'Sulh', 'Huqooq', 'Khandan', 'Qurbat', 'Tarbiyat'], 'the married lights, in order');
+  assert.equal(await page.locator('.j-soon').count(), 0, 'all seven are written (D-107)');
   assert.ok((await page.locator('.j-lits span').innerText()).includes('0 of 7'));
   assert.equal(await page.locator('.j-invite').count(), 0, 'no card to write');
   await shot(page, 'learn-3-married-path');
@@ -75,36 +75,46 @@ try {
   await shot(page, 'learn-4-tajdeed');
   await page.goto(origin + '/#me'); await page.waitForTimeout(700);
   const me = await page.locator('.screen.me').innerText();
-  assert.ok(me.includes('Why you are here: to learn') && me.includes('of 7 lights lit') && me.includes('of 9 steps taken'));
+  assert.ok(me.includes('Why you are here: to learn') && me.includes('of 7 lights lit') && me.includes('of 21 steps taken'));
   for (const gone of ['My discovery card', 'Tell me about you', 'My photo', 'Notices']) assert.ok(!me.includes(gone), `no "${gone}" for a learner`);
   await shot(page, 'learn-5-me');
   await page.getByRole('button', { name: /Why you are here/ }).click(); await page.waitForTimeout(500);
   assert.equal(await page.getByRole('button', { name: 'Start looking for a match' }).count(), 0, 'a married learner is not offered matchmaking');
   await button(page, 'Change to the path before marriage').click(); await page.waitForTimeout(800);
   assert.equal((await state(page)).track, 'single');
-  done.push('a married learner: no gender asked, the married lights, no Explore, card or notices; path changed in Me');
+  done.push('a married learner: asked woman or man, the seven married lights, no Explore, card or notices; path changed in Me');
 
   // ── 3. an unmarried learner joins the matrimonial service ──
   await page.getByRole('button', { name: /Why you are here/ }).click(); await page.waitForTimeout(500);
   await button(page, 'Start looking for a match').click(); await page.waitForTimeout(500);
   await shot(page, 'learn-6-join');
-  await page.locator('.sheet').getByRole('button', { name: 'A woman' }).click(); await page.waitForTimeout(200);
+  assert.equal(await page.locator('.sheet').getByRole('button', { name: 'A woman' }).count(), 0, 'not asked again (D-107)');
   await button(page, 'Join the matrimonial service').click(); await page.waitForTimeout(1200);
   s = await state(page);
   assert.equal(s.role, 'seeker'); assert.equal(s.track, null); assert.equal(s.profile.gender, 'woman');
   assert.deepEqual(await tabs(page), ['Path', 'Review', 'Explore', 'Journal', 'Me'], 'Explore comes back');
   assert.ok((await page.locator('.j-banner h2').first().innerText()).startsWith('Niyyah'));
-  done.push('an unmarried learner joins the matrimonial service from Me: asked woman or man, Explore appears');
+  done.push('an unmarried learner joins the matrimonial service from Me without being asked again; Explore appears');
 
   // ── 4. an unmarried learner from the start: the same seven lights ──
   page = await phone();
   await page.getByRole('button', { name: /I am here to learn/ }).click(); await page.waitForTimeout(400);
   await page.getByRole('button', { name: /I am not married yet/ }).click(); await page.waitForTimeout(800);
-  await welcome(page);
+  await welcome(page, { gender: 'A man' });
   assert.equal((await page.locator('.j-banner h2').allInnerTexts()).length, 7);
   assert.equal(await page.locator('.j-soon').count(), 0);
   assert.deepEqual(await tabs(page), ['Path', 'Review', 'Journal', 'Me']);
   done.push('an unmarried learner: the seven lights, without Explore');
+
+  // ── 4b. a learner from 0.14.0 (no gender) is asked once ──
+  await page.evaluate(async () => { const { S, save } = await import('/js/store.js'); S.profile.gender = null; save(); });
+  await page.reload(); await page.waitForTimeout(900);
+  assert.ok((await page.locator('.gate-role h1').innerText()).includes('woman or a man'));
+  await shot(page, 'learn-7-gender-ask');
+  await page.getByRole('button', { name: /I am a man/ }).click(); await page.waitForTimeout(800);
+  assert.equal((await state(page)).profile.gender, 'man');
+  assert.ok((await tabs(page)).includes('Path'));
+  done.push('a learner from 0.14.0 without a gender is asked once');
 
   // ── 5. the matrimonial service is as before ──
   page = await phone();

@@ -9,7 +9,8 @@ import { sceneAscent, spot, rosette } from '../art.js';
 import { clouds } from '../guide.js';
 import { sfx } from '../sound.js';
 
-// A learner (D-104) sees a different third panel and is not asked for a gender: nobody meets them, so it is not needed.
+// A learner (D-104) sees a different third panel. From 0.14.1 a learner is asked woman or man too (D-107: the owner's
+// totals of wives, husbands and unmarried learners), so joining the matrimonial service later asks nothing again.
 export function Welcome(onDone, onBack) {
   const learning = S.role === 'learner', married = learning && S.track === 'married';
   let handle = randomHandle(), gender = null, page = 0;
@@ -50,8 +51,8 @@ export function Welcome(onDone, onBack) {
       h('div', { class: 'w-id' }, av,
         h('div', {}, h('small', {}, 'You will be known as'), name,
           h('button', { class: 'btn-link', onclick: () => chooseName(handle, value => { handle = value; name.textContent = handle; av.innerHTML = rosette(handle); haptic(); }) }, 'Choose another name'))),
-      !learning && h('p', { class: 'w-q' }, 'I am'),
-      !learning && h('div', { class: 'opts' }, gBtns),
+      h('p', { class: 'w-q' }, 'I am'),
+      h('div', { class: 'opts' }, gBtns),
       h('p', { class: 'hint', html: icon('lock', 14) + (learning ? '<span>Your answers and reflections stay on this phone, locked if you make a password.</span>'
         : '<span>This prototype keeps everything on this device. The people you will meet in Explore are fictional samples.</span>') })),
   ];
@@ -65,7 +66,7 @@ export function Welcome(onDone, onBack) {
     [...dots.children].forEach((d, i) => { d.className = i === page ? 'now' : i < page ? 'done' : ''; });
     const last = page === panels.length - 1;
     cta.textContent = last ? 'Begin the path' : page === 0 ? 'Begin' : 'Next';
-    cta.disabled = last && !gender && !learning;
+    cta.disabled = last && !gender;
     skip.hidden = last;
   }
   const goTo = (i) => { page = Math.max(0, Math.min(panels.length - 1, i)); panels[page].scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' }); paint(); };
@@ -78,7 +79,7 @@ export function Welcome(onDone, onBack) {
   cta.onclick = () => {
     haptic();
     if (page < panels.length - 1) return goTo(page + 1);
-    S.profile.handle = handle; S.profile.gender = learning ? null : gender; S.onboarded = true; save();
+    S.profile.handle = handle; S.profile.gender = gender; S.onboarded = true; save();
     sfx.bowl();
     onDone();
   };

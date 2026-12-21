@@ -11,6 +11,7 @@ Nobody pastes it into the SQL Editor.
 | `20261221000000_baseline_steps_1_to_27.sql` | Changes nothing. It only checks that step 27 is there (scripts `01_foundation.sql` to `25_light_steps.sql`, which were run by hand). If step 27 is missing it stops, and nothing after it runs. |
 | `20261221000100_step_28_photo_profile.sql` | Step 28 (was `26_photo_profile.sql`): the shared photo as a profile photo (D-103). |
 | `20261221000200_step_29_learners.sql` | Step 29 (was `27_learners.sql`): people who come only to learn (D-104). |
+| `20261221090000_step_30_learner_gender_and_counts.sql` | Step 30 (0.14.1): a learner's gender and path, and the learner totals in Admin › Overview (D-107). |
 
 The numbered scripts `01` to `25` stay where they are. Supabase never runs them: they are not in this folder.
 

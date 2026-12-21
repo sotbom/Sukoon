@@ -66,6 +66,20 @@ const AYAH = {
   araf151: { ar: 'رَبِّ اغْفِرْ لِي وَلِأَخِي', en: 'My Lord, forgive me and my brother.', ref: 'Al-A‘raf 7:151' },
   family: { kind: 'hadith', ar: 'خَيْرُكُمْ خَيْرُكُمْ لِأَهْلِهِ، وَأَنَا خَيْرُكُمْ لِأَهْلِي', en: 'The best of you are those who are best to their families, and I am the best of you to my family.', ref: 'Jami‘ at-Tirmidhi 3895, narrated by Aisha; also Ibn Majah 1977' },
   home: { kind: 'hadith', ar: 'كَانَ يَكُونُ فِي مِهْنَةِ أَهْلِهِ، فَإِذَا حَضَرَتِ الصَّلاَةُ خَرَجَ إِلَى الصَّلاَةِ', en: 'He used to be <em class="pk">busy serving his family</em>, and when the time for prayer came, he went out to pray.', ref: 'Sahih al-Bukhari 676' },
+  // the married path, lights 4 to 7 (0.14.1, D-107). A scholar must check each before release.
+  nisa4: { ar: 'وَآتُوا النِّسَاءَ صَدُقَاتِهِنَّ نِحْلَةً', en: 'And give the women their mahr as a free gift.', ref: 'An-Nisa 4:4' },
+  spend: { kind: 'hadith', ar: 'إِذَا أَنْفَقَ الرَّجُلُ عَلَى أَهْلِهِ يَحْتَسِبُهَا فَهُوَ لَهُ صَدَقَةٌ', en: 'When a man spends on his family, hoping for Allah’s reward, it is charity for him.', ref: 'Sahih al-Bukhari 55' },
+  shura: { ar: 'وَأَمْرُهُمْ شُورَىٰ بَيْنَهُمْ', en: '…and whose affairs are decided by consultation among themselves.', ref: 'Ash-Shura 42:38' },
+  isra23: { ar: 'وَقَضَىٰ رَبُّكَ أَلَّا تَعْبُدُوا إِلَّا إِيَّاهُ وَبِالْوَالِدَيْنِ إِحْسَانًا', en: 'Your Lord has commanded that you worship none but Him, and that you be good to your parents.', ref: 'Al-Isra 17:23' },
+  brother: { kind: 'hadith', ar: 'لَا يُؤْمِنُ أَحَدُكُمْ حَتَّى يُحِبَّ لِأَخِيهِ مَا يُحِبُّ لِنَفْسِهِ', en: 'None of you truly believes until he loves for his brother what he loves for himself.', ref: 'Sahih al-Bukhari 13' },
+  notfarak: { kind: 'hadith', ar: 'لَا يَفْرَكْ مُؤْمِنٌ مُؤْمِنَةً، إِنْ كَرِهَ مِنْهَا خُلُقًا رَضِيَ مِنْهَا آخَرَ', en: 'A believing man should not hate a believing woman. If he dislikes one of her habits, he will be pleased with another.', ref: 'Sahih Muslim 1469' },
+  secret: { kind: 'hadith', ar: 'إِنَّ مِنْ أَشَرِّ النَّاسِ عِنْدَ اللَّهِ مَنْزِلَةً يَوْمَ الْقِيَامَةِ الرَّجُلَ يُفْضِي إِلَى امْرَأَتِهِ وَتُفْضِي إِلَيْهِ ثُمَّ يَنْشُرُ سِرَّهَا', en: 'Among the worst people in Allah’s sight on the Day of Judgement is a man who is close with his wife, and she with him, and then he spreads her secret.', ref: 'Sahih Muslim 1437' },
+  morsel: { kind: 'hadith', ar: 'وَإِنَّكَ لَنْ تُنْفِقَ نَفَقَةً تَبْتَغِي بِهَا وَجْهَ اللَّهِ إِلَّا أُجِرْتَ عَلَيْهَا، حَتَّى مَا تَجْعَلُ فِي فِي امْرَأَتِكَ', en: 'You will not spend anything for the sake of Allah without being rewarded for it, even the bite of food you put in your wife’s mouth.', ref: 'Sahih al-Bukhari 56' },
+  race: { kind: 'hadith', ar: 'هَذِهِ بِتِلْكَ', en: 'This one is for that one.', ref: 'Sunan Abi Dawud 2578' },
+  shepherd: { kind: 'hadith', ar: 'كُلُّكُمْ رَاعٍ، وَكُلُّكُمْ مَسْئُولٌ عَنْ رَعِيَّتِهِ', en: 'Each of you is a shepherd, and each of you is responsible for his flock.', ref: 'Sahih al-Bukhari 893' },
+  mercyyoung: { kind: 'hadith', ar: 'لَيْسَ مِنَّا مَنْ لَمْ يَرْحَمْ صَغِيرَنَا وَيُوَقِّرْ كَبِيرَنَا', en: 'He is not one of us who does not show mercy to our young and respect to our elders.', ref: 'Jami‘ at-Tirmidhi 1919' },
+  merciful: { kind: 'hadith', ar: 'مَنْ لَا يَرْحَمُ لَا يُرْحَمُ', en: 'Whoever does not show mercy will not be shown mercy.', ref: 'Sahih al-Bukhari 5997' },
+  tahrim6: { ar: 'يَا أَيُّهَا الَّذِينَ آمَنُوا قُوا أَنفُسَكُمْ وَأَهْلِيكُمْ نَارًا', en: 'O you who believe, protect yourselves and your families from a Fire.', ref: 'At-Tahrim 66:6' },
   ummsalamah: { kind: 'hadith', ar: 'يَا نَبِيَّ اللَّهِ، أَتُحِبُّ ذَلِكَ؟ اخْرُجْ ثُمَّ لَا تُكَلِّمْ أَحَدًا مِنْهُمْ كَلِمَةً حَتَّى تَنْحَرَ بُدْنَكَ وَتَدْعُوَ حَالِقَكَ فَيَحْلِقَكَ', en: 'O Prophet of Allah, do you want them to do it? Go out. Do not say a word to anyone. Sacrifice your animal, and call your barber to shave your head.', ref: 'Sahih al-Bukhari 2731' },
 };
 
@@ -120,6 +134,19 @@ export const CARDS = [
   { id: 'tajdeed', light: 'tajdeed', front: 'Tajdeed', back: 'Renewal. Making your good intention fresh again. In a marriage: choosing your spouse again, kindly, on an ordinary day.' },
   { id: 'shukr', light: 'tajdeed', front: 'Shukr', back: 'Thankfulness. In a home it means saying “thank you” out loud for small things, not only feeling it.' },
   { id: 'husnzann', light: 'tajdeed', front: 'Husn-e-zann', back: 'Thinking well of someone. When your spouse does something odd, you first look for a kind reason before a bad one.' },
+  // Huqooq, Khandan, Qurbat, Tarbiyat (the married path, 0.14.1, D-107)
+  { id: 'huqooq', light: 'huqooq', front: 'Huqooq', back: 'Rights. In a marriage, each right of one spouse is a duty of the other. Given with kindness, not used to win.' },
+  { id: 'mahrdue', light: 'huqooq', front: 'Mahr still owed', back: 'A mahr promised for later stays owed until it is given. Time does not cancel it.' },
+  { id: 'decidetogether', light: 'huqooq', front: 'Deciding together', back: 'Shura at home: each says what they want and why, each repeats what they heard, then you decide together.' },
+  { id: 'silah', light: 'khandan', front: 'Silah-rahmi', back: 'Keeping family ties: staying kind and in touch with relatives, on both sides.' },
+  { id: 'respectlimits', light: 'khandan', front: 'Respect and limits', back: 'You can honour your parents and still protect your marriage. A home needs both.' },
+  { id: 'bridge', light: 'khandan', front: 'The bridge', back: 'In a joint family, one spouse is often the bridge between their family and their partner. A bridge listens to both sides.' },
+  { id: 'sitr', light: 'qurbat', front: 'Sitr', back: 'Covering. Not sharing your spouse’s weaknesses or private matters with others.' },
+  { id: 'lookgood', light: 'qurbat', front: 'Look for the good', back: 'If one habit of your spouse annoys you, remember a habit you love (Sahih Muslim 1469).' },
+  { id: 'turntoward', light: 'qurbat', front: 'Turning toward', back: 'When your spouse reaches out, even with a small remark, turning to listen builds closeness.' },
+  { id: 'raai', light: 'tarbiyat', front: 'Ra‘i', back: 'Shepherd. Each parent is responsible for the family, and will be asked about it.' },
+  { id: 'oneanswer', light: 'tarbiyat', front: 'One answer', back: 'Parents may disagree in private, then give the child one answer together.' },
+  { id: 'peaceseen', light: 'tarbiyat', front: 'Let them see the peace', back: 'If children saw a fight, let them also see the apology and the repair.' },
   { id: 'smallgood', light: 'tajdeed', front: 'Small and steady', back: 'A small good deed done often is worth more than a big one done once. This is true in worship, and in marriage.' },
 ];
 
@@ -852,8 +879,8 @@ LIGHTS.forEach((light, i) => {
 // ───────────────────────── THE MARRIED PATH (0.14.0, D-104) ─────────────────────────
 // For a person who is already married and is here only to learn. It skips the lessons about choosing a spouse
 // and reuses the lights that fit any marriage: Guftagu and Sulh are the same objects as above, so progress in
-// them counts on both paths. Lights marked `soon` are named but not written yet: they are drafted in the review
-// doc first, and filled in later versions after the owner and scholars have read them.
+// them counts on both paths. Lights 4 to 7 were written in 0.14.1 (D-107) from the outline the owner approved.
+// A light may still be marked `soon` (named, with no lessons yet): the path shows it as "Coming soon".
 const TAJDEED = {
   id: 'tajdeed', name: 'Tajdeed', ur: 'تجدید', gloss: 'Renewal', color: 'rose',
   line: 'Why you married, and how to choose your spouse again each day.',
@@ -936,24 +963,332 @@ const TAJDEED = {
     ] },
   ],
 };
-// Named, not written yet (0.14.0): the review doc holds their outlines.
-const soon = (id, name, ur, gloss, color, line) => ({ id, name, ur, gloss, color, line, soon: true, lessons: [] });
+// ── 4 to 7 of the married path (0.14.1, D-107): written from the outline the owner approved on 21 Dec. ──
+const HUQOOQ = {
+  id: 'huqooq', name: 'Huqooq', ur: 'حقوق', gloss: 'Rights, both ways', color: 'apricot',
+  line: 'What you owe each other, and how to give it with kindness.',
+  lessons: [
+    { id: 'huqooq-1', title: 'What you owe each other', mins: 5, steps: [
+      breathe('One slow breath. Today is about giving, not about winning.'),
+      read('Rights go both ways', p(
+        `${pk('Huqooq')} means rights. In Islam, a husband has rights and a wife has rights.`,
+        'Each right of one person is a duty of the other. Rights are not a weapon. They make sure nobody in the home is forgotten.'), 'scales'),
+      verse('A gift that is hers', AYAH.nisa4,
+        p(`${pk('Mahr')} is the gift a husband gives his wife at the nikah. It belongs to her. Not to her father, her brother or her husband.`,
+          'If part of the mahr was promised for later and is still not given, it is still owed. Giving it is a way to honour her.')),
+      verse('Spending on your family', AYAH.spend,
+        p(`${pk('Nafaqah')} means providing for the home: food, clothes and a safe place to live. In Islam this is the husband’s duty.`,
+          'When he does it for Allah, it is also charity. A wife’s own money and gifts stay her own.')),
+      verse('Living in kindness', AYAH.nisa19,
+        p(`${pk('Ma‘ruf')} means what good people know is right. It is the measure for every right in the home: not the least you can give, but what is kind.`)),
+      sort('Whose duty is this?', ['Mostly the husband', 'Both of them'], [
+        ['Giving the mahr', 0],
+        ['Providing food and a home', 0],
+        ['Speaking kindly', 1],
+        ['Keeping each other’s secrets', 1],
+        ['Being faithful', 1],
+        ['Talking before big decisions', 1],
+      ], 'A few duties belong mainly to one side. Most belong to both. For the details of your own situation, ask a scholar you trust.'),
+      choice('The mahr was promised “for later”. Ten years have passed and it is still not given. What is true?', [
+        'It no longer counts after so long',
+        'It is still owed to the wife, and giving it honours her',
+        'Her family can now take it for themselves',
+      ], 1, 'A promised mahr stays owed until it is given. Time does not cancel it.'),
+      flip('huqooq', 'mahrdue'),
+    ] },
+    { id: 'huqooq-2', title: 'Deciding together', mins: 5, steps: [
+      verse('Decided by consultation', AYAH.shura,
+        p(`${pk('Shura')} means deciding together by talking. The Qur’an praises believers who settle their affairs this way.`,
+          'A home is the first place to practise it.')),
+      story('The new motorbike', [
+        { art: 'coins', html: p(
+          'Kashif wants a new motorbike. The shop offers it in monthly payments. He could sign today.',
+          'But Nadia has been worried about money since the baby came.') },
+        { art: 'speech', html: p(
+          'So Kashif waits. That evening he says: “I want the bike for work. What do you think?”',
+          'Nadia says she is scared of debt. They talk. They decide to save for three months first, then buy it.')
+          + moral('Asking did not make Kashif weak. It made the decision stronger, and Nadia felt she mattered.') },
+      ], { kicker: 'A short story' }),
+      order('Put the steps of a shura talk in order.', [
+        'Each person says what they want, and why',
+        'Each one repeats what they heard',
+        'Look for a choice that meets both needs',
+        'Decide, and agree when to check again',
+      ], 'Listening before deciding is what makes it shura, not just a meeting.'),
+      choice('Which of these needs shura the most?', [
+        'What to cook tonight',
+        'Moving to another city for work',
+        'Which shirt to wear today',
+      ], 1, 'Small things can be left to one person. Big changes to the home are decided together.'),
+      flip('decidetogether'),
+    ] },
+    { id: 'huqooq-3', title: 'When rights become weapons', mins: 8, kind: 'reflect', steps: [
+      story('Keeping score', [
+        { art: 'scales', html: p(
+          'Zubair and Sana argue often. Every argument turns into a list.',
+          '“It is my right that you…” “And it is MY right that you…”') },
+        { art: 'crack', html: p(
+          'They both know a lot about rights. They win many arguments. But they feel further apart every month.') },
+        { art: 'mend', html: p(
+          'One day Sana says: “I am tired of winning.” Zubair is quiet. Then he says: “So am I.”',
+          'They agree on a new rule: in a fight, nobody may say “my right”. They must say what they need instead.')
+          + moral('A right is something you give with love, not something you throw at someone.') },
+        { title: 'Ideas to help you write', html: list(
+          'A right of your spouse you sometimes forget',
+          'A right of yours that is often forgotten',
+          'A fight where “my right” was used to win',
+          'What you really needed in that fight') },
+      ], { kicker: 'A short story', cta: 'Now, your turn' }),
+      reflect('A right I can give', 'Think of one right your spouse has. How could you give it more fully, or more kindly, this month?'),
+      reflect('A right I miss', 'Is one of your rights often forgotten? How could you ask for it calmly, without making it a fight?'),
+      read('Rights, given kindly', p(
+        'A home where both people give rights freely rarely needs to argue about them.',
+        'Come back to this light when a fight starts to sound like a court case.'), 'scales'),
+    ] },
+  ],
+};
+
+const KHANDAN = {
+  id: 'khandan', name: 'Khandan', ur: 'خاندان', gloss: 'Family', color: 'aqua',
+  line: 'In-laws, a joint home and money, with fairness to everyone.',
+  lessons: [
+    { id: 'khandan-1', title: 'In-laws, with respect and limits', mins: 5, steps: [
+      verse('Good to parents', AYAH.isra23,
+        p('Being good to parents is one of the biggest duties in Islam, right after worshipping Allah.',
+          'Marriage does not end this duty. A good spouse helps the other to honour their parents.')),
+      verse('Want for them what you want for yours', AYAH.brother,
+        p('Treat your spouse’s parents the way you hope your own parents will be treated.')),
+      read('Respect and limits, together', p(
+        'A husband can honour his mother and still protect his wife from unfair words.',
+        'A wife can love her parents and still keep private things inside her home.',
+        `Respect and limits are not enemies. A home needs both. Keeping family ties is called ${pk('silah-rahmi')}.`), 'door'),
+      sort('A healthy limit, or disrespect?', ['A healthy limit', 'Disrespect'], [
+        ['“Ammi, we will decide this between us, then tell you.”', 0],
+        ['Ignoring a parent’s calls for a week', 1],
+        ['Not telling our families about our fights', 0],
+        ['Making fun of his family in front of the children', 1],
+        ['Visiting both families fairly', 0],
+      ], 'A limit protects the marriage and still honours the parents. Disrespect hurts both.'),
+      choice('Your mother criticises your wife in front of guests. What is wise?', [
+        'Agree with your mother, so the guests think well of her',
+        'Gently change the subject now, and later speak to your mother alone, with respect',
+        'Shout at your mother in front of everyone',
+      ], 1, 'Protect your spouse’s dignity in public. Speak to your parent in private, with love.'),
+      flip('silah', 'respectlimits'),
+    ] },
+    { id: 'khandan-2', title: 'Life in a joint family', mins: 5, steps: [
+      story('One kitchen', [
+        { art: 'house', html: p(
+          'Ayesha lives with her husband’s family in Faisalabad. One kitchen, her mother-in-law and her sister-in-law.',
+          'Small things build up: who cooks, who rests, who is thanked.') },
+        { art: 'chai', html: p(
+          'Her husband Imran sees that she has gone quiet. Instead of saying “It is nothing,” he asks: “What is hard for you here?”',
+          'He listens. Then he speaks to his mother kindly, and they agree on a simple rota for the kitchen.') },
+        { art: 'bridge', html: p('Imran also thanks his mother and his wife, both, out loud.')
+          + moral('In a joint family, the husband is often the bridge. A bridge listens to both sides.') },
+      ], { kicker: 'A short story' }),
+      poll('In a joint family, what is hardest for you, or would be?', [
+        ['privacy', 'Privacy'],
+        ['work', 'Housework that is not shared fairly'],
+        ['decide', 'Decisions made by others'],
+        ['money', 'Money'],
+        ['other', 'Something else'],
+      ], 'There is no wrong answer. Naming it is the first step to talking about it.'),
+      choice('Your spouse feels left out in your family home. What helps most?', [
+        'Tell them they are too sensitive',
+        'Listen, then ask: “What would help?” and make one small change',
+        'Wait for the feeling to pass',
+      ], 1, 'A feeling that is heard becomes smaller. A feeling that is brushed away grows.'),
+      read('A little space', p(
+        'Even in a full house, a couple needs some time alone: a walk, tea on the roof, ten minutes before sleep.',
+        'This is not selfish. It keeps the marriage alive inside the family.'), 'house'),
+      flip('bridge'),
+    ] },
+    { id: 'khandan-3', title: 'Money in a running home', mins: 8, kind: 'reflect', steps: [
+      story('The monthly envelope', [
+        { art: 'coins', html: p(
+          'Every month, Hamza sends money to his parents. It is a good deed. But he never tells Rabia.') },
+        { art: 'crack', html: p(
+          'One day Rabia finds out. She is hurt. Not because of the money: because it was hidden.') },
+        { art: 'book', html: p(
+          'They sit down with a notebook. What comes in. What the home needs. What goes to parents. What they save. What they give as sadaqah.',
+          'Now Rabia knows, and she even adds a little for her own mother.')
+          + moral('Helping parents is good. Hiding it is what hurts.') },
+        { title: 'Ideas to help you write', html: list(
+          'Who manages the money now, and does it feel fair?',
+          'Money for parents on both sides',
+          'Saving, even a little',
+          'A worry about money you have not said out loud') },
+      ], { kicker: 'A short story', cta: 'A question first' }),
+      multi('Which of these are good money habits for a couple? Choose all that fit.', [
+        'Knowing roughly what comes in and what goes out',
+        'Agreeing on a monthly amount for parents',
+        'Taking a loan without telling your spouse',
+        'Saving a little every month, even if small',
+      ], [0, 1, 3], 'Secrets about money hurt trust more than the money itself.'),
+      reflect('Money in our home', 'How is money handled in your home now? What is one thing you would like to talk about with your spouse, calmly?'),
+      read('A fair home', p(
+        'Fairness in a family does not mean everyone gets the same. It means nobody feels forgotten.',
+        'Come back to this light when family or money starts to come between you.'), 'house'),
+    ] },
+  ],
+};
+
+const QURBAT = {
+  id: 'qurbat', name: 'Qurbat', ur: 'قربت', gloss: 'Closeness', color: 'peri',
+  line: 'Staying close as the years pass: time, care and privacy.',
+  lessons: [
+    { id: 'qurbat-1', title: 'Garments for each other', mins: 5, steps: [
+      verse('Garments for one another', AYAH.baqarah187,
+        p('A garment is the closest thing to you. It covers you, keeps you warm and makes you look good in front of others.',
+          'The Qur’an gives this role to the husband and to the wife, in the same words.')),
+      verse('Look for the good', AYAH.notfarak,
+        p('If one habit of your spouse annoys you, look for their good habits too. There are always some.')),
+      choice('Your spouse has a habit you dislike. What does this hadith teach?', [
+        'Stop loving them',
+        'Remember the good qualities they also have',
+        'Tell your friends about the habit',
+      ], 1, 'Nobody is perfect. Love grows when you notice the good more than the bad.'),
+      read('Covering each other', p(
+        `${pk('Sitr')} means covering. Do not share your spouse’s weaknesses with friends or family.`,
+        'Do not complain about them in WhatsApp groups. Talk to them instead, or to someone wise who can help.'), 'shield'),
+      flip('sitr', 'lookgood'),
+    ] },
+    { id: 'qurbat-2', title: 'Time without phones', mins: 5, steps: [
+      story('The race', [
+        { art: 'tent', html: p(
+          'On a journey, the Prophet ﷺ asked the people to go ahead. Then he raced his wife Aisha. She was young and light, and she won.') },
+        { art: 'mountain', html: p(
+          'Years later, on another journey, they raced again. This time he won. He laughed and said:'),
+          verse: AYAH.race },
+        { art: 'lantern', html: moral('He led a whole community. He still made time to play with his wife.') },
+      ], { kicker: 'From the seerah' }),
+      poll('On a normal day, how much time do you two spend together without phones?', [
+        ['few', 'Less than 10 minutes'],
+        ['half', 'About half an hour'],
+        ['hour', 'An hour or more'],
+        ['depends', 'It depends on the day'],
+      ], 'No judgement here. Just notice it.'),
+      choice('Your spouse starts telling you about their day. You are on your phone. What is best?', [
+        'Keep scrolling and say “hmm”',
+        'Put the phone face down and look at them',
+        'Tell them to wait until you finish',
+      ], 1, 'When someone reaches out and you turn toward them, closeness grows. Small moments like this add up.'),
+      read('A small daily habit', p(
+        'Choose ten minutes a day with no phones: after Isha, over tea, or on a short walk.',
+        'Ask one real question, like: “What was the best part of your day?”'), 'moon'),
+      flip('turntoward'),
+    ] },
+    { id: 'qurbat-3', title: 'Closeness and privacy', mins: 8, kind: 'reflect', steps: [
+      read('A private part of marriage', p(
+        'Islam treats closeness between husband and wife as good, and even rewarded. It also treats it as private.',
+        'This lesson does not go into details. For questions of fiqh, ask a scholar you trust. For questions of health, ask a doctor.'), 'lantern'),
+      verse('Keep the secret', AYAH.secret,
+        p('What happens between spouses stays between them. Telling friends breaks trust, and Allah dislikes it.')),
+      verse('Even a bite of food', AYAH.morsel,
+        p('Even a small kindness, like feeding your spouse a bite of food, is rewarded.',
+          'Closeness is built from many small kind acts during the day.')),
+      story('Like flatmates', [
+        { art: 'house', html: p(
+          'Saad and Hina have been married for eight years. Work, children, tiredness. They feel like flatmates.',
+          'One night Hina says softly: “I miss you.”') },
+        { art: 'sprout', html: p(
+          'Saad does not make a big promise. He starts small: a message in the afternoon, tea together after the children sleep, a “thank you” for dinner.')
+          + moral('Closeness rarely comes back in one big moment. It comes back in small ones.') },
+        { title: 'Ideas to help you write', html: list(
+          'A small thing that makes you feel close',
+          'A small thing your spouse loves',
+          'A time of day you could keep for each other',
+          'Something you would like, said kindly') },
+      ], { kicker: 'A short story', cta: 'Now, your turn' }),
+      reflect('Closer this month', 'What is one small thing that makes you feel close to your spouse? What is one small thing you could do for them this month?'),
+    ] },
+  ],
+};
+
+const TARBIYAT = {
+  id: 'tarbiyat', name: 'Tarbiyat', ur: 'تربیت', gloss: 'Raising a family', color: 'lilac',
+  line: 'Parenting as a team, and the long road ahead.',
+  lessons: [
+    { id: 'tarbiyat-1', title: 'Parenting as a team', mins: 5, steps: [
+      verse('Everyone is a shepherd', AYAH.shepherd,
+        p('Both parents are responsible for the children. Neither can say: “That is only your job.”')),
+      verse('Deciding together', AYAH.baqarah233,
+        p('Even a decision about a baby is made by both parents, by talking. The Qur’an names this consultation directly.')),
+      choice('Your child asks Ammi for sweets. She says no. The child goes to Abbu. What should Abbu do?', [
+        'Say yes, to be the kind parent',
+        'Ask: “What did Ammi say?” and support her answer',
+        'Laugh and let the child decide',
+      ], 1, 'Children quickly learn to play one parent against the other. One answer from both is safer for them.'),
+      sort('Same team, or different teams?', ['Same team', 'Different teams'], [
+        ['Agreeing on bedtime together', 0],
+        ['Telling the child “Your mother is too strict”', 1],
+        ['Talking about a disagreement later, alone', 0],
+        ['Each parent making their own rules', 1],
+      ], 'You can disagree as parents. Do it in private, then give the child one answer.'),
+      flip('raai', 'oneanswer'),
+    ] },
+    { id: 'tarbiyat-2', title: 'Not in front of the children', mins: 5, steps: [
+      verse('Mercy to the young', AYAH.mercyyoung,
+        p('Children are not small adults. They need gentleness, patience and a calm home.')),
+      story('Two quiet eyes', [
+        { art: 'crack', html: p(
+          'Bilal shouts at Ayesha in the kitchen. At the door stands their son Ali, seven years old. Nobody sees him.',
+          'That night Ali cannot sleep.') },
+        { art: 'mend', html: p(
+          'The next morning, Bilal says to Ayesha, in front of Ali: “I was wrong to shout. I am sorry.”',
+          'Ali watches. His shoulders relax.')
+          + moral('Children learn repair by watching it. If they saw the fight, let them see the peace too.') },
+      ], { kicker: 'A short story' }),
+      choice('You and your spouse disagree strongly while the children are near. What is best?', [
+        'Finish the argument now',
+        'Say: “Let’s talk about this later,” and do it calmly when alone',
+        'Ask the children who is right',
+      ], 1, 'Children should never be judges or messengers between their parents.'),
+      verse('Whoever shows no mercy', AYAH.merciful,
+        p('The Prophet ﷺ kissed his grandson Hasan. A man said he had never kissed any of his ten children. The Prophet ﷺ answered with these words.')),
+      flip('peaceseen'),
+    ] },
+    { id: 'tarbiyat-3', title: 'The long road', mins: 8, kind: 'reflect', steps: [
+      verse('Protect your families', AYAH.tahrim6,
+        p('A family is a long journey. Parents guide their children toward good. Husband and wife help each other stay on that road.')),
+      story('Forty years', [
+        { art: 'horizon', html: p(
+          'Nana and Nani have been married for forty years. They have seen illness, a lost job, old parents to care for, and children leaving home.') },
+        { art: 'chai', html: p(
+          'Their granddaughter asks: “What is your secret?”',
+          'Nani smiles. “We were not perfect. We just never stopped coming back to each other.”')
+          + moral('A long marriage is not one without problems. It is one where both keep returning.') },
+        { title: 'Ideas to help you write', html: list(
+          'An illness, or getting older',
+          'Caring for old parents',
+          'Children growing up and leaving',
+          'Money worries',
+          'Growing in faith together') },
+      ], { kicker: 'A short story', cta: 'Now, your turn' }),
+      reflect('The years ahead', 'Think about the years ahead: children, old parents, health, money. What would you like your family to be like in twenty years? What can you start now?'),
+      reflect('A dua for my family', 'Write a short dua for your spouse and your children, in your own words.'),
+      read('Seven lights for a marriage', p(
+        'You have renewed your intention, practised talking and repair, looked at rights, family, closeness and the road ahead.',
+        'None of this is finished. A marriage is made again every day.',
+        'Come back to any light whenever you need it.'), 'horizon'),
+    ] },
+  ],
+};
+
 const byId = (id) => LIGHTS.find((l) => l.id === id);
 export const MARRIED_LIGHTS = [
   TAJDEED,
   byId('guftagu'),
   byId('sulh'),
-  soon('huqooq', 'Huqooq', 'حقوق', 'Rights, both ways', 'apricot', 'What you owe each other, and how to give it with kindness.'),
-  soon('khandan', 'Khandan', 'خاندان', 'Family', 'aqua', 'In-laws, a joint home and money, with fairness to everyone.'),
-  soon('qurbat', 'Qurbat', 'قربت', 'Closeness', 'peri', 'Staying close as the years pass: time, care and privacy.'),
-  soon('tarbiyat', 'Tarbiyat', 'تربیت', 'Raising a family', 'lilac', 'Parenting as a team, and the long road ahead.'),
+  HUQOOQ, KHANDAN, QURBAT, TARBIYAT,
 ];
-TAJDEED.lessons.forEach((lesson) => {
-  lesson.light = TAJDEED;
+[TAJDEED, HUQOOQ, KHANDAN, QURBAT, TARBIYAT].forEach((light) => light.lessons.forEach((lesson) => {
+  lesson.light = light;
   lesson.cards = lesson.steps.filter((s) => s.t === 'flip').flatMap((s) => s.ids);
   let r = 0;
   lesson.steps.forEach((s) => { if (s.t === 'reflect') s.key = `${lesson.id}:${r++}`; });
-});
+}));
 // The two paths (D-104): 'single' is the path above, for everyone looking for a match or learning before marriage.
 export const PATHS = { single: LIGHTS, married: MARRIED_LIGHTS };
 export const pathLessons = (path) => (PATHS[path] || LIGHTS).flatMap((l) => l.lessons);
