@@ -84,6 +84,7 @@ Three numbers name the same work. Use the script file name first. Rule: say "scr
 | `migrations/…_step_29_learners.sql` | step 29 ("Sukoon step 29 is in place: people can come only to learn.") | 0.14.0 |
 | `migrations/20261221090000_step_30_learner_gender_and_counts.sql` | step 30 ("Sukoon step 30 is in place: learners give woman or man and their path, and admins see the totals.") | 0.14.1 |
 | `migrations/20261221120000_step_31_app_updates.sql` | step 31 ("Sukoon step 31 is in place: the app can offer updates with patch notes.") | 0.15.0 |
+| `migrations/20261221130000_step_32_app_releases_service_role.sql` | step 32 ("Sukoon step 32 is in place: the release function can record app updates.") | 0.15.0 |
 
 If a result says `relation public.wali_requests does not exist`, script 02 was not run. Run 02 first, then 03.
 
