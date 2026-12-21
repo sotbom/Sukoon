@@ -170,6 +170,7 @@ The rule "a wali cannot read the conversation" is a restriction, not a feature. 
 | Seven dots on each card, one glowing ring when all seven lights are lit (D-102) | Tested | both | 0.13.0 | Sample people show the ring. |
 | Mutual but waiting: the shared path opens by itself when both have lit all seven; notice "waiting" names the person; either may withdraw (D-102) | Tested | real people | 0.13.0 | Lock-screen words name nobody. |
 | Testers: an admin marks a seeker as tester (Admin › People); only admins and testers see "Unlock everything" (D-102) | Tested | both | 0.13.0 | |
+| Database changes reach Supabase by merging a pull request (migrations; baseline for steps 1 to 27) (D-105) | Tested | n/a | after 0.14.0 | `supabase/migrations/`, `docs/MIGRATIONS.md`, `supabase/tests/migrations_baseline.test.sql`. Not yet run on the live database. |
 | Moderation and incident process | Planned | n/a | People, not code. |
 | Retention and deletion policy and jobs | Partially Implemented | real people | Exists (0.8): `purge_ended_conversations()` deletes messages 30 days after a conversation ends; the admin runs or schedules it. 0.9.6: `purge_due()` deletes accounts 14 days after asking and 30 days after an unlifted suspension. Missing: policy text, other data. |
 | Push or live updates | Implemented | real people | 0.8.3: script 07 (22 SQL checks), Edge Function `push` (unit tests), app opt-in, daily review reminder (D-62). **Cannot be tested here**: needs Firebase, a real phone and the Actions build. |

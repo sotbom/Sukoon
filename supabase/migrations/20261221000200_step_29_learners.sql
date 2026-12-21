@@ -1,6 +1,6 @@
 -- Sukoon, step 29 (v0.14.0): people who come only to learn (D-104).
--- Paste the whole file into Supabase > SQL Editor > New query, then press Run. Safe to run more than once.
--- Run it after 01 to 26.
+-- A migration (D-105): Supabase runs it by itself when the pull request that adds it is merged into main.
+-- It runs after step 28 (20261221000100_step_28_photo_profile.sql). Safe to run more than once.
 --
 -- What changes:
 --   * profiles.role may now be 'learner' as well as 'seeker' and 'wali'. A learner made an account only to keep
@@ -33,6 +33,6 @@ end $$;
 revoke all on function public.become_seeker(text) from public, anon;
 grant execute on function public.become_seeker(text) to authenticated;
 
-insert into public.schema_steps (step, script) values (29, '27_learners.sql') on conflict (step) do nothing;
+insert into public.schema_steps (step, script) values (29, '20261221000200_step_29_learners.sql') on conflict (step) do nothing;
 notify pgrst, 'reload schema';
 select 'Sukoon step 29 is in place: people can come only to learn.' as result;

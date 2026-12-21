@@ -11,7 +11,8 @@ The full project knowledge is in the Obsidian vault `brain/` (the "Project Brain
 - Stack: **plain HTML, CSS and JavaScript** in `www/` (ES modules, **no build step**, no framework).
 - Android: the same `www/` wrapped by **Capacitor 8** (`capacitor.config.json`, app id `app.sukoon.prototype`).
 - Server: **Supabase** (Postgres, sign-in, row-level security). All rules between two people are SQL functions
-  in `supabase/01_foundation.sql` to `27_learners.sql` (run by hand, in order), plus the Edge Functions `supabase/functions/push` and `supabase/functions/signup` (new accounts, after a Turnstile check: D-99).
+  in `supabase/01_foundation.sql` to `25_light_steps.sql` (steps 1 to 27, run by hand, in order) and, from step 28, in
+  `supabase/migrations/` (Supabase runs each new file when its pull request is merged into `main`: D-105, `docs/MIGRATIONS.md`), plus the Edge Functions `supabase/functions/push` and `supabase/functions/signup` (new accounts, after a Turnstile check: D-99).
 - Version: `"version"` in `package.json`, and the version text shown on the Me screen.
 
 ## 2. Commands
@@ -33,6 +34,8 @@ The full project knowledge is in the Obsidian vault `brain/` (the "Project Brain
 3. **Never ask for, store or commit** the Supabase secret key or the database password. The publishable key in
    `www/js/config.js` is public by design.
 4. A change to a SQL script must stay **safe to run twice**, and must come with tests in `supabase/tests/`.
+   A new database change is a **new file** in `supabase/migrations/` (later date in its name). Never edit, rename or
+   delete a migration once merged, and never add `supabase/config.toml` without asking (it would deploy Edge Functions).
 5. Make **small, incremental** changes. One change → tests → commit.
 6. One task = one branch from `main` and one pull request. The owner tests and merges.
 7. Text from people (names, cards, answers) is shown as **text only**, never as HTML.
@@ -49,7 +52,7 @@ The full project knowledge is in the Obsidian vault `brain/` (the "Project Brain
 | Server calls | `www/js/server.js` (Supabase), `www/js/live.js` (Explore, paths, wali, chat), `www/js/e2e.js` (private chat: keys and locking, D-87), `www/js/quick.js` (PIN or fingerprint unlock, D-93), `www/js/notices.js` (Notices), `www/js/standing.js` (full-screen warning and suspension, D-92), `www/js/photo.js` (real photos), `www/js/push.js` (notifications), `www/js/turnstile.js` (bot check on new accounts only, D-99), `www/js/privacy.js` (no screenshots of private screens, D-101), `www/js/config.js` |
 | Screens | `www/js/screens/*.js` (welcome, gate (the first question: learn or the matrimonial service, D-104), journey, lesson, review, journal, explore, together, me, side (your side, D-96), admin, …) |
 | Content | `www/js/content/*.js` (lessons, taaruf questions, sample people) |
-| Database | `supabase/*.sql`, tests in `supabase/tests/` |
+| Database | `supabase/01..25_*.sql` (by hand), `supabase/migrations/*.sql` (by Supabase on merge), tests in `supabase/tests/` |
 | Tests | `tests/*.test.mjs` (unit), `tests/browser-*.mjs` (Playwright) |
 
 ## 5. Brain protocol (do this every session)
