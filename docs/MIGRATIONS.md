@@ -19,6 +19,8 @@ The numbered scripts `01` to `25` stay where they are. Supabase never runs them:
 Supabase › Project Settings › Integrations › GitHub:
 - **Working directory**: `.` (the `supabase/` folder is at the top of the repository).
 - **Production branch**: `main`, with **Deploy to production** on.
+- Press **Enable integration** at the bottom of that page. Supabase reacts only to merges made **after** it is on
+  (D-107): a merge before that runs nothing, and the next merge into `main` runs every migration still waiting.
 
 `supabase/config.toml` holds only the project reference (D-106). The integration needs it to find the project:
 without it, merging PR 44 ran nothing. It declares no Edge Functions and no storage buckets, so the integration
