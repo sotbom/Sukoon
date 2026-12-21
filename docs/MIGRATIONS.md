@@ -13,6 +13,7 @@ Nobody pastes it into the SQL Editor.
 | `20261221000200_step_29_learners.sql` | Step 29 (was `27_learners.sql`): people who come only to learn (D-104). |
 | `20261221090000_step_30_learner_gender_and_counts.sql` | Step 30 (0.14.1): a learner's gender and path, and the learner totals in Admin › Overview (D-108). |
 | `20261221120000_step_31_app_updates.sql` | Step 31 (0.15.0): updates inside the app with patch notes: the table `app_releases`, `app_update()`, the Storage folder `app-updates` (D-109, `docs/APP_UPDATES.md`). |
+| `20261221130000_step_32_app_releases_service_role.sql` | Step 32: the Edge Function `release` may write `app_releases` (the first publish stopped with "permission denied"; D-110). |
 
 The numbered scripts `01` to `25` stay where they are. Supabase never runs them: they are not in this folder.
 
