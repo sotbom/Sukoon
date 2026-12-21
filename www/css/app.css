@@ -1399,3 +1399,14 @@ html.still .takeover .tk-wash { clip-path: none; animation: none !important; }
 .ex-steps li.done svg { color: var(--brass, #c08a2e); }
 .ex-steps .ex-steps-n { font-weight: 600; color: inherit; padding-top: 8px; }
 .adm-lights:empty { display: none; }
+
+/* Updates inside the app, with patch notes (0.15.0, D-109): www/js/update.js */
+.upd-notes { max-height: 42vh; overflow-y: auto; margin: 4px 0 12px; padding-right: 4px; }
+.upd-note + .upd-note { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.upd-note h4 { margin: 0 0 6px; font-size: 15px; }
+.upd-note p { margin: 0 0 6px; }
+.upd-note ul { margin: 0 0 6px; padding-left: 20px; list-style: disc; }
+.upd-note li { margin: 2px 0; color: var(--ink-2); }
+.upd-bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; margin: 8px 0 4px; }
+.upd-bar[hidden] { display: none; }
+.upd-bar i { display: block; height: 100%; width: 0; background: var(--brass); transition: width .2s ease; }

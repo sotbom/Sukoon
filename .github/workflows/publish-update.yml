@@ -1,0 +1,125 @@
+# Publishes an update of the app to every phone, with its patch notes (D-109). See docs/APP_UPDATES.md.
+#
+# It runs by itself when a merge into main changes release-notes/ or package.json, and can be run by hand from the
+# Actions tab. It publishes only when release-notes/<version>.md exists for the version in package.json and that
+# version is not on the server yet. Then:
+#   1. the web app (www/) is packed as a zip: a "live update" that phones take in seconds, with no reinstall;
+#   2. when the Android parts changed (package.json "nativeVersion" went up), a new APK is built as well
+#      (by "Build Android APK"), and phones download it and open Android's installer;
+#   3. both go to the Supabase Storage bucket "app-updates" through the Edge Function "release", which records the
+#      release with its notes. The app shows them the next time it is opened.
+# Needs the repository secret SUKOON_RELEASE_TOKEN (the same text as RELEASE_TOKEN in Supabase › Edge Functions › Secrets).
+
+name: Publish an app update
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "release-notes/**"
+      - "package.json"
+  workflow_dispatch:
+    inputs:
+      apk:
+        description: "Build a new APK as well, even if the Android parts did not change"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write # the APK build also refreshes "Latest demo build" on the Releases page
+
+concurrency:
+  group: publish-update
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Decide what to publish
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.plan.outputs.publish }}
+      version: ${{ steps.plan.outputs.version }}
+      native: ${{ steps.plan.outputs.native }}
+      apk: ${{ steps.plan.outputs.apk }}
+      required: ${{ steps.plan.outputs.required }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Is there a new version with patch notes?
+        id: plan
+        env:
+          FORCE_APK: ${{ inputs.apk == true }}
+        run: node tools/release-plan.mjs
+
+  apk:
+    name: Build the APK
+    needs: plan
+    if: needs.plan.outputs.publish == 'true' && needs.plan.outputs.apk == 'true'
+    uses: ./.github/workflows/build-apk.yml
+    with:
+      for_update: true
+    secrets: inherit
+
+  publish:
+    name: Send the update to Supabase
+    needs: [plan, apk]
+    # runs when the APK was built, or was not needed
+    if: always() && needs.plan.outputs.publish == 'true' && (needs.apk.result == 'success' || needs.apk.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      RELEASE_TOKEN: ${{ secrets.SUKOON_RELEASE_TOKEN }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Install Capacitor
+        run: npm ci --no-audit --no-fund
+
+      - name: Check the secret is set
+        run: |
+          if [ -z "$RELEASE_TOKEN" ]; then
+            echo "::error::The repository secret SUKOON_RELEASE_TOKEN is missing. See docs/APP_UPDATES.md, step 3."
+            exit 1
+          fi
+
+      - name: Test the app
+        run: npm test
+
+      - name: Pack the web app (the live update)
+        # The same files as inside the APK, with the Capacitor runtime the APK build copies in.
+        run: |
+          mkdir -p www/js/vendor
+          cp node_modules/@capacitor/core/dist/index.js www/js/vendor/capacitor-core.js
+          (cd www && zip -r -X -q "../sukoon-web.zip" . -x ".*" -x "*/.*")
+          ls -la sukoon-web.zip
+
+      - name: Fetch the APK
+        if: needs.plan.outputs.apk == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: apk-for-update
+
+      - name: Send to Supabase and publish
+        env:
+          NATIVE: ${{ needs.plan.outputs.native }}
+          REQUIRED: ${{ needs.plan.outputs.required }}
+          WITH_APK: ${{ needs.plan.outputs.apk }}
+        run: node tools/release-send.mjs
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Sukoon update $VERSION"
+            echo ""
+            echo "- Live update (web app): yes"
+            echo "- New APK: ${{ needs.plan.outputs.apk }}"
+            echo "- Required: ${{ needs.plan.outputs.required }}"
+            echo ""
+            echo "Phones see it the next time Sukoon is opened (or in Me › Check for updates)."
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -27,7 +27,13 @@ import * as Notices from './notices.js';
 import * as Push from './push.js';
 import * as Live from './live.js';
 import * as Privacy from './privacy.js';
+import * as Update from './update.js';
 import { personById } from './content/people.js';
+
+// Updates (D-109): tell the updater at once that this version started, or it goes back to the previous one.
+Update.ready();
+// Before the app restarts into an update: everything saved on the phone, and the locked copy sent (at most 5 seconds).
+Update.beforeRestart(async () => { flushSave(); await Promise.race([backupNow(), new Promise((r) => setTimeout(r, 5000))]); });
 
 const TABS = [
   ['journey', 'Path', 'lantern'],
@@ -137,11 +143,13 @@ function render({ soft = false } = {}) {
   if (!tabs.hidden) paintTabs(name);
   if (keep != null) { const sc = el.querySelector('.scroll, .j-scroll'); if (sc) sc.scrollTop = keep; }
   else el.onShown?.();
+  // updates with patch notes (D-109): asked once the phone is open (not on the lock or account screens)
+  if (!updatesAsked && !choosing() && !vaultLocked()) { updatesAsked = true; setTimeout(() => Update.check(), 2000); }
   // a new sign-in (or another account opened on this phone): ask about warnings and suspensions at once
   const who = name !== 'welcome' && signedIn() ? S.session?.uid || '' : '';
   if (who && who !== lastChecked) { lastChecked = who; setTimeout(checkWarnings, 600); }
 }
-let lastChecked = '';
+let lastChecked = '', updatesAsked = false;
 
 window.addEventListener('app:renamed', (e) => toast(`Someone here already uses the name ${e.detail.was}, so you are now ${e.detail.next}. You can choose another in Me.`, 7000));
 window.addEventListener('app:storageerror', () => toast('Device storage is unavailable or full. Changes are only in memory; keep the app open.', 6000));
@@ -268,6 +276,7 @@ document.addEventListener('visibilitychange', () => {
   const st = vaultId() && !vaultLocked() ? Quick.status(vaultId()) : null;
   if (st && (st.pin || st.bio) && hiddenAt && Date.now() - hiddenAt > LOCK_AFTER) { settled().then(() => { location.hash = ''; location.reload(); }); return; }
   checkNotices(); checkWarnings(); Push.seen();
+  if (updatesAsked) Update.check();   // after six hours away it asks the server again (update.js)
 });
 setTimeout(() => Push.seen(), 2500);   // opening the app starts the message count on notifications again (D-74)
 // The locked copy on the server (D-69): sent when the app goes to the background, and every few minutes if anything changed.

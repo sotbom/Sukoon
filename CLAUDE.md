@@ -12,8 +12,10 @@ The full project knowledge is in the Obsidian vault `brain/` (the "Project Brain
 - Android: the same `www/` wrapped by **Capacitor 8** (`capacitor.config.json`, app id `app.sukoon.prototype`).
 - Server: **Supabase** (Postgres, sign-in, row-level security). All rules between two people are SQL functions
   in `supabase/01_foundation.sql` to `25_light_steps.sql` (steps 1 to 27, run by hand, in order) and, from step 28, in
-  `supabase/migrations/` (Supabase runs each new file when its pull request is merged into `main`: D-105, `docs/MIGRATIONS.md`), plus the Edge Functions `supabase/functions/push` and `supabase/functions/signup` (new accounts, after a Turnstile check: D-99).
-- Version: `"version"` in `package.json`, and the version text shown on the Me screen.
+  `supabase/migrations/` (Supabase runs each new file when its pull request is merged into `main`: D-105, `docs/MIGRATIONS.md`), plus the Edge Functions `supabase/functions/push`, `supabase/functions/signup` (new accounts, after a Turnstile check: D-99) and `supabase/functions/release` (publishes app updates: D-109).
+- Version: `"version"` in `package.json` and `www/js/content/brand.js` (the same), and **`release-notes/<version>.md`**
+  (the patch notes every phone shows; merging it into `main` publishes the update: D-109, `docs/APP_UPDATES.md`).
+  Raise `"nativeVersion"` in `package.json` when the Android parts change (plugins, permissions, `android-overlay/`).
 
 ## 2. Commands
 
@@ -21,7 +23,8 @@ The full project knowledge is in the Obsidian vault `brain/` (the "Project Brain
 - Unit tests (no browser, no database): `npm test` (Node 22+, `node --test`)
 - Database tests: `npm run test:sql` (needs a local PostgreSQL 16 on port 55432, socket in `/tmp`; see `supabase/tests/harness.sh`)
 - Browser tests: `npm run test:browser`, `npm run test:two-phones` (need Playwright)
-- APK: from 0.8.3, GitHub Actions › Build Android APK › Run workflow (D-55; Firebase settings come from the `GOOGLE_SERVICES_JSON` secret). `tools/apk/repack.py` can still swap web files only.
+- Updates to phones: from 0.15.0, automatic on merge (workflow "Publish an app update": a live update of `www/`, plus an APK when `nativeVersion` went up; D-109).
+- APK for testing: GitHub Actions › Build Android APK › Run workflow (D-55; Firebase settings come from the `GOOGLE_SERVICES_JSON` secret). `tools/apk/repack.py` can still swap web files only.
 
 ## 3. Critical rules (do not break)
 
@@ -50,7 +53,7 @@ The full project knowledge is in the Obsidian vault `brain/` (the "Project Brain
 |---|---|
 | Start, routing, tabs | `www/js/app.js`, `www/js/dom.js` |
 | Local data, device lock, accounts on the phone, locked copy on the server | `www/js/store.js`, `www/js/vault.js`, `www/js/backup.js` |
-| Server calls | `www/js/server.js` (Supabase), `www/js/live.js` (Explore, paths, wali, chat), `www/js/e2e.js` (private chat: keys and locking, D-87), `www/js/quick.js` (PIN or fingerprint unlock, D-93), `www/js/notices.js` (Notices), `www/js/standing.js` (full-screen warning and suspension, D-92), `www/js/photo.js` (real photos), `www/js/push.js` (notifications), `www/js/turnstile.js` (bot check on new accounts only, D-99), `www/js/privacy.js` (no screenshots of private screens, D-101), `www/js/config.js` |
+| Server calls | `www/js/server.js` (Supabase), `www/js/live.js` (Explore, paths, wali, chat), `www/js/e2e.js` (private chat: keys and locking, D-87), `www/js/quick.js` (PIN or fingerprint unlock, D-93), `www/js/notices.js` (Notices), `www/js/standing.js` (full-screen warning and suspension, D-92), `www/js/photo.js` (real photos), `www/js/push.js` (notifications), `www/js/turnstile.js` (bot check on new accounts only, D-99), `www/js/privacy.js` (no screenshots of private screens, D-101), `www/js/update.js` (updates with patch notes, D-109), `www/js/config.js` |
 | Screens | `www/js/screens/*.js` (welcome, gate (the first question: learn or the matrimonial service, D-104), journey, lesson, review, journal, explore, together, me, side (your side, D-96), admin, …) |
 | Content | `www/js/content/*.js` (lessons, taaruf questions, sample people) |
 | Database | `supabase/01..25_*.sql` (by hand), `supabase/migrations/*.sql` (by Supabase on merge), tests in `supabase/tests/` |

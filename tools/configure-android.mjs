@@ -6,7 +6,14 @@ const pkg=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'
 if(!/^\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?$/.test(pkg.version))throw Error('Invalid app version');
 const run=process.env.BUILD_NUMBER;
 if(run && !/^\d+$/.test(run))throw Error('Invalid build number');
-const code=run?100+Number(run):2;
+// The version code tells the app the level of its Android parts (D-109, www/js/update.js): nativeVersion × 100000 + 100
+// + the build number. Raise "nativeVersion" in package.json whenever the Android parts change (a plugin added or
+// updated, a permission, a file in android-overlay/): phones then download the new APK instead of a live update.
+// APKs before 0.15.0 had codes 100 + build (under 100000): level 0. The codes only ever grow, so every APK installs
+// over the one before.
+const native=Number(pkg.nativeVersion??0);
+if(!Number.isInteger(native)||native<0||native>999)throw Error('Invalid nativeVersion in package.json');
+const code=native*100000+(run?100+Number(run):2);
 const path=new URL('../android/app/build.gradle',import.meta.url);
 let text=await readFile(path,'utf8');
 text=text.replace(/versionCode\s+\d+/,`versionCode ${code}`).replace(/versionName\s+"[^"]*"/,`versionName "${pkg.version}"`);
@@ -44,4 +51,10 @@ if(!/android:allowBackup="(true|false)"/.test(manifest))throw Error('No android:
 manifest=manifest.replace(/android:allowBackup="true"/,'android:allowBackup="false"');
 if(!manifest.includes('android:fullBackupContent='))manifest=manifest.replace('android:allowBackup="false"','android:allowBackup="false"\n        android:fullBackupContent="false"');
 if(!manifest.includes('android:dataExtractionRules='))manifest=manifest.replace('android:allowBackup="false"','android:allowBackup="false"\n        android:dataExtractionRules="@xml/data_extraction_rules"');
-await writeFile(manifestPath,manifest);console.log('Android backup of app data: off');
+// Updates inside the app (D-109): Sukoon may hand a new APK it downloaded to Android's installer. Android still asks the
+// person to confirm, and the first time to allow installs from Sukoon. (Not allowed for apps on the Play Store: remove
+// this, and the APK path in update.js, before a Play Store build.)
+if(!manifest.includes('android.permission.REQUEST_INSTALL_PACKAGES'))
+  manifest=manifest.replace(/(\s*)<\/manifest>\s*$/,'\n    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n</manifest>\n');
+if(!manifest.includes('REQUEST_INSTALL_PACKAGES'))throw Error('Could not add REQUEST_INSTALL_PACKAGES to AndroidManifest.xml');
+await writeFile(manifestPath,manifest);console.log('Android backup of app data: off; installs of downloaded updates: allowed');

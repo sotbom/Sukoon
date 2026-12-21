@@ -19,12 +19,19 @@ on:
   #       - "**.md"
   #       - "docs/**"
   workflow_dispatch:
+  # Also called by "Publish an app update" (publish-update.yml) when a release needs a new APK (D-109).
+  workflow_call:
+    inputs:
+      for_update:
+        description: "Keep the APK for the update publisher"
+        type: boolean
+        default: false
 
 permissions:
   contents: write # needed only to publish the APK on the Releases page
 
 concurrency:
-  group: build-apk-${{ github.ref }}
+  group: build-apk-${{ github.ref }}-${{ inputs.for_update && 'update' || 'manual' }}
   cancel-in-progress: true
 
 jobs:
@@ -129,6 +136,15 @@ jobs:
           path: ${{ steps.apk.outputs.file }}
           archive: false
           retention-days: 30
+          if-no-files-found: error
+
+      - name: Keep the APK for the update publisher
+        if: inputs.for_update
+        uses: actions/upload-artifact@v7
+        with:
+          name: apk-for-update
+          path: sukoon-demo-latest.apk
+          retention-days: 3
           if-no-files-found: error
 
       - name: Publish on the Releases page as "Latest demo build"

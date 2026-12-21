@@ -23,6 +23,7 @@ import { messagesSheet } from './side.js';
 import * as Push from '../push.js';
 import * as Live from '../live.js';
 import { visibleSheet, privacyList } from './explore.js';
+import * as Update from '../update.js';
 
 // Me -> the lock: set one up, lock now, or remove it.
 function keySheet() {
@@ -272,6 +273,10 @@ export function Me() {
         h('button', { class: 'row', onclick: () => go('#about') },
           h('span', { class: 'row-ic', html: icon('info', 18) }),
           h('span', { class: 'row-main' }, h('b', {}, 'About this prototype'), h('small', {}, 'What is built, what is not, and the promises behind it')),
+          h('span', { class: 'row-go', html: icon('next', 18) })),
+        Update.available() && h('button', { class: 'row', onclick: () => Update.check({ manual: true }) },
+          h('span', { class: 'row-ic', html: icon('refresh', 18) }),
+          h('span', { class: 'row-main' }, h('b', {}, 'Check for updates'), h('small', {}, `Version ${BRAND.version}. See if a newer one is ready, and what is new`)),
           h('span', { class: 'row-go', html: icon('next', 18) }))),
       h('div', { class: 'block feel' },
         h('h2', { class: 'block-h' }, 'How it feels'),

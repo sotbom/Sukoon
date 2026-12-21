@@ -21,6 +21,7 @@ import * as Quick from '../quick.js';
 import { quickSheet } from './quickui.js';
 import { waliEvents } from '../wali-events.js';
 import * as Privacy from '../privacy.js';
+import * as Update from '../update.js';
 
 const TABS = [['home', 'Events', 'star'], ['invite', 'Invite', 'plus'], ['notices', 'Notices', 'chat'], ['settings', 'Settings', 'me']];
 let tab = null;                 // kept while the app is open, so a redraw stays on the same tab
@@ -190,6 +191,7 @@ export function WaliHome(onSwitch, onBack) {
       hasVault() && row('shield', 'Lock now', 'Ask for the password before anyone opens it', async () => { await settled(); location.reload(); }),
       hasVault() && row('door', 'Sign out of this phone', 'Your account stays on the server; sign in again any time', () => signOut()),
       S.session && row('trash', 'Delete my account', 'At once and for good. Your ward can then invite someone else', () => deleteAccount()),
+      Update.available() && row('refresh', 'Check for updates', `Version ${BRAND.version}. See if a newer one is ready`, () => Update.check({ manual: true })),
       !hasVault() && canVault() && row('lock', 'Create my sign-in ID', 'An ID and a password; no email or phone number', () => { S.keyAsked = false; save(); onSwitch(); })),
     !S.account && h('button', { class: 'btn-link', onclick: () => { S.role = 'seeker'; save(); onSwitch(); } }, 'I am here to look for a match instead'),
     h('p', { class: 'fineprint' }, `${BRAND.name} for families, version ${BRAND.version}. You never see names, and you read a conversation only if they share it with you.`));
