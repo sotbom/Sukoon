@@ -20,8 +20,10 @@ Supabase › Project Settings › Integrations › GitHub:
 - **Working directory**: `.` (the `supabase/` folder is at the top of the repository).
 - **Production branch**: `main`, with **Deploy to production** on.
 
-There is no `supabase/config.toml` on purpose. Without it, Supabase runs only the migrations. It does not touch
-the Edge Functions (`push`, and `signup`, which must keep "Verify JWT" off), the sign-in settings or the storage.
+`supabase/config.toml` holds only the project reference (D-106). The integration needs it to find the project:
+without it, merging PR 44 ran nothing. It declares no Edge Functions and no storage buckets, so the integration
+never touches the functions (`push`, and `signup`, which must keep "Verify JWT" off) or the storage. Sign-in and API
+settings are ignored for production. Do not add more to this file without asking.
 
 ## Before the first merge (once)
 

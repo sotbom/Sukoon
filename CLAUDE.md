@@ -35,7 +35,8 @@ The full project knowledge is in the Obsidian vault `brain/` (the "Project Brain
    `www/js/config.js` is public by design.
 4. A change to a SQL script must stay **safe to run twice**, and must come with tests in `supabase/tests/`.
    A new database change is a **new file** in `supabase/migrations/` (later date in its name). Never edit, rename or
-   delete a migration once merged, and never add `supabase/config.toml` without asking (it would deploy Edge Functions).
+   delete a migration once merged, and never add anything to `supabase/config.toml` without asking: it holds only `project_id` (D-106); a `[functions.*]`
+   section would make Supabase redeploy Edge Functions.
 5. Make **small, incremental** changes. One change → tests → commit.
 6. One task = one branch from `main` and one pull request. The owner tests and merges.
 7. Text from people (names, cards, answers) is shown as **text only**, never as HTML.
