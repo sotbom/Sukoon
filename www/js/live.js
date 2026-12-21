@@ -362,12 +362,18 @@ export function pullChat(p) {
         const w = await Srv.parting(p.pathId).catch(() => null);
         patch.parting = partingFrom(w);
       }
-      const before = JSON.stringify([st.conv, st.lastMsgId, st.family]);
+      // after the families met: how the rishta went (D-111, step 33)
+      if (got.family?.both || st.family?.both) {
+        const r = rishtaFrom(await Srv.rishtaOutcome(p.pathId).catch(() => null));
+        if (r) patch.rishta = r;
+      }
+      const before = JSON.stringify([st.conv, st.lastMsgId, st.family, st.rishta]);
       P.mirror(p.id, patch);
+      if (patch.rishta?.state === 'married') becomeMarried();
       if (c?.state === 'open') S.live.visible = false;
       if (c?.state === 'ended' && c.endedByMe) S.people[p.id] = 'ended';
       save();
-      return { changed: !!fresh.length || !!marked || JSON.stringify([patch.conv, patch.lastMsgId ?? st.lastMsgId, patch.family]) !== before, fromThem: fresh.filter((m) => !m.mine).length };
+      return { changed: !!fresh.length || !!marked || JSON.stringify([patch.conv, patch.lastMsgId ?? st.lastMsgId, patch.family, patch.rishta ?? st.rishta]) !== before, fromThem: fresh.filter((m) => !m.mine).length };
     } finally { delete pulling[p.id]; }
   })();
   return pulling[p.id];
@@ -444,6 +450,56 @@ export async function chooseFamily(p, yes) {
   const f = familyFrom(await Srv.chooseFamily(p.pathId, yes));
   P.mirror(p.id, { family: f }); save();
   return f;
+}
+// ───────────── how the rishta went (0.16.0, D-111) ─────────────
+// After both took it to their families, each can tell Sukoon: married (both must say it), still talking, or it did
+// not work out (one is enough; the reason is optional and only counted for the admins). The server decides; here
+// its answer is copied into the path as `rishta`.
+export const RISHTA_REASONS = [
+  ['families', 'Our families could not agree'],
+  ['differences', 'We found differences we could not bridge'],
+  ['changed_mind', 'One of us changed their mind'],
+  ['other', 'Something else'],
+];
+export function rishtaFrom(r) {
+  if (!r || typeof r !== 'object' || !['open', 'married', 'ended'].includes(r.state)) return null;
+  return { state: r.state, due: r.due === true, mine: ['waiting', 'married', 'ended'].includes(r.mine) ? r.mine : null,
+    peerMarried: r.peer_married === true, askFrom: Date.parse(r.ask_from) || null, at: Date.parse(r.at) || null };
+}
+export async function tellRishta(p, answer, reason) {
+  const r = rishtaFrom(await Srv.tellRishta(p.pathId, answer, reason));
+  if (r) P.mirror(p.id, { rishta: r });
+  save();
+  await pullChat(p).catch(() => {});
+  if (r?.state === 'ended') { S.people[p.id] = 'ended'; save(); }
+  return r;
+}
+// Both said "we are married": the server made them learners on the married path. This phone follows.
+// Returns true when it changed something (the first time only).
+export function becomeMarried() {
+  if (S.role !== 'seeker') return false;
+  S.role = 'learner'; S.track = 'married';
+  S.live.visible = false; S.live.listed = []; S.live.sent = [];
+  S.flags.marriedAt = S.flags.marriedAt || Date.now();
+  save();
+  return true;
+}
+// Checked with the notices: a path that reached the families and has no outcome yet. If the other person's "yes,
+// we are married" completed it while this phone was away, this phone follows. Resolves the paths now due to ask.
+export async function checkRishta() {
+  if (!active()) return { married: false, due: [] };
+  const due = [];
+  for (const [id, st] of Object.entries(S.shared || {})) {
+    if (!id.startsWith('u-') || !st?.family?.both || ['married', 'ended'].includes(st.rishta?.state)) continue;
+    if (!st.pathId) continue;
+    const r = rishtaFrom(await Srv.rishtaOutcome(st.pathId).catch(() => null));
+    if (!r) continue;
+    P.mirror(id, { rishta: r });
+    if (r.state === 'married') { save(); return { married: becomeMarried(), due: [] }; }
+    if (r.due) due.push(id);
+  }
+  save();
+  return { married: false, due };
 }
 export async function markTopic(p, topic, done) {
   const c = convFrom(await Srv.markTopic(p.pathId, topic, done));

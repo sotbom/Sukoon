@@ -14,7 +14,7 @@ import { Journey } from './screens/journey.js';
 import { Lesson } from './screens/lesson.js';
 import { Review } from './screens/review.js';
 import { Explore, Person } from './screens/explore.js';
-import { Mutual, Wali, Chat, Decide } from './screens/together.js';
+import { Mutual, Wali, Chat, Decide, marriedSheet } from './screens/together.js';
 import { Taaruf } from './screens/taaruf.js';
 import { initSound, sfx } from './sound.js';
 import { Journal, Entry } from './screens/journal.js';
@@ -245,6 +245,14 @@ async function checkNotices() {
     if (JSON.stringify(S.access) !== was && !tabs.hidden) paintTabs(currentName);
   }
   try { fresh = await Notices.pull(); } catch { return; /* offline: next time */ }
+  // After the families met (D-111): the other person may have completed "we are married" while this phone was away.
+  const rishta = await Live.checkRishta().catch(() => null);
+  if (rishta?.married) { go('#journey', true); setTimeout(() => marriedSheet(null), 400); return; }
+  const today = new Date().toDateString();
+  if (rishta?.due?.length && S.flags.rishtaToldOn !== today && !location.hash.startsWith('#chat-')) {
+    S.flags.rishtaToldOn = today; save();
+    fresh = [{ text: 'How is the rishta going? Open your conversation to tell Sukoon.', href: '#chat-' + rishta.due[0] }, ...fresh];
+  }
   // the messenger tab's count (D-73): bring the open conversation up to date, unless it is on screen (it polls itself)
   const chatId = Live.openChatId(), p = chatId && personById(chatId);
   if (p?.live && location.hash !== '#chat-' + chatId) await Live.pullChat(p).catch(() => {});

@@ -860,9 +860,21 @@ function partingSheet(p) {
 }
 // What each person sees once it has ended (0.8.5). The other person gets their words, if shared, and hope.
 function endedBanner(p, c, w, bare = false) {
+  const r = P.path(p.id).rishta;
+  if (r?.state === 'married') return h('div', { class: 'parting-banner', role: 'status' },
+    h('span', { class: 'parting-lan', html: lantern('rose', true) }),
+    h('h3', {}, `Mubarak! You and ${p.handle} are married.`),
+    h('p', { class: 'muted small' }, 'This conversation has come to rest. Sukoon now walks with you on the married path.'),
+    !bare && h('button', { class: 'btn btn-primary', onclick: () => { go('#journey', true); refresh(); } }, 'Go to the married path'));
+  if (r?.state === 'ended' && !c?.endedByMe) return h('div', { class: 'parting-banner', role: 'status' },
+    h('span', { class: 'parting-lan', html: lantern('lilac', true) }),
+    h('h3', {}, `${p.handle} let Sukoon know the rishta did not go ahead`),
+    h('p', { class: 'muted small' }, 'It has come to rest, with respect on both sides.'),
+    h('ul', { class: 'parting-hope' }, PARTING_HOPE.map((t) => h('li', {}, t))),
+    !bare && h('button', { class: 'btn btn-primary', onclick: () => go('#explore', true) }, 'Return to Explore'));
   const words = w?.reason && h('blockquote', { class: 'parting-words' }, w.reason);
   if (c?.endedByMe) return h('div', { class: 'parting-mine' },
-    h('p', {}, c.endReason === 'blocked' ? `You blocked ${p.handle}. The conversation has ended.` : 'You ended this conversation, gently.'),
+    h('p', {}, c.endReason === 'blocked' ? `You blocked ${p.handle}. The conversation has ended.` : c.endReason === 'rishta' ? 'You let Sukoon know the rishta did not go ahead. The conversation has ended.' : 'You ended this conversation, gently.'),
     words && h('p', { class: 'muted small' }, w.shared ? `${p.handle} can read what you wrote:` : 'What you wrote, kept only for you:'), words,
     h('button', { class: 'btn btn-quiet', onclick: () => go('#explore', true) }, 'Return to Explore'));
   return h('div', { class: 'parting-banner', role: 'status' },
@@ -906,7 +918,9 @@ function LiveChat(p) {
     if (family.hidden) return;
     family.replaceChildren(...(f.both ? [
       h('b', {}, 'You both wish to take this forward to your families.'),
-      h('span', {}, 'Each wali who stands beside one of you has been told, without names. Speak with your family next.')]
+      h('span', {}, rishtaLine(p, st.rishta)),
+      st.rishta?.state === 'open' && h('button', { class: st.rishta.due ? 'btn btn-primary' : 'btn-link', onclick: () => rishtaSheet(p, paintState) },
+        st.rishta.peerMarried && st.rishta.mine !== 'married' ? `Did you marry ${p.handle}?` : 'Tell Sukoon how it went')]
     : f.mine ? [
       h('b', {}, 'You said yes to taking this to your families.'),
       h('span', {}, `Your answer stays private. ${p.handle} learns it only if they say yes too.`),
@@ -974,7 +988,7 @@ function LiveChat(p) {
     paintFamily();
     if (!open) { replyBar.hidden = true; replyTo = null; }
     ended.hidden = open;
-    const w = P.path(id).parting, key = JSON.stringify([c?.state, c?.endedByMe, w]);
+    const w = P.path(id).parting, key = JSON.stringify([c?.state, c?.endedByMe, w, P.path(id).rishta?.state]);
     if (!open && ended.dataset.key !== key) { ended.dataset.key = key; ended.replaceChildren(endedBanner(p, c, w)); }
   };
   const grow = () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 120) + 'px'; sendBtn.disabled = sending || !input.value.trim(); };
@@ -1003,7 +1017,7 @@ function LiveChat(p) {
     try {
       const r = await Live.pullChat(p);
       if (dead) return;
-      if (r.changed) { paint(false); if (r.fromThem) sfx.receive(); }
+      if (r.changed) { paint(false); if (r.fromThem) sfx.receive(); askRishta(); }
     } catch { /* offline: try again next time */ }
     if (!dead && P.liveChatOpen(id)) timer = setTimeout(poll, 5000);
   }
@@ -1079,9 +1093,89 @@ function LiveChat(p) {
       pins),
     keyNote, list, ended, family, replyBar, compose);
 
-  el.onShown = () => { paint(true); timer = setTimeout(poll, 300); face.start(); };
+  // After the families met (D-111): when it is time, the question comes up by itself, at most once a day.
+  const askRishta = () => {
+    const r = P.path(id).rishta, today = new Date().toDateString();
+    if (dead || !r?.due || r.state !== 'open' || P.path(id).rishtaAskedOn === today) return;
+    P.mirror(id, { rishtaAskedOn: today }); save();
+    rishtaSheet(p, paintState);
+  };
+  el.onShown = () => { paint(true); timer = setTimeout(poll, 300); face.start(); setTimeout(askRishta, 900); };
   el.onHide = () => { dead = true; clearTimeout(timer); face.stop(); };
   return el;
+}
+
+// ───────────── how the rishta went (0.16.0, D-111) ─────────────
+// What the families block says once both took it to their families.
+function rishtaLine(p, r) {
+  if (!r || r.state !== 'open') return 'Each wali who stands beside one of you has been told, without names. Speak with your family next.';
+  if (r.mine === 'married') return `You told Sukoon you are married. When ${p.handle} says so too, you both continue on the married path of the lessons.`;
+  if (r.peerMarried) return `${p.handle} told Sukoon that you are married. Is it so?`;
+  if (r.mine === 'waiting') return 'Still talking. Sukoon will ask again in a few days. You can tell us sooner at any time.';
+  return 'Your walis have been told. While your families meet, you can tell Sukoon how it went at any time.';
+}
+// The question itself: married, still talking, or it did not work out (with an optional reason).
+function rishtaSheet(p, after) {
+  const r = P.path(p.id).rishta || {};
+  const tell = async (close, answer, reason) => {
+    let got;
+    try { got = await Live.tellRishta(p, answer, reason); } catch (e) { return toast(e.message || 'That did not work. Try again.', 4500); }
+    close();
+    if (got?.state === 'married') { haptic('success'); sfx.bowl(); marriedSheet(p); }
+    else if (answer === 'married') toast(`Thank you. When ${p.handle} says so too, you both move to the married path.`, 5000);
+    else if (answer === 'waiting') toast('May Allah make it easy. Sukoon will ask again in a few days.', 4500);
+    else if (got?.state === 'ended') { sfx.gentle(); endedRishtaSheet(); }
+    after?.();
+  };
+  sheet((close) => h('div', { class: 'sheet-body' },
+    h('p', {}, r.peerMarried && r.mine !== 'married'
+      ? `${p.handle} told Sukoon that the two of you are married. When you say so too, you both continue on the married path of the lessons, and leave the matrimonial service.`
+      : 'Your families have been talking. Where has it led? Your answer helps Sukoon walk with you on the next step.'),
+    h('div', { class: 'stack' },
+      h('button', { class: 'btn btn-primary', onclick: () => tell(close, 'married') },
+        r.peerMarried && r.mine !== 'married' ? 'Yes, we are married' : 'We are married (the nikah is done)'),
+      h('button', { class: 'btn btn-quiet', onclick: () => tell(close, 'waiting') }, 'Still talking, or engaged: ask me later'),
+      h('button', { class: 'btn-link', onclick: () => { close(); rishtaEndSheet(p, (reason) => tell(() => {}, 'ended', reason)); } }, 'It did not work out')),
+    h('p', { class: 'muted small' }, 'Sukoon never rates anyone, and the other person never reads your reason.')),
+  { title: 'How is the rishta going?' });
+}
+function rishtaEndSheet(p, done) {
+  let reason = null;
+  const opts = Live.RISHTA_REASONS.map(([key, label]) => h('button', { class: 'opt', onclick: () => {
+    reason = reason === key ? null : key;
+    opts.forEach((b, i) => b.classList.toggle('picked', Live.RISHTA_REASONS[i][0] === reason));
+  } }, h('span', { class: 'opt-dot' }), h('span', {}, label)));
+  sheet((close) => h('div', { class: 'sheet-body' },
+    h('p', {}, `The conversation with ${p.handle} ends for both of you, and your introduction comes to rest. You will not meet again in Explore. ${p.handle} is told kindly that it did not go ahead.`),
+    h('p', { class: 'w-q' }, 'If you wish, tell us why (optional)'),
+    h('div', { class: 'opts' }, opts),
+    h('p', { class: 'muted small' }, 'Only counted, without names, to help Sukoon improve. Never shown to anyone.'),
+    h('div', { class: 'stack' },
+      h('button', { class: 'btn btn-primary', onclick: () => { close(); done(reason); } }, 'Let Sukoon know'),
+      h('button', { class: 'btn btn-quiet', onclick: () => close() }, 'Not now'))),
+  { title: 'It did not work out' });
+}
+// After it ended: Explore can open again, if the person wishes.
+function endedRishtaSheet() {
+  sheet((close) => h('div', { class: 'sheet-body' },
+    h('p', {}, 'Thank you for telling us. What was written for you will reach you. May Allah grant you what is good.'),
+    h('ul', { class: 'parting-hope' }, PARTING_HOPE.map((t) => h('li', {}, t))),
+    h('div', { class: 'stack' },
+      h('button', { class: 'btn btn-primary', onclick: async () => {
+        try { await Live.setVisible(true); } catch (e) { return toast(e.message || 'That did not work. Try again from Explore.', 5000); }
+        close(); toast('You appear in Explore again.'); go('#explore', true);
+      } }, 'Appear in Explore again'),
+      h('button', { class: 'btn btn-quiet', onclick: () => { close(); go('#explore', true); } }, 'Not yet'))),
+  { title: 'It has come to rest' });
+}
+// Both said "we are married".
+export function marriedSheet(p) {
+  sheet((close) => h('div', { class: 'sheet-body center' },
+    h('div', { class: 'de-art' }, h('span', { html: lantern('rose', true) }), h('span', { html: lantern('honey', true) })),
+    h('p', {}, p ? `Mubarak! You and ${p.handle} are married. Barakallahu lakuma wa baraka alaykuma wa jama'a baynakuma fi khayr.` : 'Mubarak! You are married. Barakallahu lakuma wa baraka alaykuma wa jama\'a baynakuma fi khayr.'),
+    h('p', { class: 'muted small' }, 'You have left the matrimonial service. From now on Sukoon walks with you on the married path: renewing, talking, repair, rights, family, closeness and raising children.'),
+    h('button', { class: 'btn btn-primary', onclick: () => { close(); go('#journey', true); refresh(); } }, 'Begin the married path')),
+  { title: 'Mubarak' });
 }
 
 // ───────────── the question ─────────────
