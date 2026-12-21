@@ -57,14 +57,14 @@ try {
   // ── 2. a married learner ──
   await page.getByRole('button', { name: /I am here to learn/ }).click(); await page.waitForTimeout(400);
   await page.getByRole('button', { name: /I am married/ }).click(); await page.waitForTimeout(800);
-  assert.equal(await page.locator('.w-setup .opts').count(), 1, 'a learner is asked woman or man too (D-107)');
+  assert.equal(await page.locator('.w-setup .opts').count(), 1, 'a learner is asked woman or man too (D-108)');
   await welcome(page, { gender: 'A woman' });
   let s = await state(page);
   assert.equal(s.role, 'learner'); assert.equal(s.track, 'married'); assert.equal(s.profile.gender, 'woman');
   assert.deepEqual(await tabs(page), ['Path', 'Review', 'Journal', 'Me'], 'no Explore for a learner');
   const banners = await page.locator('.j-banner h2').allInnerTexts();
   assert.deepEqual(banners.map((b) => b.match(/^[A-Za-z]+/)[0]), ['Tajdeed', 'Guftagu', 'Sulh', 'Huqooq', 'Khandan', 'Qurbat', 'Tarbiyat'], 'the married lights, in order');
-  assert.equal(await page.locator('.j-soon').count(), 0, 'all seven are written (D-107)');
+  assert.equal(await page.locator('.j-soon').count(), 0, 'all seven are written (D-108)');
   assert.ok((await page.locator('.j-lits span').innerText()).includes('0 of 7'));
   assert.equal(await page.locator('.j-invite').count(), 0, 'no card to write');
   await shot(page, 'learn-3-married-path');
@@ -88,7 +88,7 @@ try {
   await page.getByRole('button', { name: /Why you are here/ }).click(); await page.waitForTimeout(500);
   await button(page, 'Start looking for a match').click(); await page.waitForTimeout(500);
   await shot(page, 'learn-6-join');
-  assert.equal(await page.locator('.sheet').getByRole('button', { name: 'A woman' }).count(), 0, 'not asked again (D-107)');
+  assert.equal(await page.locator('.sheet').getByRole('button', { name: 'A woman' }).count(), 0, 'not asked again (D-108)');
   await button(page, 'Join the matrimonial service').click(); await page.waitForTimeout(1200);
   s = await state(page);
   assert.equal(s.role, 'seeker'); assert.equal(s.track, null); assert.equal(s.profile.gender, 'woman');

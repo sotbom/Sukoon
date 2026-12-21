@@ -136,12 +136,12 @@ function pathSheet() {
     h('p', { class: 'muted small' }, 'Nobody sees you, and you see nobody. Your lessons, cards and reflections stay with you if you change path.'),
     h('button', { class: 'btn btn-quiet', onclick: () => {
       S.track = married ? 'single' : 'married'; save(); close(); refresh();
-      if (signedIn()) syncProfile();   // the admins' totals count the path (D-107)
+      if (signedIn()) syncProfile();   // the admins' totals count the path (D-108)
       toast(married ? 'You are now on the path before marriage.' : 'You are now on the path for married people.');
     } }, married ? 'Change to the path before marriage' : 'I am married: change to the married path'),
     !married && h('button', { class: 'btn btn-primary', onclick: () => { close(); seekerSheet(); } }, 'Start looking for a match')), { title: 'Why you are here' });
 }
-// The gender given at the start is kept (D-107): only a learner from 0.14.0, who was never asked, is asked here.
+// The gender given at the start is kept (D-108): only a learner from 0.14.0, who was never asked, is asked here.
 function seekerSheet() {
   const known = S.profile.gender === 'woman' || S.profile.gender === 'man';
   let gender = known ? S.profile.gender : null;

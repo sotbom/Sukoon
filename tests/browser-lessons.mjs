@@ -43,7 +43,7 @@ try {
     save();
   });
   await page.reload();
-  // both paths (D-104, D-107): the seven lights, then the married path's own lessons
+  // both paths (D-104, D-108): the seven lights, then the married path's own lessons
   const J = await import('../www/js/content/journey.js');
   const LESSONS = [...J.LESSONS, ...J.MARRIED_LIGHTS.flatMap((l) => l.lessons).filter((l) => !J.LESSONS.includes(l))];
   let stories = 0, verses = 0;

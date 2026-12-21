@@ -9,7 +9,7 @@ import { sceneAscent, spot, rosette } from '../art.js';
 import { clouds } from '../guide.js';
 import { sfx } from '../sound.js';
 
-// A learner (D-104) sees a different third panel. From 0.14.1 a learner is asked woman or man too (D-107: the owner's
+// A learner (D-104) sees a different third panel. From 0.14.1 a learner is asked woman or man too (D-108: the owner's
 // totals of wives, husbands and unmarried learners), so joining the matrimonial service later asks nothing again.
 export function Welcome(onDone, onBack) {
   const learning = S.role === 'learner', married = learning && S.track === 'married';

@@ -1,0 +1,12 @@
+# Supabase settings for the GitHub integration (D-106).
+# The integration needs this file to find the project. Without it, a merge into main ran no migrations.
+#
+# Keep it this small on purpose:
+#   * no [functions.*] sections, so the integration never deploys or changes the Edge Functions
+#     (push, and signup, which must keep "Verify JWT" off). Deploy those by hand, as before.
+#   * no [storage.buckets.*] sections, so it never makes storage buckets.
+#   * sign-in (auth) and API settings in this file are ignored for production by default, and there are none here.
+# Ask the owner before adding anything to this file.
+
+# The public project reference (the same one as in www/js/config.js). Not a secret.
+project_id = "ksbsevfwrlyptysvoved"

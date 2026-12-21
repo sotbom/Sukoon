@@ -485,7 +485,7 @@ export function Admin() {
           weekChart('Reports made', weeks, 'reports'), weekChart('Reports dealt with', weeks, 'resolved')),
         endedChart(st.ended || {}));
     }
-    // People who came only to learn (D-104), by gender and path (step 30, D-107). Totals only.
+    // People who came only to learn (D-104), by gender and path (step 30, D-108). Totals only.
     let ln = null;
     try { ln = await Srv.adminLearners(); } catch { /* the rest of the overview still shows */ }
     if (ln) {

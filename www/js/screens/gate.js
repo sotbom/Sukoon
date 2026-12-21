@@ -69,7 +69,7 @@ export function RoleChoice(onChosen, onSignIn, start = 'why') {
   return el;
 }
 
-// A learner from 0.14.0 was never asked woman or man. From 0.14.1 (D-107) the owner's totals need it: asked once.
+// A learner from 0.14.0 was never asked woman or man. From 0.14.1 (D-108) the owner's totals need it: asked once.
 export function GenderAsk(onDone) {
   const pick = (g) => { S.profile.gender = g; save(); haptic(); sfx.select(); if (signedIn()) syncProfile(); onDone(); };
   const choice = (g, title, art) => h('button', { class: 'role', onclick: () => pick(g) },

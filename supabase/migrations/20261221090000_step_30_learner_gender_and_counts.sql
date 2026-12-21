@@ -1,4 +1,4 @@
--- Sukoon, step 30 (v0.14.1): a learner's gender and path, counted for the admins (D-107).
+-- Sukoon, step 30 (v0.14.1): a learner's gender and path, counted for the admins (D-108).
 -- A migration (D-105): Supabase runs it by itself when the pull request that adds it is merged into main.
 -- It runs after step 29 (20261221000200_step_29_learners.sql). Safe to run more than once.
 --

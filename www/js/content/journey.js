@@ -66,7 +66,7 @@ const AYAH = {
   araf151: { ar: 'رَبِّ اغْفِرْ لِي وَلِأَخِي', en: 'My Lord, forgive me and my brother.', ref: 'Al-A‘raf 7:151' },
   family: { kind: 'hadith', ar: 'خَيْرُكُمْ خَيْرُكُمْ لِأَهْلِهِ، وَأَنَا خَيْرُكُمْ لِأَهْلِي', en: 'The best of you are those who are best to their families, and I am the best of you to my family.', ref: 'Jami‘ at-Tirmidhi 3895, narrated by Aisha; also Ibn Majah 1977' },
   home: { kind: 'hadith', ar: 'كَانَ يَكُونُ فِي مِهْنَةِ أَهْلِهِ، فَإِذَا حَضَرَتِ الصَّلاَةُ خَرَجَ إِلَى الصَّلاَةِ', en: 'He used to be <em class="pk">busy serving his family</em>, and when the time for prayer came, he went out to pray.', ref: 'Sahih al-Bukhari 676' },
-  // the married path, lights 4 to 7 (0.14.1, D-107). A scholar must check each before release.
+  // the married path, lights 4 to 7 (0.14.1, D-108). A scholar must check each before release.
   nisa4: { ar: 'وَآتُوا النِّسَاءَ صَدُقَاتِهِنَّ نِحْلَةً', en: 'And give the women their mahr as a free gift.', ref: 'An-Nisa 4:4' },
   spend: { kind: 'hadith', ar: 'إِذَا أَنْفَقَ الرَّجُلُ عَلَى أَهْلِهِ يَحْتَسِبُهَا فَهُوَ لَهُ صَدَقَةٌ', en: 'When a man spends on his family, hoping for Allah’s reward, it is charity for him.', ref: 'Sahih al-Bukhari 55' },
   shura: { ar: 'وَأَمْرُهُمْ شُورَىٰ بَيْنَهُمْ', en: '…and whose affairs are decided by consultation among themselves.', ref: 'Ash-Shura 42:38' },
@@ -134,7 +134,7 @@ export const CARDS = [
   { id: 'tajdeed', light: 'tajdeed', front: 'Tajdeed', back: 'Renewal. Making your good intention fresh again. In a marriage: choosing your spouse again, kindly, on an ordinary day.' },
   { id: 'shukr', light: 'tajdeed', front: 'Shukr', back: 'Thankfulness. In a home it means saying “thank you” out loud for small things, not only feeling it.' },
   { id: 'husnzann', light: 'tajdeed', front: 'Husn-e-zann', back: 'Thinking well of someone. When your spouse does something odd, you first look for a kind reason before a bad one.' },
-  // Huqooq, Khandan, Qurbat, Tarbiyat (the married path, 0.14.1, D-107)
+  // Huqooq, Khandan, Qurbat, Tarbiyat (the married path, 0.14.1, D-108)
   { id: 'huqooq', light: 'huqooq', front: 'Huqooq', back: 'Rights. In a marriage, each right of one spouse is a duty of the other. Given with kindness, not used to win.' },
   { id: 'mahrdue', light: 'huqooq', front: 'Mahr still owed', back: 'A mahr promised for later stays owed until it is given. Time does not cancel it.' },
   { id: 'decidetogether', light: 'huqooq', front: 'Deciding together', back: 'Shura at home: each says what they want and why, each repeats what they heard, then you decide together.' },
@@ -879,7 +879,7 @@ LIGHTS.forEach((light, i) => {
 // ───────────────────────── THE MARRIED PATH (0.14.0, D-104) ─────────────────────────
 // For a person who is already married and is here only to learn. It skips the lessons about choosing a spouse
 // and reuses the lights that fit any marriage: Guftagu and Sulh are the same objects as above, so progress in
-// them counts on both paths. Lights 4 to 7 were written in 0.14.1 (D-107) from the outline the owner approved.
+// them counts on both paths. Lights 4 to 7 were written in 0.14.1 (D-108) from the outline the owner approved.
 // A light may still be marked `soon` (named, with no lessons yet): the path shows it as "Coming soon".
 const TAJDEED = {
   id: 'tajdeed', name: 'Tajdeed', ur: 'تجدید', gloss: 'Renewal', color: 'rose',
@@ -963,7 +963,7 @@ const TAJDEED = {
     ] },
   ],
 };
-// ── 4 to 7 of the married path (0.14.1, D-107): written from the outline the owner approved on 21 Dec. ──
+// ── 4 to 7 of the married path (0.14.1, D-108): written from the outline the owner approved on 21 Dec. ──
 const HUQOOQ = {
   id: 'huqooq', name: 'Huqooq', ur: 'حقوق', gloss: 'Rights, both ways', color: 'apricot',
   line: 'What you owe each other, and how to give it with kindness.',

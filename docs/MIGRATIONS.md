@@ -11,7 +11,7 @@ Nobody pastes it into the SQL Editor.
 | `20261221000000_baseline_steps_1_to_27.sql` | Changes nothing. It only checks that step 27 is there (scripts `01_foundation.sql` to `25_light_steps.sql`, which were run by hand). If step 27 is missing it stops, and nothing after it runs. |
 | `20261221000100_step_28_photo_profile.sql` | Step 28 (was `26_photo_profile.sql`): the shared photo as a profile photo (D-103). |
 | `20261221000200_step_29_learners.sql` | Step 29 (was `27_learners.sql`): people who come only to learn (D-104). |
-| `20261221090000_step_30_learner_gender_and_counts.sql` | Step 30 (0.14.1): a learner's gender and path, and the learner totals in Admin › Overview (D-107). |
+| `20261221090000_step_30_learner_gender_and_counts.sql` | Step 30 (0.14.1): a learner's gender and path, and the learner totals in Admin › Overview (D-108). |
 
 The numbered scripts `01` to `25` stay where they are. Supabase never runs them: they are not in this folder.
 
@@ -20,9 +20,13 @@ The numbered scripts `01` to `25` stay where they are. Supabase never runs them:
 Supabase › Project Settings › Integrations › GitHub:
 - **Working directory**: `.` (the `supabase/` folder is at the top of the repository).
 - **Production branch**: `main`, with **Deploy to production** on.
+- Press **Enable integration** at the bottom of that page. Supabase reacts only to merges made **after** it is on
+  (D-107): a merge before that runs nothing, and the next merge into `main` runs every migration still waiting.
 
-There is no `supabase/config.toml` on purpose. Without it, Supabase runs only the migrations. It does not touch
-the Edge Functions (`push`, and `signup`, which must keep "Verify JWT" off), the sign-in settings or the storage.
+`supabase/config.toml` holds only the project reference (D-106). The integration needs it to find the project:
+without it, merging PR 44 ran nothing. It declares no Edge Functions and no storage buckets, so the integration
+never touches the functions (`push`, and `signup`, which must keep "Verify JWT" off) or the storage. Sign-in and API
+settings are ignored for production. Do not add more to this file without asking.
 
 ## Before the first merge (once)
 

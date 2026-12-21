@@ -115,7 +115,7 @@ async function freeName(avoid) {
 async function pushProfileOnce(role) {
   const t = await token(), uid = S.session.uid;
   const mine = { handle: S.profile.handle || null, gender: S.profile.gender || null, card: role === 'seeker' ? discoveryData() : {}, updated_at: new Date().toISOString() };   // a wali and a learner (D-104) have no card
-  if (role === 'learner') mine.learn_path = S.track === 'married' ? 'married' : 'single';   // for the admins' totals (D-107, step 30)
+  if (role === 'learner') mine.learn_path = S.track === 'married' ? 'married' : 'single';   // for the admins' totals (D-108, step 30)
   // a server before step 30 does not know learn_path: send the rest without it
   const unknownPath = (r) => !r.ok && 'learn_path' in mine && /learn_path/.test(JSON.stringify(r.json || ''));
   let made = await call('/rest/v1/profiles', { method: 'POST', token: t, prefer: 'return=minimal', body: { id: uid, role, ...mine } });
@@ -585,7 +585,7 @@ export const adminTesters = () => orNull(rpc27('admin_testers')).then((x) => x |
 
 // v0.14.0 (supabase/migrations/20261221000200_step_29_learners.sql, step 29): people who come only to learn (D-104). The server keeps them as
 // role 'learner': never in Explore, no card, no wali. Only a learner can become a seeker, and only for themselves.
-// From step 30 (D-107) the gender given at the start is kept: pass null when the learner already gave it.
+// From step 30 (D-108) the gender given at the start is kept: pass null when the learner already gave it.
 export async function becomeSeeker(gender) {
   const r = await rest('rpc/become_seeker', { method: 'POST', body: { p_gender: gender || null } });
   if (!r.ok) {
@@ -595,7 +595,7 @@ export async function becomeSeeker(gender) {
   return r.json === true;
 }
 
-// v0.14.1 (step 30, D-107): totals of learners for the admin overview. Null on a server without step 30.
+// v0.14.1 (step 30, D-108): totals of learners for the admin overview. Null on a server without step 30.
 export const adminLearners = () => rest('rpc/admin_learners', { method: 'POST', body: {} }).then((r) => {
   if (r.status === 404) return null;
   if (!r.ok) throw said(r, 'The learners could not be counted (' + r.status + ').');
