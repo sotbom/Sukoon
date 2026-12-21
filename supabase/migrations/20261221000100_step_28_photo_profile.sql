@@ -1,6 +1,6 @@
 -- Sukoon, step 28 (v0.13.1): the shared photo becomes a profile photo inside the conversation (D-103).
--- Paste the whole file into Supabase > SQL Editor > New query, then press Run. Safe to run more than once.
--- Run it after 01 to 25.
+-- A migration (D-105): Supabase runs it by itself when the pull request that adds it is merged into main.
+-- It runs after the baseline (steps 1 to 27, scripts 01 to 25). Safe to run more than once.
 --
 -- What changes:
 --   * reveal_photo: agreeing to show my face needs all seven lights sealed by both of us first. The app asks once,
@@ -63,6 +63,6 @@ end $$;
 revoke all on function public.photo_brief(uuid) from public, anon;
 grant execute on function public.photo_brief(uuid) to authenticated;
 
-insert into public.schema_steps (step, script) values (28, '26_photo_profile.sql') on conflict (step) do nothing;
+insert into public.schema_steps (step, script) values (28, '20261221000100_step_28_photo_profile.sql') on conflict (step) do nothing;
 notify pgrst, 'reload schema';
 select 'Sukoon step 28 is in place: the shared photo is a profile photo in the conversation.' as result;

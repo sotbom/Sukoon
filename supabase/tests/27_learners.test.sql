@@ -1,8 +1,8 @@
--- Checks for 27_learners.sql, run against the local stand-in database (see harness.sh).
--- It runs the 26 checks first (and those before), then runs script 27 twice (safe twice).
+-- Checks for step 29 (migrations/20261221000200_step_29_learners.sql, once 27_learners.sql), run against the local
+-- stand-in database (see harness.sh). It runs the step 28 checks first (and those before), then step 29 twice (safe twice).
 \ir 26_photo_profile.test.sql
-\ir ../27_learners.sql
-\ir ../27_learners.sql
+\ir ../migrations/20261221000200_step_29_learners.sql
+\ir ../migrations/20261221000200_step_29_learners.sql
 
 begin;
 do $$

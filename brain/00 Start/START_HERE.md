@@ -84,7 +84,7 @@ Writing rules for this vault are in [[Technical_Writing_Standard]]. The terms ar
 
 - Code: plain HTML, CSS and JavaScript in `www/` (no build step). The Android app is the same `www/` wrapped by Capacitor 8.
 - Server: Supabase (Postgres and sign-in). Free plan for the pilot.
-- Database setup: three SQL scripts, run by hand, in this order:
+- Database setup: the numbered scripts `01` to `25` (steps 1 to 27) were run by hand, in order (the full table is in [[Database_Documentation]]). **From step 28 (D-105), database changes are migrations** in `supabase/migrations/`, run by Supabase when the pull request is merged into `main` (owner guide: `docs/MIGRATIONS.md`). The first scripts:
 
 | Script file | Setup step | First used in app version |
 |---|---|---|

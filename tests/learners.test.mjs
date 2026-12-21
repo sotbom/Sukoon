@@ -1,5 +1,5 @@
 // Two ways to use the app (0.14.0, D-104): to learn only (before marriage, or married), or the matrimonial service.
-// What the phone shows for each. The server side is tested in supabase/tests/27_learners.test.sql.
+// What the phone shows for each. The server side is tested in supabase/tests/27_learners.test.sql (step 29).
 // Run with `npm test`. No browser needed.
 import test from 'node:test';
 import assert from 'node:assert/strict';

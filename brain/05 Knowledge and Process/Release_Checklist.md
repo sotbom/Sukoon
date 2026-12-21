@@ -33,6 +33,7 @@ Tick the boxes in the session log in [[Development_History]].
 - [ ] The script states which scripts must run before it.
 - [ ] `npm run test:sql` passes on a **fresh** local database (109 or more checks). See section C2.
 - [ ] The message to the owner names the file, the page (Supabase, then SQL Editor), the order of the scripts and the exact success text.
+- [ ] From step 28 (D-105): a database change is a new file in `supabase/migrations/`; the message tells the owner it runs on merge, and how to check it (`select step from public.schema_steps`). See `docs/MIGRATIONS.md`.
 
 ### A3. Tests (all must pass)
 - [ ] `npm test` (41 or more unit tests).
