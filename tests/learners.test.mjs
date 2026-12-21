@@ -53,14 +53,34 @@ test('the married lessons are found by their address, in order, with their cards
   assert.ok(!lightById('tajdeed').lessons.flatMap((l) => l.steps).some((s) => s.save), 'no saved answers: nothing here feeds a card');
 });
 
-test('a light not written yet is never lit, and progress counts only written lights', () => {
+test('all seven married lights are written: three lessons each, no step that feeds a card', () => {
   as('learner', 'married');
-  const soon = myLights().filter((l) => l.soon);
-  assert.equal(soon.length, 4);
-  soon.forEach((l) => assert.ok(!lightLit(l), `${l.id} is not lit`));
+  assert.equal(myLights().filter((l) => l.soon).length, 0);
+  myLights().forEach((l) => assert.equal(l.lessons.length, 3, l.id));
+  const own = myLights().filter((l) => !LIGHTS.includes(l));
+  assert.deepEqual(own.map((l) => l.id), ['tajdeed', 'huqooq', 'khandan', 'qurbat', 'tarbiyat']);
+  for (const l of own) {
+    assert.equal(l.lessons[2].kind, 'reflect', `${l.id} ends with a reflection`);
+    for (const lesson of l.lessons) {
+      assert.equal(lesson.light, l);
+      for (const c of lesson.cards) assert.equal(cardById(c)?.light, l.id, `card ${c} belongs to ${l.id}`);
+      assert.ok(!lesson.steps.some((s) => s.save), `${lesson.id}: nothing feeds a card`);
+      const reflects = lesson.steps.filter((s) => s.t === 'reflect');
+      reflects.forEach((s, i) => assert.equal(s.key, `${lesson.id}:${i}`));
+      // a story comes before each journal prompt (owner rule, 2026-12-18)
+      if (reflects.length) assert.ok(lesson.steps.findIndex((s) => s.t === 'story') < lesson.steps.indexOf(reflects[0]), `${lesson.id}: a story first`);
+    }
+  }
   finish(myLights());
-  assert.equal(litCount(), 3);
-  assert.equal(currentLesson(), null, 'everything written is done');
+  assert.equal(litCount(), 7);
+  assert.equal(currentLesson(), null);
+});
+
+test('every passage on the married path is complete', () => {
+  const steps = MARRIED_LIGHTS.flatMap((l) => l.lessons).flatMap((l) => l.steps);
+  const passages = [...steps.filter((s) => s.t === 'verse'), ...steps.filter((s) => s.t === 'story').flatMap((s) => s.pages.filter((p) => p.verse).map((p) => p.verse))];
+  assert.ok(passages.length >= 15);
+  passages.forEach((v) => { assert.match(v.ar, /[؀-ۿ]/); assert.ok(v.en && v.ref, v.ref); });
 });
 
 test('a learner has no Explore, whatever their lights', () => {

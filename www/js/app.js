@@ -1,6 +1,6 @@
 // Boot, routing, tab bar, mist between screens, and the thin bridge to Android (back button, haptics).
 
-import { Lock, RoleChoice, TrackChoice, WaliHome, CreateKey, SignIn, Accounts } from './screens/gate.js';
+import { Lock, RoleChoice, TrackChoice, GenderAsk, WaliHome, CreateKey, SignIn, Accounts } from './screens/gate.js';
 import { syncProfile, signedIn } from './server.js';
 import * as Standing from './standing.js';
 import { canVault, hasVault, vaultLocked, seal, destroyVault, choosing, vaultId, settled } from './vault.js';
@@ -113,6 +113,9 @@ function render({ soft = false } = {}) {
   } else if ((S.role === 'seeker' || S.role === 'learner') && !S.keyAsked && !hasVault() && canVault()) {
     // asked once, straight after the welcome; later it lives in Me
     name = 'welcome'; startBack = () => { S.onboarded = false; save(); render(); }; el = CreateKey(begin, S.role, startBack);
+  } else if (learner() && !S.profile.gender) {
+    // a learner from 0.14.0 was never asked (D-108)
+    name = 'welcome'; el = GenderAsk(() => render());
   } else if (learner() && !S.track) {
     // a learner signed in on a new phone and the saved progress did not come back: which path? (D-104)
     name = 'welcome'; el = TrackChoice(() => render());
