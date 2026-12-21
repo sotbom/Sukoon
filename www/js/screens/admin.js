@@ -497,6 +497,17 @@ export function Admin() {
           kpi(n('joined_matching'), 'began as learners, now looking for a match'),
           Number(ln.not_given) > 0 && kpi(n('not_given'), 'have not said yet (older app)')));
     }
+    // After the families met (D-111, step 33): how the rishtas went. Totals only.
+    let rs = null;
+    try { rs = await Srv.adminRishta(); } catch { /* the rest of the overview still shows */ }
+    if (rs) {
+      const n = (k) => String(rs[k] ?? 0), why = rs.reasons || {}, w = (k) => String(why[k] ?? 0);
+      parts.push(h('h3', { class: 'adm-sub' }, 'After the families met'),
+        h('div', { class: 'adm-kpis' },
+          kpi(n('married'), 'pairs married (both confirmed)'), kpi(n('in_talks'), 'families still talking'), kpi(n('ended'), 'rishtas that did not go ahead'),
+          kpi(w('families'), 'reason: families could not agree'), kpi(w('differences'), 'reason: differences'),
+          kpi(w('changed_mind'), 'reason: a change of mind'), kpi(w('other'), 'reason: something else'), kpi(w('not_said'), 'no reason given')));
+    }
     parts.push(h('p', { class: 'muted small' }, 'Weeks begin on Monday, Pakistan time. These are counts only: nobody is named, scored or ranked.'));
     body.replaceChildren(...parts);
   }

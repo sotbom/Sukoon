@@ -601,3 +601,18 @@ export const adminLearners = () => rest('rpc/admin_learners', { method: 'POST', 
   if (!r.ok) throw said(r, 'The learners could not be counted (' + r.status + ').');
   return r.json;
 });
+
+// v0.16.0 (supabase/migrations/20261221140000_step_33_rishta_outcome.sql, step 33, D-111): after the families met,
+// how the rishta went. Null on a server without step 33 (then nothing is asked).
+const rpc33 = async (name, body = {}) => {
+  const r = await rest('rpc/' + name, { method: 'POST', body });
+  if (!r.ok) {
+    if (r.status === 404) throw new ServerError('missing', 'The server does not know this yet. Has step 33 (supabase/migrations/…_step_33_rishta_outcome.sql) reached Supabase?');
+    throw said(r, 'That did not work (' + r.status + ').');
+  }
+  return r.json;
+};
+export const rishtaOutcome = (pathId) => rpc33('rishta_outcome', { p_path: pathId }).catch((e) => { if (e.kind === 'missing') return null; throw e; });
+// answer: 'waiting' (still talking, ask me later), 'married' (both must say it) or 'ended'; reason only with 'ended'.
+export const tellRishta = (pathId, answer, reason) => rpc33('tell_rishta', { p_path: pathId, p_answer: answer, p_reason: reason || null });
+export const adminRishta = () => rpc33('admin_rishta').catch((e) => { if (e.kind === 'missing') return null; throw e; });
