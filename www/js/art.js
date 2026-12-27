@@ -43,8 +43,8 @@ export function lanternBody(pal, lit) {
   const glass = lit
     ? `<defs><radialGradient id="${g}" cx="50%" cy="58%" r="62%"><stop offset="0" stop-color="#FFFBE6"/><stop offset=".42" stop-color="${pal.c}"/><stop offset="1" stop-color="${pal.dk}"/></radialGradient></defs>`
     : '';
-  const metal = lit ? BR : '#B9B4CC';
-  const metal2 = lit ? '#8E6A30' : '#A29DB8';
+  const metal = lit ? BR : 'var(--tin)';
+  const metal2 = lit ? '#8E6A30' : 'var(--tin-2)';
   return `${glass}
   <circle cx="40" cy="8" r="5" fill="none" stroke="${metal}" stroke-width="2.4"/>
   <path d="M40 13C31 19 22 24 20 34H60C58 24 49 19 40 13Z" fill="${metal}"/>

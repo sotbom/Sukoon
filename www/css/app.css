@@ -1,6 +1,6 @@
 /* Sukoon prototype styles.
    Palette "Fajr sky": a pale lavender mist, deep indigo ink, brass, and seven pastel lights.
-   The sky (js/sky.js) moves --sky, --mist, --mist-2, --low, --paper and --line through the day; html.dark holds the night colours.
+   The sky (js/sky.js) moves the page, card, writing and button colours through the day; html.dark holds the night colours.
    Type: Lora (reading and display, often italic) with Poppins for controls. */
 
 @font-face { font-family: "Lora"; src: url("../fonts/Lora-Variable.ttf") format("truetype"); font-weight: 400 700; font-style: normal; font-display: swap; }
@@ -18,11 +18,11 @@
   --mist: #F4F2FA; --mist-2: #ECE8F6; --paper: #fff; --sky: #F4F2FA; --low: #F4F2FA;
   /* the same colours as channels, for rgba(): mist, paper, ink on a track, shadow, cloud, sky, foot of the page */
   --m: 244, 242, 250; --w: 255, 255, 255; --ic: 43, 40, 80; --sh: 60, 50, 120; --cloud: 255, 255, 255; --s: 244, 242, 250; --l: 244, 242, 250;
-  --stars: 0; --btn: #2B2850; --on: #fff; --snow: #fff;
+  --stars: 0; --btn: #2B2850; --on: #FFFFFF; --snow: #fff;
   --rose-s: #FCE8EC; --rose-t: #B4475E; --apricot-s: #FDEDDD; --apricot-t: #B5651F; --honey-s: #FBF2D3; --honey-t: #94700F; --sage-s: #E2F4E8; --sage-t: #2F8153;
   --aqua-s: #DDF3F5; --aqua-t: #1F7F8B; --peri-s: #E5EBFC; --peri-t: #3C56B0; --lilac-s: #EFE7FB; --lilac-t: #6A47B5;
   --cream: #FFFBEF; --cream-2: #FFF5DC; --cream-3: #F5E8C8; --cream-line: #F1E2BB; --cream-ink: #6B5320;
-  --unlit: #D8D4E6; --off: #DDD9EA; --off-ink: #67638B; --warm-line: #E2B36F; --bead-off: #F7F5FC; --bead-ink: #8F8BAF;
+  --tin: #B9B4CC; --tin-2: #A29DB8; --unlit: #D8D4E6; --off: #DDD9EA; --off-ink: #67638B; --warm-line: #E2B36F; --bead-off: var(--mist); --bead-ink: var(--ink-3);
   --veil-1: #F3EEFC; --veil-2: #FBF3F6; --ground-1: #F8DCE3; --ground-2: #F3D3DC; --summit-2: #E3DBF6; --summit-3: #DCD3F3; --moon: #D5CBF0;
   --ap: #1F6B41; --ap-s: #D9F1E1; --ac: #2C47A0; --ac-s: #DCE7FD;
   --ink: #2B2850; --ink-2: #5C5980; --ink-3: #655F89; --line: #E2DEEF;
@@ -49,7 +49,7 @@ html.dark {
   --aqua-s: #1D3A4E; --aqua-t: #7BD3DD; --peri-s: #293260; --peri-t: #A5B9F7; --lilac-s: #37295F; --lilac-t: #C6AEF3;
   --soft: #293260; --deep: #A5B9F7; --pink: #F59AC4; --pink-soft: #452A4C;
   --cream: #2E2A48; --cream-2: #373049; --cream-3: #4A3F52; --cream-line: #6A5A52; --cream-ink: #EAD5A6;
-  --unlit: #4A4674; --off: #35325C; --off-ink: #A6A0C8; --warm-line: #A97F4C; --bead-off: #211F42; --bead-ink: #837DAC;
+  --unlit: #4A4674; --off: #35325C; --off-ink: #A6A0C8; --warm-line: #A97F4C; --bead-off: var(--mist-2); --bead-ink: #837DAC;
   --veil-1: #1D1B40; --veil-2: #2A2350; --ground-1: #35234A; --ground-2: #2B1D40; --summit-2: #2B2354; --summit-3: #1F1B45; --moon: #F0DDB0;
   --ap: #9BE0B6; --ap-s: #1F4240; --ac: #B4C5FB; --ac-s: #2B386B;
   --shadow: 0 16px 30px -18px rgba(3, 2, 18, .9), inset 0 0 0 1px rgba(226, 220, 255, .05);
@@ -1499,7 +1499,7 @@ html.dark .tab.on .tab-ic { background: #47405F; }
 html.dark #tabs, html.dark .wl-tabs { box-shadow: 0 18px 36px -14px rgba(3, 2, 18, .9), inset 0 0 0 1px rgba(226, 220, 255, .09); }
 html.dark .j-lits, html.dark .icon-btn { box-shadow: inset 0 0 0 1px rgba(226, 220, 255, .07); }
 .j-who { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.j-orb { flex: none; width: 44px; height: 44px; margin-left: -6px; padding: 4px; border: 0; border-radius: 50%; background: none; pointer-events: auto; }
+.j-orb { flex: none; width: 44px; height: 44px; margin-left: -6px; padding: 4px; border: 0; border-radius: 50%; background: rgba(var(--w), .82); pointer-events: auto; }
 .j-who + .j-lits span { display: none; }
 .j-orb:active { transform: scale(.92); }
 .j-orb svg, .sky-now svg { width: 100%; height: 100%; overflow: visible; }
@@ -1514,9 +1514,17 @@ html.dark .j-lits, html.dark .icon-btn { box-shadow: inset 0 0 0 1px rgba(226, 2
 .sky-hours { position: relative; height: 38px; margin: 6px 0 14px; font-size: 12px; line-height: 1.35; color: var(--ink-2); text-align: center; }
 .sky-hours span { position: absolute; left: var(--at); transform: translateX(-50%); }
 .sky-hours b { display: block; font-weight: 500; color: var(--ink); }
-.sky-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.sky-mode { min-height: 48px; padding: 8px 6px; border: 0; border-radius: 16px; background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--line); color: var(--ink); font-size: 14px; font-weight: 500; line-height: 1.25; }
-.sky-mode.on { background: var(--btn); color: var(--on); box-shadow: none; }
+.sky-follow { display: block; width: 100%; min-height: 58px; padding: 9px 16px; border: 0; border-radius: 18px; background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--line); color: var(--ink); text-align: left; }
+.sky-follow b { display: block; font-weight: 500; font-size: 15px; } .sky-follow small { display: block; font-size: 12.5px; color: var(--ink-2); }
+.sky-follow.on { background: var(--btn); color: var(--on); box-shadow: none; } .sky-follow.on small { color: inherit; opacity: .85; }
+.sky-or { margin: 14px 2px 8px; font-size: 13px; color: var(--ink-2); }
+.sky-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; padding: 3px; }
+.sky-tile { display: flex; align-items: center; gap: 5px; min-height: 48px; padding: 4px 8px 4px 5px; border: 0; border-radius: 15px; box-shadow: inset 0 0 0 1.5px rgba(var(--ic), .14); font-size: 13px; font-weight: 500; text-align: left; transition: transform .15s var(--ease); }
+.sky-tile:active { transform: scale(.96); }
+.sky-tile span { flex: none; width: 28px; height: 28px; } .sky-tile svg { width: 100%; height: 100%; }
+.sky-tile.on { box-shadow: 0 0 0 2px var(--mist), 0 0 0 4px var(--btn); }
+/* an unlit lantern is tin by day and turns to pale brass with the warm sky */
+html:is([data-sky=noon], [data-sky=afternoon], [data-sky=sunset]) { --tin: #CDB68C; --tin-2: #B59C6E; }
 /* the sheet must not darken the sky it shows */
 .sheet-wrap.show:has(.sky-sheet) { background: rgba(var(--sh), .1); }
 /* sunset to night and twilight to dawn: one slow fade, and the screen still answers to the finger */

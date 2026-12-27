@@ -7,7 +7,7 @@ import { readFile } from 'node:fs/promises';
 const keep = new Map();
 globalThis.localStorage = { getItem: (k) => keep.get(k) ?? null, setItem: (k, v) => keep.set(k, String(v)), removeItem: (k) => keep.delete(k) };
 const { place, sunDay } = await import('../www/js/sun.js');
-const { skyAt, phaseAt, PHASES } = await import('../www/js/sky.js');
+const { skyAt, phaseAt, PHASES, LOOKS } = await import('../www/js/sky.js');
 
 const MIN = 60000, PKT = 5 * 60;
 const at = (day, minute = 0) => Date.parse(day + 'T00:00:00Z') + (minute - PKT) * MIN;            // a Pakistani clock time
@@ -48,6 +48,13 @@ test('every minute the colours move a little, and turn only twice a day', () => 
   }
 });
 
+test('noon is yellow, afternoon orange and sunset orange-red, with no blue in them (the owner, 27 Dec)', () => {
+  for (const name of ['noon', 'afternoon', 'sunset']) for (const [k, hex] of Object.entries(LOOKS[name].colours)) {
+    const [r, g, b] = rgb(hex);
+    assert.ok(r >= g && (g >= b || r - b > 20), `--${k} at ${name} is ${hex}`);
+  }
+});
+
 const css = (await readFile(new URL('../www/css/app.css', import.meta.url), 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '');
 const block = (start) => css.slice(css.indexOf(start), css.indexOf('}', css.indexOf(start)));
 const tokens = (text) => Object.fromEntries([...text.matchAll(/--([\w-]+):\s*(#[0-9A-Fa-f]{6})/g)].map((m) => [m[1], m[2]]));
@@ -59,7 +66,8 @@ test('writing can be read at every minute, on the sky, the page and the cards', 
   const low = new Map();
   const need = (name, a, b, min) => { const c = contrast(a, b); if (c < min && c < (low.get(name) ?? 99)) low.set(name, +c.toFixed(2)); };
   for (let m = 0; m < 1440; m += 5) {
-    const v = skyAt(at('2026-12-27', m), place('Lahore')), t = v.dark ? night : day;
+    const v = skyAt(at('2026-12-27', m), place('Lahore')), t = { ...(v.dark ? night : day), ...v.colours };
+    need(`words on the main button, ${v.phase}`, t.on, t.btn, 4.5);
     for (const on of ['sky', 'mist', 'low', 'paper']) {
       for (const ink of ['ink', 'ink-2']) need(`${ink} on ${on}, ${v.phase}`, t[ink], v.colours[on], 4.5);
       need(`ink-3 on ${on}, ${v.phase}`, t['ink-3'], v.colours[on], 4);
