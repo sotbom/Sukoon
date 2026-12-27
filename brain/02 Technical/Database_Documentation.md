@@ -87,6 +87,7 @@ Three numbers name the same work. Use the script file name first. Rule: say "scr
 | `migrations/20261221130000_step_32_app_releases_service_role.sql` | step 32 ("Sukoon step 32 is in place: the release function can record app updates.") | 0.15.0 |
 | `migrations/20261221140000_step_33_rishta_outcome.sql` | step 33 ("Sukoon step 33 is in place: after the families meet, each person can tell Sukoon how the rishta went.") | 0.16.0 |
 | `migrations/20261227040000_step_34_report_block_explore.sql` | step 34 ("Sukoon step 34 is in place: a person can be reported or blocked from Explore.") | 0.18.0 |
+| `migrations/20261227060000_step_35_family_numbers.sql` | step 35 ("Sukoon step 35 is in place: after both choose their families, each can share one family number.") | 0.19.0 |
 
 If a result says `relation public.wali_requests does not exist`, script 02 was not run. Run 02 first, then 03.
 
@@ -273,6 +274,10 @@ stateDiagram-v2
 **Reports and blocks without a path** (step 34, D-115): `reports.subject` may be `card` (`evidence` = the handle and card as they were, erased 90 days after closing); `report_card(person, category, note)`; `block_profile(person)` (uses `block_person` when there is a path); trigger `interests_blocked` refuses interest between a blocked pair; `explore_list` and `discover` leave blocked people out both ways.
 
 `supabase/tests/34_report_block_explore.test.sql`: 36 checks (it runs the 05 checks first, then step 34 twice).
+
+**`family_numbers`** (step 35, D-116): one locked box (`s1.…`, as in `messages`) per person and conversation. `family_number(path)` gives the other's box only beside mine; `give_family_number(path, box)` writes, corrects or (without a box, until both are there) takes it back. Trigger `conversations_erase_numbers` deletes both when `ended_at` is set.
+
+`supabase/tests/35_family_numbers.test.sql`: 24 checks (it runs the 05 checks first, then step 35 twice).
 `supabase/tests/migrations_baseline.test.sql`: 3 checks: with step 27 the baseline passes twice and changes nothing in `schema_steps`; without step 27 it stops with "Sukoon baseline: step 27 is missing"; nothing is left changed. `harness.sh` loads 01 to 25, then every migration in name order.
 
 `supabase/tests/01_02_foundation.test.sql`: 26 checks for scripts 01 and 02 as they stand after later steps: a person creates, reads and changes only their own profile and never their role; markup in a name refused; visitors read nothing; one wali at a time; only a seeker invites; nobody lists codes; only a wali accepts, once, in any letter case; a wali sees no name; requests store no name, go only to one's own wali, are answered only by that wali with approved or declined; removing the wali removes the requests.

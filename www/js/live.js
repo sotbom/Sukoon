@@ -337,7 +337,7 @@ async function fetchChat(pathId, after) {
   catch (e) { if (e?.kind !== 'missing') throw e; return { rows: await Srv.messagesSince(pathId, after), deleted: [], family: null, receipt: null }; }
 }
 
-const pulling = {};
+const pulling = {}, numbersAt = {};
 // Bring the conversation up to date: where it stands, and any messages newer than the last one on this phone.
 // Resolves { changed, fromThem } (fromThem = how many new messages the other person wrote).
 export function pullChat(p) {
@@ -366,14 +366,20 @@ export function pullChat(p) {
       if (got.family?.both || st.family?.both) {
         const r = rishtaFrom(await Srv.rishtaOutcome(p.pathId).catch(() => null));
         if (r) patch.rishta = r;
+        if (!st.numbers || Date.now() - (numbersAt[p.id] || 0) > 15000) {   // the chat asks every five seconds; this can wait
+          numbersAt[p.id] = Date.now();
+          const n = await readNumbers(p).catch(() => null);
+          if (n) patch.numbers = n;
+        }
       }
-      const before = JSON.stringify([st.conv, st.lastMsgId, st.family, st.rishta]);
+      if (c && (c.state === 'ended' || c.state === 'closed')) patch.numbers = null;   // the server deleted them; so does this phone
+      const before = JSON.stringify([st.conv, st.lastMsgId, st.family, st.rishta, st.numbers ?? null]);
       P.mirror(p.id, patch);
       if (patch.rishta?.state === 'married') becomeMarried();
       if (c?.state === 'open') S.live.visible = false;
       if (c?.state === 'ended' && c.endedByMe) S.people[p.id] = 'ended';
       save();
-      return { changed: !!fresh.length || !!marked || JSON.stringify([patch.conv, patch.lastMsgId ?? st.lastMsgId, patch.family, patch.rishta ?? st.rishta]) !== before, fromThem: fresh.filter((m) => !m.mine).length };
+      return { changed: !!fresh.length || !!marked || JSON.stringify([patch.conv, patch.lastMsgId ?? st.lastMsgId, patch.family, patch.rishta ?? st.rishta, (patch.numbers === undefined ? st.numbers : patch.numbers) ?? null]) !== before, fromThem: fresh.filter((m) => !m.mine).length };
     } finally { delete pulling[p.id]; }
   })();
   return pulling[p.id];
@@ -451,6 +457,48 @@ export async function chooseFamily(p, yes) {
   P.mirror(p.id, { family: f }); save();
   return f;
 }
+// ───────────── one family number each (0.19.0, D-116) ─────────────
+// After both chose their families, each may give ONE number and say whose it is. It is locked on this phone with the
+// key of the conversation, like a message (D-87). The server shows the other's only once both are there, and deletes
+// both when the conversation ends.
+export const NUMBER_OWNERS = ['Father', 'Mother', 'Brother', 'Sister', 'Uncle', 'Aunt', 'Grandparent', 'Another elder', 'My own number'];
+// '0300 123-4567' -> '03001234567'; '0092…' -> '+92…'. Null when it is not a phone number.
+export function cleanNumber(v) {
+  const n = String(v ?? '').replace(/[\s().-]/g, '').replace(/^00/, '+');
+  return /^\+?\d{10,15}$/.test(n) ? n : null;
+}
+// What was inside the box. It was written by the other person's phone, so nothing in it is trusted.
+export function numberFrom(text) {
+  let x; try { x = JSON.parse(text); } catch { return null; }
+  const number = cleanNumber(x?.number);
+  return number && NUMBER_OWNERS.includes(x.who) ? { number, who: x.who } : null;
+}
+async function readNumbers(p) {
+  const r = await Srv.familyNumber(p.pathId);
+  return r && openNumbers(p, r);
+}
+async function openNumbers(p, r) {
+  if (r?.state !== 'open') return null;
+  const keys = r.mine || r.theirs ? await convKeyFor(p) : null;
+  // { unreadable: true }: locked with a key one of the two phones no longer has. Writing it again mends it.
+  const open = async (box, by) => {
+    if (typeof box !== 'string') return null;
+    try { const got = await E.openMessage(keys.conv, box, by); return (!got.old && numberFrom(got.text)) || { unreadable: true }; } catch { return { unreadable: true }; }
+  };
+  return { mine: await open(r.mine, S.session.uid), theirs: await open(r.theirs, p.uid), peerGiven: r.peer_given === true };
+}
+// Give or correct mine ({ number, who }), or take it back (null).
+export async function giveNumber(p, value) {
+  let box = null;
+  if (value) {
+    const keys = await convKeyFor(p);
+    if (!keys?.conv) throw new Error(`Your number could not be locked. ${p.handle} needs to open the updated Sukoon once first. Nothing was sent.`);
+    box = (await E.sealMessage(keys.conv, JSON.stringify({ number: value.number, who: value.who }), S.session.uid)).body;
+  }
+  const n = await openNumbers(p, await Srv.giveFamilyNumber(p.pathId, box));
+  P.mirror(p.id, { numbers: n }); save();
+  return n;
+}
 // ───────────── how the rishta went (0.16.0, D-111) ─────────────
 // After both took it to their families, each can tell Sukoon: married (both must say it), still talking, or it did
 // not work out (one is enough; the reason is optional and only counted for the admins). The server decides; here
@@ -480,6 +528,7 @@ export function becomeMarried() {
   if (S.role !== 'seeker') return false;
   S.role = 'learner'; S.track = 'married';
   S.live.visible = false; S.live.listed = []; S.live.sent = [];
+  for (const st of Object.values(S.shared || {})) if (st?.numbers) st.numbers = null;
   S.flags.marriedAt = S.flags.marriedAt || Date.now();
   save();
   return true;

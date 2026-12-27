@@ -887,6 +887,12 @@ details.tg-row > :not(summary) { margin-top: 12px; }
 .ch-family span { opacity: .8; }
 .ch-family .btn { margin-top: 6px; }
 .ch-family[hidden] { display: none; }
+/* one family number each (0.19.0, D-116) */
+.fn-row { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 16px; background: #fff; }
+.fn-row .row-main { display: grid; gap: 2px; min-width: 0; }
+.fn-row .btn { flex: none; width: auto; min-height: 44px; padding: 0 18px; }
+.fn-err { margin: 0; min-height: 1.4em; color: var(--rose-deep); font-size: 14px; }
+.fn-num { font-size: 20px; letter-spacing: .03em; user-select: all; }
 .copy-lines { display: flex; flex-direction: column; gap: 10px; max-height: 60vh; overflow-y: auto; }
 .copy-line { padding: 8px 12px; border-radius: 14px; background: #f4f2fb; }
 .copy-line.mine { background: #fff8e6; }
