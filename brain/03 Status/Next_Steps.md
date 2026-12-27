@@ -110,6 +110,8 @@ updated: 2026-12-21
 
 **v0.16.0: how the rishta went, after the families met (D-111).** **Tested** (`supabase/tests/33_rishta_outcome.test.sql`, `tests/rishta.test.mjs`, `tests/browser-rishta.mjs`). **Owner:** merge; Supabase runs step 33 by itself and the update reaches phones by itself. Then with two test accounts in a conversation that reached the families: "Tell Sukoon how it went" shows; say married on both phones (both move to the married path), or "It did not work out" on one. **Owner to confirm** Claude's choices in D-111 (married needs both; one person can end it; four reasons or none; walis not told; asks after 7 days). To ask sooner while testing: `update public.rishta_settings set ask_after_days = 0;` in the SQL Editor.
 
+**v0.16.2: words refined in every lesson and on the screens (D-113).** **Tested** (unit tests and browser walks). **Owner:** read the lessons on a phone, and decide whether everyone should accept the updated privacy text again (`TERMS_VERSION`). Scholars still have to check the lessons.
+
 **v0.12.0: the seven lights revised, with story and passage pages (D-98).** **Tested** (`tests/lessons.test.mjs`, `tests/browser-lessons.mjs`). **Owner:** merge, build the APK, and read through the lessons (Me › prototype controls › unlock all helps). Then have scholars check every Arabic passage, translation and reference, and the seerah stories. No SQL step. **Later task:** tags for scholars and speakers on the profile (needs a database change).
 
 **Backlog (owner idea, 12 Dec, not for now):** show in Explore only people whose non-negotiables are the same or similar to mine, so each person's Explore fits them (D-86). Needs a clear list of which answers count as non-negotiable, and the owner's yes on how strict "similar" is.

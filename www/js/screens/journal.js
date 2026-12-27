@@ -13,7 +13,7 @@ export function Journal() {
   return h('section', { class: 'screen journal' },
     h('header', { class: 'top' },
       h('h1', {}, 'Journal'),
-      h('p', { class: 'top-sub', html: icon('lock', 14) + '<span>Private. Kept only on this device.</span>' })),
+      h('p', { class: 'top-sub', html: icon('lock', 14) + '<span>Private. Only you can read this.</span>' })),
     h('div', { class: 'scroll' },
       h('button', { class: 'btn btn-quiet jr-new', onclick: () => go('#entry-new'), html: icon('pen', 18) + '<span>Write freely</span>' }),
       list.length
@@ -29,7 +29,7 @@ export function Journal() {
         : h('div', { class: 'empty' },
           h('div', { class: 'empty-art', html: scenePage('lilac') }),
           h('h2', {}, 'Nothing written yet'),
-          h('p', {}, 'Reflections you write along the path are kept here and nowhere else. You can also write freely, any time.'))));
+          h('p', {}, 'What you write in the lessons is kept here, and only you can read it. You can also write something of your own, any time.'))));
 }
 
 export function Entry({ id }) {
@@ -60,7 +60,7 @@ export function Entry({ id }) {
       h('button', { class: 'icon-btn', 'aria-label': 'Back', onclick: () => back('#journal'), html: icon('back') }),
       h('span', { class: 'top-title' }, fmtDate(draft.at)),
       j && h('button', { class: 'icon-btn', 'aria-label': 'Delete this entry', html: icon('trash'), onclick: async () => {
-        if (!(await confirmSheet({ title: 'Delete this reflection?', body: 'It will be erased from this device. This cannot be undone.', yes: 'Delete', danger: true }))) return;
+        if (!(await confirmSheet({ title: 'Delete this reflection?', body: 'It will be deleted from your journal. This cannot be undone.', yes: 'Delete', danger: true }))) return;
         S.journal.splice(S.journal.indexOf(j), 1); save(); toast('Deleted'); back('#journal');
       } })),
     h('div', { class: 'scroll' },
@@ -70,5 +70,5 @@ export function Entry({ id }) {
       h('div', { class: 'rf-fields' }, fields),
       h('label', { class: 'check en-share' }, share,
         h('span', {}, h('b', {}, 'I might share part of this one day'),
-          h('small', {}, 'Marking it shares nothing. Later you would choose the exact words, for one person at a time.')))));
+          h('small', {}, 'This does not share anything. It is only a mark, to help you find it later.')))));
 }

@@ -13,7 +13,7 @@ const palVars = (pal) => ({ '--c': pal.c, '--soft': pal.soft, '--deep': pal.deep
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const grow = (ta) => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 2, 320) + 'px'; };
 
-export const privateBadge = (text = 'Private. Kept only on this device.') =>
+export const privateBadge = (text = 'Private. Only you can read this.') =>
   h('p', { class: 'private', html: icon('lock', 15) + `<span>${text}</span>` });
 
 export function flashcard(card, light, onFlip) {
@@ -190,7 +190,7 @@ const STEP = {
       if (ok) right++;
       card.classList.add(ok ? 'right' : 'wrong');
       btns[ans].classList.add('right');
-      if (!ok) { btns[k].classList.add('wrong'); note.textContent = `This one sits with “${s.buckets[ans]}”.`; }
+      if (!ok) { btns[k].classList.add('wrong'); note.textContent = `This one belongs in “${s.buckets[ans]}”.`; }
       haptic(ok ? 'light' : 'medium');
       (ok ? sfx.select : sfx.gentle)();
       api.later(() => {
@@ -199,7 +199,7 @@ const STEP = {
         paintDots();
         btns.forEach((b) => { b.disabled = true; b.className = 'so-bucket'; });
         card.className = 'so-card in end';
-        card.textContent = right === s.items.length ? 'All sorted.' : `${right} of ${s.items.length} sorted the way we would.`;
+        card.textContent = right === s.items.length ? 'All sorted.' : `${right} of ${s.items.length} in the right place.`;
         note.textContent = '';
         api.feedback(right === s.items.length, s.why);
       }, ok ? 800 : 1900);
@@ -443,7 +443,7 @@ export function Lesson({ id }) {
     feedback(ok, text) {
       fb.className = 'l-fb show ' + (ok ? 'ok' : 'soft');
       fb.replaceChildren(
-        h('strong', { html: icon(ok ? 'check' : 'star', 17) + `<span>${ok ? ['That’s it', 'Yes', 'Exactly so'][idx % 3] : 'Not quite, and that is fine'}</span>` }),
+        h('strong', { html: icon(ok ? 'check' : 'star', 17) + `<span>${ok ? ['That’s it', 'Yes', 'Exactly'][idx % 3] : 'Not quite, and that is fine'}</span>` }),
         h('p', {}, text));
       haptic(ok ? 'success' : 'light');
       (ok ? sfx.good : sfx.gentle)();
@@ -494,7 +494,7 @@ export function Lesson({ id }) {
     const rays = `<svg class="done-rays" viewBox="0 0 200 200" aria-hidden="true"><path d="${starPath(100, 100, 96, 70, 16)}" fill="${pal.soft}"/><path d="${starPath(100, 100, 74, 56, 8)}" fill="#fff" opacity=".85"/></svg>`;
     const items = [
       added > 0 && [icon('cards', 18), `${added} card${added > 1 ? 's' : ''} added to Review`],
-      stats.reflections > 0 && [icon('lock', 18), `${stats.reflections} reflection${stats.reflections > 1 ? 's' : ''} saved, only on this device`],
+      stats.reflections > 0 && [icon('lock', 18), `${stats.reflections} reflection${stats.reflections > 1 ? 's' : ''} saved in your private journal`],
       openedExplore && [icon('compass', 18), 'Explore is now open: look around and star people'],
       openedAppear && !openedExpress && [icon('eye', 18), 'You can now appear in Explore, and answer interest'],
       openedExpress && [icon('heart', 18), 'All seven lights: you can now send interest'],
@@ -515,7 +515,7 @@ export function Lesson({ id }) {
     (justLit ? sfx.light : sfx.good)();
     // After the very first step, the guide asks to get to know the person (taaruf).
     const invite = !learner() && !S.taaruf.done && !justLit && lesson === light.lessons[0] && light.n === 1;   // no card for a learner (D-104)
-    api.cta(invite ? 'Continue' : justLit ? 'Carry it up the path' : 'Back to the path', true);
+    api.cta(invite ? 'Continue' : justLit ? 'Continue on the path' : 'Back to the path', true);
     onCta = () => (invite ? go('#taaruf', true) : back('#journey'));
     if (openedExplore) api.skip('See today’s introductions', () => go('#explore', true));
     else if (invite) api.skip('Later', () => back('#journey'));

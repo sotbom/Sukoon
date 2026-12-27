@@ -257,7 +257,7 @@ export function ensureChatKey() {
         // The server has another key for this account. If this phone has none of its own, the old one is lost (a
         // forgotten password): replace it openly, and the other person is told. If this phone has its own, another
         // phone made a newer one: this phone keeps quiet, so the two do not take turns replacing each other.
-        if (!made) { S.chatKey = { ...k, stale: true }; save(); throw Object.assign(new Error('This phone\'s chat key is out of date. Sign out of this phone and sign in again to bring the current one.'), { kind: 'stale' }); }
+        if (!made) { S.chatKey = { ...k, stale: true }; save(); throw Object.assign(new Error('This phone’s chat key is out of date. Sign out of this phone and sign in again to bring the current one.'), { kind: 'stale' }); }
         await Srv.setChatKey(k.pub, true);
       }
       if (made || S.chatKey?.stale) { S.chatKey = k; save(); backupNow({ force: true }); }

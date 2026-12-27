@@ -20,7 +20,7 @@ export function Review() {
     main.append(h('div', { class: 'empty' },
       h('div', { class: 'empty-art', html: sceneGate('honey', false) }),
       h('h2', {}, 'No cards yet'),
-      h('p', {}, 'Each step on the path leaves you a few cards: the ideas worth keeping. They come back here for a quick look before they fade.'),
+      h('p', {}, 'Most steps on the path give you a few cards to keep. They come back here from time to time, so that you do not forget them.'),
       h('button', { class: 'btn btn-primary', onclick: () => go('#journey', true) }, 'Go to the path')));
     return el;
   }
@@ -55,8 +55,8 @@ export function Review() {
       h('div', { class: 'empty-art', html: sceneGate('sage', false) }),
       h('h2', {}, queue.length ? 'That is all for today' : 'Nothing to revisit today'),
       h('p', {}, days > 0
-        ? `Your next cards return ${days === 1 ? 'tomorrow' : `in ${days} days`}. There is nothing to keep up with in the meantime.`
-        : 'Some cards you are still learning are ready whenever you are.'),
+        ? `Your next cards return ${days === 1 ? 'tomorrow' : `in ${days} days`}. You have nothing to do until then.`
+        : 'You can practise the cards you are still learning again now.'),
       days === 0 && h('button', { class: 'btn btn-primary', onclick: () => start(dueCards()) }, 'Go again'),
       h('button', { class: 'btn btn-quiet', onclick: () => start(myCards()) }, `Go through all ${all.length} cards`)));
   }
