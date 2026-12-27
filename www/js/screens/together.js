@@ -943,6 +943,9 @@ function LiveChat(p) {
     family.replaceChildren(...(f.both ? [
       h('b', {}, 'You both wish to take this forward to your families.'),
       h('span', {}, rishtaLine(p, st.rishta)),
+      st.numbers && h('span', { class: 'fn-line' }, numbersLine(p, st.numbers)),
+      st.numbers && h('button', { class: st.numbers.mine ? 'btn btn-quiet' : 'btn btn-primary', onclick: () => numbersSheet(p, paintFamily) },
+        st.numbers.theirs ? 'See both numbers' : st.numbers.mine ? 'Your family number' : 'Share a family number'),
       st.rishta?.state === 'open' && h('button', { class: st.rishta.due ? 'btn btn-primary' : 'btn-link', onclick: () => rishtaSheet(p, paintState) },
         st.rishta.peerMarried && st.rishta.mine !== 'married' ? `Did you marry ${p.handle}?` : 'Tell Sukoon how it went')]
     : f.mine ? [
@@ -1128,6 +1131,68 @@ function LiveChat(p) {
   el.onShown = () => { paint(true); timer = setTimeout(poll, 300); face.start(); setTimeout(askRishta, 900); };
   el.onHide = () => { dead = true; clearTimeout(timer); face.stop(); };
   return el;
+}
+
+// ───────────── one family number each (0.19.0, D-116) ─────────────
+const numbersLine = (p, n) => (n.theirs ? 'Both family numbers are open. Give theirs to your family.'
+  : n.mine ? `Your family number is ready. It opens when ${p.handle} gives one too.`
+    : n.peerGiven ? `${p.handle} has given a family number. It opens when you give one too.`
+      : 'So that your families can talk, you can each share one family number.');
+function numbersSheet(p, after) {
+  const n = P.path(p.id).numbers || {};
+  const failed = (e) => toast(e.message || 'That did not work. Try again.', 4500);
+  if (!n.mine) return numberForm(p, after);
+  const line = (whose, x) => h('div', { class: 'fn-row' },
+    h('span', { class: 'row-main' }, h('b', {}, x.unreadable ? whose : `${whose}: ${x.who === 'My own number' ? 'own number' : x.who.toLowerCase()}`),
+      x.unreadable ? h('small', {}, whose === 'Yours' ? 'This phone cannot open it any more. Please write it again.' : `It cannot be opened on this phone. Ask ${p.handle} to write it again.`)
+        : h('span', { class: 'fn-num', dir: 'ltr' }, x.number)),
+    whose === 'Theirs' && !x.unreadable && h('button', { class: 'btn btn-quiet', onclick: async () => {
+      try { await navigator.clipboard.writeText(x.number); toast('Copied. You can send it to your family.'); } catch { toast('Could not copy. Please write it down.'); }
+    } }, 'Copy'));
+  sheet((close) => h('div', { class: 'sheet-body' },
+    n.theirs && line('Theirs', n.theirs),
+    line('Yours', n.mine),
+    n.theirs ? [
+      h('p', {}, 'Give their number to your family. A parent or elder can make the first call.'),
+      h('p', { class: 'small' }, h('b', {}, 'A simple way to start: '), '“Assalamu alaikum. Our children have been getting to know each other, and we would like to meet your family.”'),
+      h('p', { class: 'muted small' }, 'Sukoon has not checked this number. Meet with family present, and never send money.')]
+      : h('p', { class: 'muted small' }, numbersLine(p, n)),
+    h('div', { class: 'stack' },
+      h('button', { class: 'btn btn-quiet', onclick: () => { close(); numberForm(p, after); } }, 'Change my number'),
+      !n.theirs && h('button', { class: 'btn-link', onclick: async () => {
+        try { await Live.giveNumber(p, null); } catch (e) { return failed(e); }
+        close(); toast('Your number has been taken back'); after?.();
+      } }, 'Take it back'))), { title: n.theirs ? 'Your two families' : 'Your family number' });
+}
+function numberForm(p, after) {
+  const old = P.path(p.id).numbers?.mine;
+  let who = old?.who || null;
+  const number = h('input', { type: 'tel', inputmode: 'tel', autocomplete: 'off', maxlength: 22, placeholder: '0300 1234567', value: old?.number || '', 'aria-label': 'Phone number' });
+  const agreed = h('input', { type: 'checkbox' });
+  const err = h('p', { class: 'fn-err', role: 'alert' });
+  const opts = Live.NUMBER_OWNERS.map((x) => h('button', { type: 'button', class: 'rp-chip' + (x === who ? ' on' : ''), role: 'radio', 'aria-checked': String(x === who), onclick: () => {
+    who = x; opts.forEach((b, i) => { const on = Live.NUMBER_OWNERS[i] === x; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
+  } }, x));
+  sheet((close) => h('div', { class: 'sheet-body wali-form' },
+    h('p', {}, `Write one number that ${p.handle}’s family can call. The two numbers open together, only after you have both given one.`),
+    h('p', { class: 'w-q' }, 'Whose number is it?'),
+    h('div', { class: 'rp-chips', role: 'radiogroup', 'aria-label': 'Whose number is it?' }, opts),
+    number,
+    h('label', { class: 'pledge' }, agreed, h('span', {}, 'This person knows that I am sharing their number, or it is my own.')),
+    err,
+    h('button', { class: 'btn btn-primary', onclick: async (e) => {
+      const clean = Live.cleanNumber(number.value);
+      if (!who) { err.textContent = 'Choose whose number it is.'; return; }
+      if (!clean) { err.textContent = 'Write the whole number, for example 0300 1234567.'; number.focus(); return; }
+      if (!agreed.checked) { err.textContent = 'Please ask them first, then tick the box.'; return; }
+      const b = e.currentTarget; b.disabled = true;
+      let n;
+      try { n = await Live.giveNumber(p, { number: clean, who }); } catch (x) { b.disabled = false; err.textContent = x.message || 'That did not work. Try again.'; return; }
+      close(); haptic('success'); after?.();
+      if (n?.theirs) numbersSheet(p, after); else toast(`Saved. It opens when ${p.handle} gives one too.`, 4500);
+    } }, 'Save this number'),
+    h('p', { class: 'muted small' }, 'It is locked on your phone first, so the Sukoon team cannot read it. It is deleted when the conversation ends. No wali is shown it by the app.')),
+  { title: 'Share a family number' });
 }
 
 // ───────────── how the rishta went (0.16.0, D-111) ─────────────

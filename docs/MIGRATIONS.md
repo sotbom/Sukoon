@@ -16,6 +16,7 @@ Nobody pastes it into the SQL Editor.
 | `20261221130000_step_32_app_releases_service_role.sql` | Step 32: the Edge Function `release` may write `app_releases` (the first publish stopped with "permission denied"; D-110). |
 | `20261221140000_step_33_rishta_outcome.sql` | Step 33: after the families meet, each person tells Sukoon how the rishta went (married on both sides moves both to the married path; D-111) |
 | `20261227040000_step_34_report_block_explore.sql` | Step 34: a person can be reported or blocked from Explore, before any introduction (D-115) |
+| `20261227060000_step_35_family_numbers.sql` | Step 35: after both choose their families, each can share one family number (D-116) |
 
 The numbered scripts `01` to `25` stay where they are. Supabase never runs them: they are not in this folder.
 

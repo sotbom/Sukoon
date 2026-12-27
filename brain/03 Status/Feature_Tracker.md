@@ -180,6 +180,7 @@ The rule "a wali cannot read the conversation" is a restriction, not a feature. 
 | Plain English in all lessons, cards, guide lines and screens; quiz answers in varied places (0.16.2, D-113) | Tested | n/a | Unit tests and browser walks. Scholars have not checked the lessons. |
 | Design polish: lesson sunrise, arch banners, seven-colour ring, pull-down sheets, Me in groups (D-114) | Tested | 0.17.0: `tests/design.test.mjs`, `tests/browser-design.mjs` |  |
 | Report or block a person before any conversation (Explore and the shared path), and “If you need help” with helpline numbers (D-115) | Tested | real people | 0.18.0: step 34 (`supabase/tests/34_report_block_explore.test.sql`, 36 checks), `tests/browser-safety.mjs`. Not run on the real server yet. The helpline numbers were read from their sources, not called. |
+| One family number from each person, after both chose their families; both open together (D-116) | Tested | real people | 0.19.0: step 35 (`supabase/tests/35_family_numbers.test.sql`, 24 checks), `tests/family-numbers.test.mjs`, `tests/browser-family-numbers.mjs`. Not run on the real server yet. |
 | Push or live updates | Implemented | real people | 0.8.3: script 07 (22 SQL checks), Edge Function `push` (unit tests), app opt-in, daily review reminder (D-62). **Cannot be tested here**: needs Firebase, a real phone and the Actions build. |
 | Analytics | Planned | n/a | **Deliberately none.** Listed for completeness. This row is not a gap. |
 | Play Store listing, private release signing key | Planned | n/a | The debug key is public. |

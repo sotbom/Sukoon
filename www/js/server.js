@@ -623,10 +623,22 @@ export const adminRishta = () => rpc33('admin_rishta').catch((e) => { if (e.kind
 const rpc34 = async (name, body = {}) => {
   const r = await rest('rpc/' + name, { method: 'POST', body });
   if (!r.ok) {
-    if (r.status === 404) throw new ServerError('missing', 'This part of Sukoon is not ready on the server yet. Please tell the Sukoon team (step 34).');
+    if (r.status === 404) throw new ServerError('missing', notReady(34));
     throw said(r, 'That did not work (' + r.status + ').');
   }
   return r.json;
 };
 export const reportCard = (uid, category, note) => rpc34('report_card', { p_person: uid, p_category: category, p_note: note || null });
 export const blockProfile = (uid) => rpc34('block_profile', { p_person: uid });
+
+// v0.19.0 (step 35, D-116): one family number from each person, locked on the phone. Null on a server without step 35.
+const rpc35 = async (name, body = {}) => {
+  const r = await rest('rpc/' + name, { method: 'POST', body });
+  if (!r.ok) {
+    if (r.status === 404) throw new ServerError('missing', notReady(35));
+    throw said(r, 'That did not work (' + r.status + ').');
+  }
+  return r.json;
+};
+export const familyNumber = (pathId) => rpc35('family_number', { p_path: pathId }).catch((e) => { if (e.kind === 'missing') return null; throw e; });
+export const giveFamilyNumber = (pathId, box) => rpc35('give_family_number', { p_path: pathId, p_box: box || null });
