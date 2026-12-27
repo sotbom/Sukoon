@@ -18,6 +18,7 @@ import { guide, spoken, sparks, clouds } from '../guide.js';
 import { sfx } from '../sound.js';
 import { privateBadge } from './lesson.js';
 import { photoAskCard, chatPhoto } from './photos.js';
+import { helpSheet } from './help.js';
 
 const palVars = (color) => { const p = PAL[color]; return { '--c': p.c, '--soft': p.soft, '--deep': p.deep }; };
 let justLit = null; // section id revealed a moment ago, for the one-time animation
@@ -463,7 +464,8 @@ export function Mutual({ id }) {
   const el = h('section', { class: 'screen mutual' },
     h('header', { class: 'top top-bar' },
       h('button', { class: 'icon-btn', 'aria-label': 'Back', onclick: () => back('#explore'), html: icon('back') }),
-      h('span', { class: 'top-title' }, 'Shared path')),
+      h('span', { class: 'top-title' }, 'Shared path'),
+      safetyButton(p)),
     h('div', { class: 'scroll' },
       h('div', { class: 'mu-hero' },
         h('div', { class: 'mu-pair' + (stage === 'families' ? ' joined' : ''), html: rosette(S.profile.handle) + '<i></i>' + rosette(p.handle) }),
@@ -726,20 +728,42 @@ export function Chat({ id }) {
 const REPORT_REASONS = [
   ['disrespect', 'Disrespectful or hurtful'],
   ['pressure', 'Pressure, or rushing me'],
-  ['inappropriate', 'Inappropriate for this conversation'],
+  ['inappropriate', 'Inappropriate or indecent'],
   ['not_genuine', 'Not who they say they are'],
   ['safety', 'I feel unsafe'],
   ['other', 'Something else'],
 ];
+// Report, block and help, from any screen about a real person (0.18.0, D-115). Before this, only the conversation had
+// them. A person in Explore has no shared path yet: live.js then asks the server by person, not by path.
+export function safetyButton(p) {
+  return p.live && h('button', { class: 'icon-btn', 'aria-label': `Report or block ${p.handle}, or get help`, onclick: () => safetySheet(p), html: icon('shield', 20) });
+}
+const blockWords = (p) => (P.liveChatOpen(p.id) ? 'The conversation ends now, and you will never be introduced again.'
+  : p.pathId ? 'Your shared path closes now, and you will never be introduced again.'
+    : 'You will not see each other in Explore again, and any interest between you is taken back.');
+function safetySheet(p) {
+  const gone = async () => { await Live.refresh({ force: true }).catch(() => {}); back('#explore'); };
+  sheet((close) => h('div', { class: 'sheet-body' },
+    h('p', { class: 'muted small' }, `${p.handle} is never told that you reported or blocked them.`),
+    h('div', { class: 'stack' },
+      h('button', { class: 'btn btn-quiet', onclick: () => { close(); reportSheet(p, gone); } }, `Report ${p.handle}`),
+      h('button', { class: 'btn btn-danger', onclick: async () => {
+        close();
+        if (!(await confirmSheet({ title: `Block ${p.handle}?`, body: `${blockWords(p)} ${p.pathId ? 'They are told only that it has ended, not that you blocked them.' : 'They are told nothing.'}`, yes: 'Block', no: 'Cancel', danger: true }))) return;
+        try { await Live.block(p); } catch (e) { return toast(e.message || 'That did not work. Try again.', 4500); }
+        toast(`You blocked ${p.handle}`); gone();
+      } }, `Block ${p.handle}`),
+      h('button', { class: 'btn-link', onclick: () => { close(); helpSheet(); } }, 'If you are not safe, or being forced'))), { title: 'Report, block or get help' });
+}
 function reportSheet(p, onBlocked) {
   let choice = null;
   const note = h('textarea', { rows: 3, maxlength: 1000, placeholder: 'What happened? (optional)', 'aria-label': 'What happened' });
   const alsoBlock = h('input', { type: 'checkbox', class: 'switch', 'aria-label': 'Also block' });
-  const share = shareMessages(p);
+  const share = p.pathId && Live.reportable(p).length ? shareMessages(p) : null;     // nothing to share before a conversation
   sheet((close) => {
     const send = h('button', { class: 'btn btn-primary', disabled: true, onclick: async () => {
       send.disabled = true;
-      const msgs = share.chosen();
+      const msgs = share ? share.chosen() : [];
       let res;
       try {
         res = await Live.reportWith(p, choice, note.value.trim(), msgs);
@@ -753,11 +777,11 @@ function reportSheet(p, onBlocked) {
       h('input', { type: 'radio', name: 'report-why', value: k, onchange: () => { choice = k; send.disabled = false; } }),
       h('span', { class: 'row-main' }, h('b', {}, label))));
     return h('div', { class: 'sheet-body' },
-      h('p', { class: 'muted small' }, `Only the people who run Sukoon read this. ${p.handle} is not told who reported them, or that anyone did.`),
+      h('p', { class: 'muted small' }, `Only the people who run Sukoon read this. ${p.handle} is not told who reported them, or that anyone did.${p.pathId ? '' : ' A copy of their card goes with your report.'}`),
       h('div', { class: 'stack', role: 'radiogroup', 'aria-label': 'Reason' }, opts),
       note,
-      share.el,
-      h('label', { class: 'row talk-row' }, h('span', { class: 'row-main' }, h('b', {}, 'Also block them'), h('small', {}, 'The conversation ends now, and you will never be introduced again.')), alsoBlock),
+      share?.el,
+      h('label', { class: 'row talk-row' }, h('span', { class: 'row-main' }, h('b', {}, 'Also block them'), h('small', {}, blockWords(p))), alsoBlock),
       send);
   }, { title: `Report ${p.handle}` });
 }
@@ -1067,7 +1091,8 @@ function LiveChat(p) {
         if (!(await confirmSheet({ title: `Block ${p.handle}?`, body: 'The conversation ends now, and you will never be introduced again. They are told only that it has ended, not that you blocked them.', yes: 'Block', no: 'Cancel', danger: true }))) return;
         try { await Live.block(p); } catch (e) { return toast(e.message || 'That did not work. Try again.', 4500); }
         toast(`You blocked ${p.handle}`); afterEnd();
-      } }, `Block ${p.handle}`))), { title: 'This conversation' });
+      } }, `Block ${p.handle}`),
+      h('button', { class: 'btn-link', onclick: () => { close(); helpSheet(); } }, 'If you are not safe, or being forced'))), { title: 'This conversation' });
 
   // Their shared photo is the profile photo here, and a switch shares mine (0.13.1, D-103)
   const av = h('button', { class: 'ch-av', type: 'button', html: rosette(p.handle) });

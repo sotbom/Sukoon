@@ -10,6 +10,7 @@ import * as Live from '../live.js';
 import * as Srv from '../server.js';
 import { discoveryData } from '../profile-data.js';
 import { taarufCount } from './taaruf.js';
+import { safetyButton } from './together.js';
 import { guide } from '../guide.js';
 import { GUIDE } from '../content/together.js';
 import { sfx } from '../sound.js';
@@ -373,7 +374,8 @@ export function Person({ id }) {
   return h('section', { class: 'screen person' },
     h('header', { class: 'top top-bar' },
       h('button', { class: 'icon-btn', 'aria-label': 'Back', onclick: () => back('#explore'), html: icon('back') }),
-      h('span', { class: 'top-title' }, 'Introduction')),
+      h('span', { class: 'top-title' }, 'Introduction'),
+      safetyButton(p)),
     h('div', { class: 'scroll' },
       h('div', { class: 'p-hero' + (admires(p) ? ' p-glow' : '') },
         h('span', { class: 'p-arch', html: rosette(p.handle) }),

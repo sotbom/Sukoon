@@ -13,6 +13,13 @@ import { sectionById } from '../content/together.js';
 const CATEGORY = { disrespect: 'Disrespect', pressure: 'Pressure', inappropriate: 'Inappropriate', not_genuine: 'Not genuine', safety: 'Safety', other: 'Other',
   not_them: 'Not this person', indecent: 'Indecent or sensitive', off_question: 'Did not answer the question', beyond_question: 'Asked for more than the question' };
 // Smart reports (0.11.0, D-96): what a report is about, and the answers to a person's side.
+// The copy of a reported card (step 34), as plain lines. The server keeps it as JSON; anything else is shown as it is.
+export function cardText(evidence) {
+  let x; try { x = JSON.parse(evidence); } catch { return String(evidence); }
+  const c = x?.card || {}, list = (v) => (Array.isArray(v) ? v : []);
+  return [x?.handle, [c.age, c.region].filter(Boolean).join(', '),
+    ...[...list(c.narratives), ...list(c.answers)].map((a) => `${a?.label}: ${a?.text}`)].filter(Boolean).join('\n');
+}
 const OUTCOME = { kept: 'Kept', withdrawn: 'Warning withdrawn', lifted: 'Suspension lifted' };
 const NO_WALI = { none: 'Has no wali', unsafe: 'Not safe to involve family', blocking: 'Family is blocking', other: 'Other' };
 const ACTION = { ban: 'Suspended', unban: 'Lifted the suspension of', resolve_report: 'Dealt with a report about', add_admin: 'Made an admin:', purge_suspended: 'Deleted after 30 days suspended:',
@@ -214,9 +221,10 @@ export function Admin() {
     { title: `${plural(list.length, 'shared message', 'shared messages')}` });
   }
   // ── Smart reports (0.11.0, D-96) ──
-  // What a report is about: the conversation (as before), a picture, or one answer of the seven lights.
+  // What a report is about: the conversation (as before), a picture, one answer of the seven lights, or a card.
   function subjectLine(r) {
     if (r.subject === 'photo') return h('p', { class: 'small adm-subject' }, h('b', {}, 'About a picture'), ' shown to the reporter after both agreed');
+    if (r.subject === 'card') return h('p', { class: 'small adm-subject' }, h('b', {}, 'About a card in Explore'), ' before any introduction');
     if (r.subject === 'answer') {
       const l = lightById(r.light), q = sectionById(r.light)?.q;
       return h('p', { class: 'small adm-subject' }, h('b', {}, `About an answer: ${l?.name || r.light}`), q ? h('span', { class: 'muted' }, ` · the question: ${q}`) : null);
@@ -225,11 +233,11 @@ export function Admin() {
   }
   function evidenceLine(r) {
     if (!r.subject || r.subject === 'conversation') return null;
-    const what = r.subject === 'photo' ? 'picture' : 'answer';
+    const what = r.subject === 'photo' ? 'picture' : r.subject === 'card' ? 'card' : 'answer';
     if (r.evidence_erased_at) return h('p', { class: 'muted small' }, `The copied ${what} was erased ${day(r.evidence_erased_at)}, 90 days after the case was closed.`);
     if (!r.evidence) return null;
     if (role === 'viewer') return h('p', { class: 'muted small' }, `A copy of the ${what} is kept. A viewer cannot see it.`);
-    return h('div', { class: 'adm-actions' }, h('button', { class: 'btn btn-quiet', onclick: () => seeEvidence(r) }, r.subject === 'photo' ? 'See the picture' : 'Read the answer'));
+    return h('div', { class: 'adm-actions' }, h('button', { class: 'btn btn-quiet', onclick: () => seeEvidence(r) }, r.subject === 'photo' ? 'See the picture' : `Read the ${what}`));
   }
   async function seeEvidence(r) {
     let x;
@@ -238,11 +246,12 @@ export function Admin() {
     sheet((close) => h('div', { class: 'sheet-body' },
       pic ? h('img', { class: 'adm-photo', src: pic, alt: `The reported picture of ${who(r.reported)}`, width: 240, height: 240 })
         : r.subject === 'answer' && x?.evidence ? [h('p', { class: 'small muted' }, sectionById(r.light)?.q || ''), h('blockquote', { class: 'adm-note' }, x.evidence)]
-          : h('p', { class: 'muted' }, x?.erased_at ? `Erased ${day(x.erased_at)}.` : 'Nothing is kept.'),
+          : r.subject === 'card' && x?.evidence ? h('blockquote', { class: 'adm-note' }, cardText(x.evidence))
+            : h('p', { class: 'muted' }, x?.erased_at ? `Erased ${day(x.erased_at)}.` : 'Nothing is kept.'),
       r.subject === 'photo' && h('p', { class: 'muted small' }, x?.still_theirs ? 'This picture is still on their account.' : 'They have changed or removed this picture since.'),
       r.subject === 'photo' && x?.still_theirs && acts() && h('button', { class: 'btn btn-danger', onclick: () => { close(); removePhotoSheet(r); } }, proposes() ? 'Propose removing it' : 'Remove this picture'),
       h('p', { class: 'muted small' }, 'Erased 90 days after the case is closed. Your looking is written to the log.')),
-    { title: r.subject === 'photo' ? 'The reported picture' : 'The reported answer' });
+    { title: r.subject === 'photo' ? 'The reported picture' : r.subject === 'card' ? 'The reported card' : 'The reported answer' });
   }
   function removePhotoSheet(r) {
     if (proposes()) return proposeSheet('remove_photo', r.reported, { report: r.id }, reload, 'The picture is deleted from their account. ');

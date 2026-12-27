@@ -1,6 +1,6 @@
 {
   "name": "sukoon-prototype",
-  "version": "0.16.0",
+  "version": "0.18.0",
   "nativeVersion": 1,
   "private": true,
   "type": "module",
@@ -12,7 +12,7 @@
     "android:open": "cap open android",
     "test": "node --test tests/*.test.mjs",
     "test:browser": "node tests/browser-smoke.mjs && node tests/browser-path.mjs && node tests/browser-lessons.mjs && node tests/browser-update.mjs",
-    "test:sql": "./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/01_02_foundation.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/04_conversation.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/08_interest_and_parting.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/09_backup.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/10_push_count.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/23_smart_reports.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/25_light_steps.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/32_app_releases_service_role.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/33_rishta_outcome.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/migrations_baseline.test.sql",
+    "test:sql": "./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/01_02_foundation.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/04_conversation.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/08_interest_and_parting.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/09_backup.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/10_push_count.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/23_smart_reports.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/25_light_steps.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/32_app_releases_service_role.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/33_rishta_outcome.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/34_report_block_explore.test.sql && ./supabase/tests/harness.sh sukoon_test && psql -q -v ON_ERROR_STOP=1 -d sukoon_test -f supabase/tests/migrations_baseline.test.sql",
     "test:admin": "./supabase/tests/harness.sh sukoon_e2e && node tests/browser-admin.mjs",
     "test:pilot": "./supabase/tests/harness.sh sukoon_e2e && node tests/browser-pilot.mjs",
     "test:names": "./supabase/tests/harness.sh sukoon_e2e && node tests/browser-names.mjs",
@@ -20,6 +20,7 @@
     "test:account": "./supabase/tests/harness.sh sukoon_e2e && node tests/browser-account.mjs",
     "test:two-phones": "./supabase/tests/harness.sh sukoon_e2e && node tests/browser-two-phones.mjs",
     "test:reports": "./supabase/tests/harness.sh sukoon_e2e && node tests/browser-smart-reports.mjs",
+    "test:safety": "./supabase/tests/harness.sh sukoon_e2e && node tests/browser-safety.mjs",
     "test:light-steps": "./supabase/tests/harness.sh sukoon_e2e && node tests/browser-light-steps.mjs"
   },
   "dependencies": {
