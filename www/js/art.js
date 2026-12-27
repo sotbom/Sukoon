@@ -2,14 +2,15 @@
 // and everything stays sharp on any screen. Style rules: soft pastel fills, brass
 // outlines, arches and eight-point stars. No faces or figures (see blueprint 14).
 
+// `soft` and `deep` change between day and night (css/app.css); `dk` is the fixed dark shade for drawings.
 export const PAL = {
-  rose:    { c: '#EC8A9B', soft: '#FCE8EC', deep: '#B4475E' },
-  apricot: { c: '#F2A265', soft: '#FDEDDD', deep: '#B5651F' },
-  honey:   { c: '#E6B93F', soft: '#FBF2D3', deep: '#94700F' },
-  sage:    { c: '#74C492', soft: '#E2F4E8', deep: '#2F8153' },
-  aqua:    { c: '#58BFCB', soft: '#DDF3F5', deep: '#1F7F8B' },
-  peri:    { c: '#7C97E8', soft: '#E5EBFC', deep: '#3C56B0' },
-  lilac:   { c: '#AA8BE3', soft: '#EFE7FB', deep: '#6A47B5' },
+  rose:    { c: '#EC8A9B', soft: 'var(--rose-s)', deep: 'var(--rose-t)', dk: '#B4475E' },
+  apricot: { c: '#F2A265', soft: 'var(--apricot-s)', deep: 'var(--apricot-t)', dk: '#B5651F' },
+  honey:   { c: '#E6B93F', soft: 'var(--honey-s)', deep: 'var(--honey-t)', dk: '#94700F' },
+  sage:    { c: '#74C492', soft: 'var(--sage-s)', deep: 'var(--sage-t)', dk: '#2F8153' },
+  aqua:    { c: '#58BFCB', soft: 'var(--aqua-s)', deep: 'var(--aqua-t)', dk: '#1F7F8B' },
+  peri:    { c: '#7C97E8', soft: 'var(--peri-s)', deep: 'var(--peri-t)', dk: '#3C56B0' },
+  lilac:   { c: '#AA8BE3', soft: 'var(--lilac-s)', deep: 'var(--lilac-t)', dk: '#6A47B5' },
 };
 export const PAL_KEYS = Object.keys(PAL);
 const BR = '#B48A48';      // brass
@@ -40,15 +41,15 @@ function sparkle(x, y, s, fill = '#fff', op = 1) {
 export function lanternBody(pal, lit) {
   const g = id('lg');
   const glass = lit
-    ? `<defs><radialGradient id="${g}" cx="50%" cy="58%" r="62%"><stop offset="0" stop-color="#FFFBE6"/><stop offset=".42" stop-color="${pal.c}"/><stop offset="1" stop-color="${pal.deep}"/></radialGradient></defs>`
+    ? `<defs><radialGradient id="${g}" cx="50%" cy="58%" r="62%"><stop offset="0" stop-color="#FFFBE6"/><stop offset=".42" stop-color="${pal.c}"/><stop offset="1" stop-color="${pal.dk}"/></radialGradient></defs>`
     : '';
-  const metal = lit ? BR : '#B9B4CC';
-  const metal2 = lit ? '#8E6A30' : '#A29DB8';
+  const metal = lit ? BR : 'var(--tin)';
+  const metal2 = lit ? '#8E6A30' : 'var(--tin-2)';
   return `${glass}
   <circle cx="40" cy="8" r="5" fill="none" stroke="${metal}" stroke-width="2.4"/>
   <path d="M40 13C31 19 22 24 20 34H60C58 24 49 19 40 13Z" fill="${metal}"/>
   <rect x="16.500" y="33" width="47" height="5.500" rx="2.750" fill="${metal2}"/>
-  <path d="M20 38.500H60L64 86Q64 92 58 92H22Q16 92 16 86Z" fill="${lit ? `url(#${g})` : '#EEEBF6'}" ${lit ? '' : 'opacity=".9"'}/>
+  <path d="M20 38.500H60L64 86Q64 92 58 92H22Q16 92 16 86Z" fill="${lit ? `url(#${g})` : 'var(--mist-2)'}" ${lit ? '' : 'opacity=".9"'}/>
   <path d="M28 92V63Q28 50 40 50Q52 50 52 63V92" fill="${lit ? '#fff' : 'none'}" fill-opacity=".16" stroke="${metal}" stroke-width="1.600" opacity=".75"/>
   <path d="M20 38.500L16 86M60 38.500L64 86" stroke="${metal}" stroke-width="2" fill="none"/>
   ${lit ? `<g class="flame"><path d="M40 58C46.500 67 47.500 74 40 81C32.500 74 33.500 67 40 58Z" fill="${GLOW}"/><path d="M40 66C43 71 43.500 75 40 78.500C36.500 75 37 71 40 66Z" fill="#fff"/></g>` : ''}
@@ -80,7 +81,7 @@ export function rosette(seed, cls = '') {
   <path d="${starPath(50, 50, 44, 44 * k, n, rot)}" fill="${a.c}" opacity=".9"/>
   <path d="${starPath(50, 50, 33, 33 * k, n, rot + Math.PI / n)}" fill="${b.c}" opacity=".85"/>
   <path d="${starPath(50, 50, 21, 21 * 0.74, 8, rot)}" fill="#fff" opacity=".92"/>
-  <circle cx="50" cy="50" r="6.500" fill="${b.deep}" opacity=".8"/>
+  <circle cx="50" cy="50" r="6.500" fill="${b.dk}" opacity=".8"/>
   <circle cx="50" cy="50" r="46.500" fill="none" stroke="${BR2}" stroke-width="1.200" opacity=".9"/>
   </svg>`;
 }
@@ -89,12 +90,12 @@ export function rosette(seed, cls = '') {
 // 240x170 canvas; each sits on a pointed arch tinted with the current light's colour.
 const SPOTS = {
   lantern: (p) => `
-    <circle cx="120" cy="92" r="58" fill="#fff" opacity=".45"/><circle cx="120" cy="92" r="38" fill="${GLOW}" opacity=".7"/>
+    <circle cx="120" cy="92" r="58" fill="var(--snow)" opacity=".45"/><circle cx="120" cy="92" r="38" fill="${GLOW}" opacity=".7"/>
     <g transform="translate(86 34) scale(.85)">${lanternBody(p, true)}</g>
     ${sparkle(68, 62, 7)}${sparkle(176, 80, 5)}${sparkle(160, 40, 4, '#fff', .8)}`,
   arches: (p) => `
     <path d="M62 152V98C62 72 84 62 98 46C112 62 134 72 134 98V152Z" fill="${p.c}" opacity=".9"/>
-    <path d="M106 152V98C106 72 128 62 142 46C156 62 178 72 178 98V152Z" fill="${p.deep}" opacity=".5"/>
+    <path d="M106 152V98C106 72 128 62 142 46C156 62 178 72 178 98V152Z" fill="${p.dk}" opacity=".5"/>
     <path d="${starPath(120, 108, 13, 9.500)}" fill="#fff"/>
     <path d="M52 152H188" stroke="${BR}" stroke-width="3" stroke-linecap="round"/>
     ${sparkle(120, 34, 6, GOLD)}${sparkle(74, 40, 4)}${sparkle(170, 36, 4)}`,
@@ -106,7 +107,7 @@ const SPOTS = {
     <path d="${starPath(120, 31, 8, 5.500)}" fill="${GOLD}"/>
     ${sparkle(72, 58, 5)}${sparkle(172, 110, 6)}`,
   chai: (p) => `
-    <ellipse cx="120" cy="143" rx="72" ry="7" fill="${p.deep}" opacity=".25"/>
+    <ellipse cx="120" cy="143" rx="72" ry="7" fill="${p.dk}" opacity=".25"/>
     <g id="cupL"><ellipse cx="90" cy="138" rx="30" ry="5.500" fill="${p.c}"/>
     <path d="M69 98H111L107 128Q106 134 99 134H81Q74 134 73 128Z" fill="#fff" stroke="${BR}" stroke-width="2.500"/>
     <ellipse cx="90" cy="99" rx="20" ry="4" fill="#C9905A"/>
@@ -121,17 +122,17 @@ const SPOTS = {
     <path d="M74 50H132Q148 50 148 66V92Q148 108 132 108H92L72 124V108Q58 106 58 92V66Q58 50 74 50Z" fill="${p.c}"/>
     <circle cx="86" cy="79" r="4.500" fill="#fff"/><circle cx="103" cy="79" r="4.500" fill="#fff"/><circle cx="120" cy="79" r="4.500" fill="#fff"/>
     <path d="M118 88H168Q182 88 182 102V122Q182 136 168 136V150L150 136H118Q104 136 104 122V102Q104 88 118 88Z" fill="#fff" stroke="${BR}" stroke-width="2.500"/>
-    <path d="M143 124s-10-6-10-13a5.500 5.500 0 0110-3a5.500 5.500 0 0110 3c0 7-10 13-10 13z" fill="${p.deep}" opacity=".75"/>
+    <path d="M143 124s-10-6-10-13a5.500 5.500 0 0110-3a5.500 5.500 0 0110 3c0 7-10 13-10 13z" fill="${p.dk}" opacity=".75"/>
     ${sparkle(170, 58, 6)}${sparkle(66, 140, 4)}`,
   bridge: (p) => `
     <path d="M36 138Q60 130 84 138T132 138T180 138T204 136V170H36Z" fill="${p.c}" opacity=".5"/>
-    <path d="M36 170V120Q52 110 70 120V170Z" fill="${p.deep}" opacity=".5"/><path d="M204 170V120Q188 110 170 120V170Z" fill="${p.deep}" opacity=".5"/>
+    <path d="M36 170V120Q52 110 70 120V170Z" fill="${p.dk}" opacity=".5"/><path d="M204 170V120Q188 110 170 120V170Z" fill="${p.dk}" opacity=".5"/>
     <path d="M58 122Q120 56 182 122H172Q120 74 68 122Z" fill="${BR}"/>
     <path d="M82 100V88M101 86V74M120 80V68M139 86V74M158 100V88" stroke="${BR}" stroke-width="3" stroke-linecap="round"/>
     <path d="M78 90Q120 52 162 90" fill="none" stroke="${BR2}" stroke-width="2.500"/>
     <path d="${starPath(120, 40, 10, 7)}" fill="#fff"/>${sparkle(76, 58, 4)}${sparkle(170, 62, 5)}`,
   mend: (p) => `
-    <ellipse cx="120" cy="146" rx="50" ry="6" fill="${p.deep}" opacity=".22"/>
+    <ellipse cx="120" cy="146" rx="50" ry="6" fill="${p.dk}" opacity=".22"/>
     <path d="M68 84H172Q172 138 120 140Q68 138 68 84Z" fill="#fff" stroke="${BR}" stroke-width="2.500"/>
     <ellipse cx="120" cy="84" rx="52" ry="9" fill="${p.c}" stroke="${BR}" stroke-width="2.500"/>
     <path d="M106 92L115 106L103 118L116 138M115 106L128 112" fill="none" stroke="${GOLD}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
@@ -139,14 +140,14 @@ const SPOTS = {
     ${sparkle(140, 104, 6, GOLD)}${sparkle(92, 126, 4, GOLD)}${sparkle(160, 52, 5)}${sparkle(78, 54, 4)}`,
   house: (p) => `
     <path d="M44 150H196" stroke="${BR}" stroke-width="3" stroke-linecap="round"/>
-    <rect x="62" y="124" width="5" height="26" rx="2" fill="${BR}"/><circle cx="64" cy="114" r="17" fill="${p.deep}" opacity=".55"/><circle cx="56" cy="122" r="10" fill="${p.c}"/>
+    <rect x="62" y="124" width="5" height="26" rx="2" fill="${BR}"/><circle cx="64" cy="114" r="17" fill="${p.dk}" opacity=".55"/><circle cx="56" cy="122" r="10" fill="${p.c}"/>
     <rect x="88" y="90" width="72" height="60" rx="5" fill="#fff" stroke="${BR}" stroke-width="2.500"/>
     <path d="M78 94L124 54L170 94Z" fill="${p.c}" stroke="${BR}" stroke-width="2.500" stroke-linejoin="round"/>
-    <path d="M114 150V124Q114 112 124 112Q134 112 134 124V150Z" fill="${p.deep}" opacity=".7"/>
+    <path d="M114 150V124Q114 112 124 112Q134 112 134 124V150Z" fill="${p.dk}" opacity=".7"/>
     <rect x="96" y="104" width="12" height="13" rx="6" fill="${GLOW}" stroke="${BR}" stroke-width="1.500"/><rect x="141" y="104" width="12" height="13" rx="6" fill="${GLOW}" stroke="${BR}" stroke-width="1.500"/>
     <path d="${starPath(124, 34, 8, 5.500)}" fill="${GOLD}"/>${sparkle(176, 60, 5)}`,
   coins: (p) => `
-    <ellipse cx="120" cy="150" rx="46" ry="5.500" fill="${p.deep}" opacity=".22"/>
+    <ellipse cx="120" cy="150" rx="46" ry="5.500" fill="${p.dk}" opacity=".22"/>
     <path d="M98 72H142V80Q160 88 160 110V134Q160 148 146 148H94Q80 148 80 134V110Q80 88 98 80Z" fill="#fff" fill-opacity=".8" stroke="${BR}" stroke-width="2.500"/>
     <rect x="93" y="62" width="54" height="11" rx="4.500" fill="${p.c}" stroke="${BR}" stroke-width="2"/>
     <ellipse cx="120" cy="138" rx="27" ry="6" fill="${GOLD}" stroke="${BR}" stroke-width="1.500"/><ellipse cx="113" cy="128" rx="21" ry="5.500" fill="${GOLD}" stroke="${BR}" stroke-width="1.500"/><ellipse cx="127" cy="119" rx="18" ry="5" fill="${GOLD}" stroke="${BR}" stroke-width="1.500"/>
@@ -163,22 +164,22 @@ const SPOTS = {
     ${sparkle(78, 48, 5)}${sparkle(164, 44, 6)}${sparkle(146, 26, 3.500)}${sparkle(98, 28, 3)}`,
   sprout: (p) => `
     <circle cx="170" cy="50" r="14" fill="${GLOW}"/><circle cx="170" cy="50" r="22" fill="${GLOW}" opacity=".4"/>
-    <path d="M52 152Q120 116 188 152Z" fill="${p.deep}" opacity=".45"/>
-    <path d="M104 136V98" stroke="${p.deep}" stroke-width="3.500" stroke-linecap="round"/>
+    <path d="M52 152Q120 116 188 152Z" fill="${p.dk}" opacity=".45"/>
+    <path d="M104 136V98" stroke="${p.dk}" stroke-width="3.500" stroke-linecap="round"/>
     <path d="M104 112Q86 110 82 88Q102 88 104 112Z" fill="${p.c}"/><path d="M104 104Q120 98 122 76Q104 80 104 104Z" fill="${p.c}" opacity=".8"/>
-    <path d="M142 140V116" stroke="${p.deep}" stroke-width="3" stroke-linecap="round"/>
+    <path d="M142 140V116" stroke="${p.dk}" stroke-width="3" stroke-linecap="round"/>
     <path d="M142 126Q130 124 128 110Q141 110 142 126Z" fill="${p.c}"/><path d="M142 122Q153 118 154 104Q142 106 142 122Z" fill="${p.c}" opacity=".8"/>
     ${sparkle(72, 62, 5)}${sparkle(122, 48, 4)}`,
   horizon: (p) => `
     <circle cx="120" cy="112" r="44" fill="${GLOW}" opacity=".45"/><circle cx="120" cy="112" r="28" fill="#FFE3A0"/>
     <path d="M36 128Q78 98 122 120T204 110V170H36Z" fill="${p.c}" opacity=".6"/>
-    <path d="M36 148Q88 122 140 144T204 138V170H36Z" fill="${p.deep}" opacity=".45"/>
+    <path d="M36 148Q88 122 140 144T204 138V170H36Z" fill="${p.dk}" opacity=".45"/>
     <path d="M126 170Q102 154 128 142Q144 134 124 124" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 9"/>
     ${sparkle(76, 56, 5)}${sparkle(168, 48, 6)}${sparkle(120, 36, 4)}`,
   phone: (p) => `
     <rect x="90" y="34" width="60" height="112" rx="12" fill="#fff" stroke="${BR}" stroke-width="2.500"/>
     <rect x="97" y="46" width="46" height="82" rx="6" fill="${p.c}" opacity=".3"/>
-    <path d="M120 64L136 70V84Q136 98 120 106Q104 98 104 84V70Z" fill="${p.c}" stroke="${p.deep}" stroke-width="1.500" stroke-opacity=".5"/>
+    <path d="M120 64L136 70V84Q136 98 120 106Q104 98 104 84V70Z" fill="${p.c}" stroke="${p.dk}" stroke-width="1.500" stroke-opacity=".5"/>
     <path d="M112 85L118 91L129 79" fill="none" stroke="#fff" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/>
     <circle cx="120" cy="137" r="3" fill="${BR2}"/>
     ${sparkle(68, 72, 6)}${sparkle(172, 96, 5)}${sparkle(166, 44, 4)}`,
@@ -187,12 +188,12 @@ const SPOTS = {
     <path d="M70 68H170" stroke="${BR}" stroke-width="4" stroke-linecap="round"/><circle cx="120" cy="56" r="6" fill="${GOLD}" stroke="${BR}" stroke-width="2"/>
     <path d="M70 68L56 100M70 68L84 100M170 68L156 100M170 68L184 100" stroke="${BR2}" stroke-width="2"/>
     <path d="M52 100H88Q84 116 70 116Q56 116 52 100Z" fill="${p.c}" stroke="${BR}" stroke-width="2"/>
-    <path d="M152 100H188Q184 116 170 116Q156 116 152 100Z" fill="${p.deep}" fill-opacity=".6" stroke="${BR}" stroke-width="2"/>
+    <path d="M152 100H188Q184 116 170 116Q156 116 152 100Z" fill="${p.dk}" fill-opacity=".6" stroke="${BR}" stroke-width="2"/>
     ${sparkle(120, 30, 6, GOLD)}${sparkle(186, 60, 4)}${sparkle(56, 56, 4)}`,
   door: (p) => `
     <path d="M118 152L176 170H84Z" fill="${GLOW}" opacity=".75"/>
     <path d="M86 152V86Q86 52 120 44Q154 52 154 86V152Z" fill="${GLOW}" stroke="${BR}" stroke-width="3"/>
-    <path d="M86 152V86Q86 66 96 56L116 70V160Z" fill="${p.c}" stroke="${p.deep}" stroke-width="1.500" stroke-opacity=".6"/>
+    <path d="M86 152V86Q86 66 96 56L116 70V160Z" fill="${p.c}" stroke="${p.dk}" stroke-width="1.500" stroke-opacity=".6"/>
     <circle cx="108" cy="112" r="3" fill="${BR}"/>
     <path d="M134 78L146 68M138 100H152M134 122L146 132" stroke="#fff" stroke-width="3.500" stroke-linecap="round"/>
     ${sparkle(64, 70, 5)}${sparkle(178, 56, 6)}`,
@@ -206,13 +207,13 @@ const SPOTS = {
   tent: (p) => `
     <path d="M40 150H200" stroke="${BR}" stroke-width="3" stroke-linecap="round"/>
     <path d="M60 150L120 52L180 150Z" fill="${p.c}"/>
-    <path d="M120 52L180 150H150Z" fill="${p.deep}" opacity=".35"/>
+    <path d="M120 52L180 150H150Z" fill="${p.dk}" opacity=".35"/>
     <path d="M108 150Q120 112 132 150Z" fill="#fff"/>
     <path d="M120 52L120 38" stroke="${BR}" stroke-width="3" stroke-linecap="round"/>
     <path d="M188 46A12 12 0 1 0 188 70A9 9 0 1 1 188 46Z" fill="${GOLD}"/>
     ${sparkle(62, 54, 5)}${sparkle(150, 34, 4)}`,
   chair: (p) => `
-    <ellipse cx="120" cy="150" rx="60" ry="6" fill="${p.deep}" opacity=".2"/>
+    <ellipse cx="120" cy="150" rx="60" ry="6" fill="${p.dk}" opacity=".2"/>
     <path d="M92 40H148Q154 40 154 46V100H86V46Q86 40 92 40Z" fill="#fff" stroke="${BR}" stroke-width="3"/>
     <path d="M78 100H162V112H78Z" fill="${p.c}"/>
     <path d="M86 112V150M154 112V150M98 112V140M142 112V140" stroke="${BR}" stroke-width="4" stroke-linecap="round"/>
@@ -228,8 +229,8 @@ const SPOTS = {
   map: (p) => `
     <path d="M50 52L96 40L144 52L190 40V136L144 148L96 136L50 148Z" fill="#fff" stroke="${BR}" stroke-width="2.5" stroke-linejoin="round"/>
     <path d="M96 40V136M144 52V148" stroke="${BR2}" stroke-width="2"/>
-    <path d="M70 118Q100 70 124 98T172 66" fill="none" stroke="${p.deep}" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/>
-    <circle cx="70" cy="118" r="7" fill="${p.c}"/><circle cx="172" cy="66" r="7" fill="${p.deep}"/>`,
+    <path d="M70 118Q100 70 124 98T172 66" fill="none" stroke="${p.dk}" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/>
+    <circle cx="70" cy="118" r="7" fill="${p.c}"/><circle cx="172" cy="66" r="7" fill="${p.dk}"/>`,
   card: (p) => `
     <rect x="62" y="34" width="116" height="118" rx="12" fill="#fff" stroke="${BR}" stroke-width="2.5"/>
     <rect x="76" y="50" width="30" height="30" rx="8" fill="${p.soft}"/>
@@ -244,8 +245,8 @@ const SPOTS = {
   arrow: (p) => `
     <circle cx="160" cy="94" r="38" fill="${p.soft}" stroke="${p.c}" stroke-width="4"/>
     <circle cx="160" cy="94" r="20" fill="${p.c}" opacity=".5"/>
-    <path d="M44 94H146" stroke="${p.deep}" stroke-width="5" stroke-linecap="round"/>
-    <path d="M132 80L150 94L132 108" fill="none" stroke="${p.deep}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M44 94H146" stroke="${p.dk}" stroke-width="5" stroke-linecap="round"/>
+    <path d="M132 80L150 94L132 108" fill="none" stroke="${p.dk}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
     <path d="M44 94L34 82M44 94L34 106" stroke="${BR}" stroke-width="4" stroke-linecap="round"/>`,
   crack: (p) => `
     <path d="M120 150s-56-32-56-72a28 28 0 0156-12a28 28 0 0156 12c0 40-56 72-56 72z" fill="${p.c}"/>
@@ -254,7 +255,7 @@ const SPOTS = {
   shield: (p) => `
     <path d="M120 34L170 52V92Q170 132 120 152Q70 132 70 92V52Z" fill="${p.c}" stroke="${BR}" stroke-width="3"/>
     <path d="M120 48L156 62V92Q156 122 120 138Z" fill="#fff" opacity=".45"/>
-    <path d="M54 80L36 70M54 100H34M54 120L36 130M186 80L204 70M186 100H206M186 120L204 130" stroke="${p.deep}" stroke-width="3" stroke-linecap="round" opacity=".6"/>`,
+    <path d="M54 80L36 70M54 100H34M54 120L36 130M186 80L204 70M186 100H206M186 120L204 130" stroke="${p.dk}" stroke-width="3" stroke-linecap="round" opacity=".6"/>`,
   wall: (p) => `
     <g fill="${p.c}" stroke="#fff" stroke-width="3">
     <rect x="54" y="120" width="44" height="26"/><rect x="98" y="120" width="44" height="26"/><rect x="142" y="120" width="44" height="26"/>
@@ -263,7 +264,7 @@ const SPOTS = {
     <rect x="76" y="42" width="44" height="26"/><rect x="120" y="42" width="44" height="26"/></g>
     <path d="M40 146H200" stroke="${BR}" stroke-width="3" stroke-linecap="round"/>`,
   breath: (p) => `
-    <circle cx="120" cy="92" r="56" fill="#fff" opacity=".4"/><circle cx="120" cy="92" r="40" fill="${p.c}" opacity=".35"/>
+    <circle cx="120" cy="92" r="56" fill="var(--snow)" opacity=".4"/><circle cx="120" cy="92" r="40" fill="${p.c}" opacity=".35"/>
     <path d="${starPath(120, 92, 26, 19)}" fill="#fff"/><path d="${starPath(120, 92, 12, 8.500, 8, 0)}" fill="${p.c}"/>`,
 };
 
@@ -287,7 +288,7 @@ export function sceneDawn(color) {
   <g class="l-sun"><circle cx="262" cy="86" r="84" fill="url(#${g})"/><circle cx="262" cy="86" r="25" fill="#FFF6D8"/><circle cx="262" cy="86" r="25" fill="none" stroke="${GOLD}" stroke-opacity=".7" stroke-width="1.4"/></g>
   <path d="M0 150Q88 104 178 138T360 122V282H0Z" fill="${p.soft}"/><path d="M0 150Q88 104 178 138T360 122V282H0Z" fill="${p.c}" opacity=".2"/>
   <path d="M0 182Q100 140 200 174T360 162V282H0Z" fill="${p.c}" opacity=".2"/>
-  <path d="M0 216Q110 182 220 210T360 200V282H0Z" fill="#fff" opacity=".6"/>
+  <path d="M0 216Q110 182 220 210T360 200V282H0Z" fill="var(--snow)" opacity=".6"/>
   </svg>`;
 }
 
@@ -302,13 +303,13 @@ export function sceneAscent() {
     <g transform="translate(${x - 40 * s} ${y - 50 * s}) scale(${s})">${lanternBody(p, true)}</g>`;
   }).join('');
   return `<svg class="scene" viewBox="0 0 320 380" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-  <defs><linearGradient id="skyA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E6DEFA"/><stop offset=".55" stop-color="#F8E6EE"/><stop offset="1" stop-color="#FDEBDD"/></linearGradient></defs>
+  <defs><linearGradient id="skyA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky)"/><stop offset=".55" stop-color="var(--veil-2)"/><stop offset="1" stop-color="var(--apricot-s)"/></linearGradient></defs>
   <rect width="320" height="380" fill="url(#skyA)"/>
   <path d="M252 34A22 22 0 1 0 252 76A17 17 0 1 1 252 34Z" fill="#fff" opacity=".95"/>
   ${sparkle(60, 50, 6)}${sparkle(112, 30, 4)}${sparkle(170, 46, 5)}${sparkle(34, 120, 4)}${sparkle(288, 130, 5)}${sparkle(94, 88, 3)}${sparkle(276, 220, 4)}${sparkle(40, 220, 5)}
-  <path d="M0 240Q70 190 150 226T320 200V380H0Z" fill="#EADFF8" opacity=".9"/>
-  <path d="M0 292Q90 244 180 280T320 262V380H0Z" fill="#F6DDE6" opacity=".9"/>
-  <path d="M0 338Q100 300 200 330T320 320V380H0Z" fill="#FBE4D4"/>
+  <path d="M0 240Q70 190 150 226T320 200V380H0Z" fill="var(--lilac-s)" opacity=".9"/>
+  <path d="M0 292Q90 244 180 280T320 262V380H0Z" fill="var(--ground-1)" opacity=".9"/>
+  <path d="M0 338Q100 300 200 330T320 320V380H0Z" fill="var(--apricot-s)"/>
   <path d="${path}" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 8" opacity=".95"/>
   ${lights}
   </svg>`;
@@ -330,8 +331,8 @@ const HORIZON = {
   days: (p) => `
     <g class="hz-a"><circle cx="96" cy="112" r="46" fill="${GLOW}" opacity=".5"/><circle cx="96" cy="112" r="27" fill="#FFF8DC"/><circle cx="96" cy="112" r="27" fill="none" stroke="${GOLD}" stroke-width="1.600"/>
     ${Array.from({ length: 9 }, (_, i) => { const a = Math.PI + (i * Math.PI) / 8; return `<path d="M${(96 + Math.cos(a) * 35).toFixed(1)} ${(112 + Math.sin(a) * 35).toFixed(1)}L${(96 + Math.cos(a) * 44).toFixed(1)} ${(112 + Math.sin(a) * 44).toFixed(1)}" stroke="${GOLD}" stroke-width="2.200" stroke-linecap="round"/>`; }).join('')}</g>
-    <g fill="${p.deep}" opacity=".3"><path d="M232 142Q232 118 252 111Q272 118 272 142Z"/><path d="M251 111V101" stroke="${p.deep}" stroke-width="2" /><circle cx="251" cy="99" r="2.400"/>
-    <path d="M286 142V98Q286 93 290 91Q294 93 294 98V142Z"/><path d="M290 91V84" stroke="${p.deep}" stroke-width="1.800"/><rect x="283.500" y="108" width="13" height="3" rx="1.500"/></g>
+    <g fill="${p.dk}" opacity=".3"><path d="M232 142Q232 118 252 111Q272 118 272 142Z"/><path d="M251 111V101" stroke="${p.dk}" stroke-width="2" /><circle cx="251" cy="99" r="2.400"/>
+    <path d="M286 142V98Q286 93 290 91Q294 93 294 98V142Z"/><path d="M290 91V84" stroke="${p.dk}" stroke-width="1.800"/><rect x="283.500" y="108" width="13" height="3" rx="1.500"/></g>
     ${sparkle(190, 46, 4, '#fff', .9)}${sparkle(318, 64, 5, '#fff', .85)}`,
   ahead: (p) => `
     <path d="M132 282C120 256 196 240 150 222C176 200 112 186 164 168S222 154 208 138" fill="none" stroke="#fff" stroke-width="3.200" stroke-linecap="round" stroke-dasharray="1 8.500"/>
@@ -352,7 +353,7 @@ export function sceneHorizon(name, color) {
   <path d="M0 124Q88 76 178 112T360 96V282H0Z" fill="${p.c}" opacity=".2"/>
   ${(HORIZON[name] || HORIZON.roots)(p)}
   <path d="M0 160Q100 116 200 152T360 140V282H0Z" fill="${p.c}" opacity=".3"/>
-  <path d="M0 198Q110 162 220 192T360 182V282H0Z" fill="#fff" opacity=".72"/>
+  <path d="M0 198Q110 162 220 192T360 182V282H0Z" fill="var(--snow)" opacity=".72"/>
   </svg>`;
 }
 
@@ -423,7 +424,7 @@ export function sceneGate(color = 'aqua', locked = true) {
   <circle cx="120" cy="100" r="78" fill="${p.soft}"/><circle cx="120" cy="100" r="52" fill="#fff" opacity=".7"/>
   <path d="M74 172V96C74 62 98 48 120 30C142 48 166 62 166 96V172Z" fill="${p.c}" opacity=".85"/>
   <path d="M88 172V100C88 76 104 64 120 50C136 64 152 76 152 100V172Z" fill="${locked ? '#fff' : GLOW}" opacity="${locked ? '.55' : '1'}"/>
-  ${locked ? `<g transform="translate(105 100)"><rect x="0" y="12" width="30" height="24" rx="6" fill="${p.deep}" opacity=".8"/><path d="M7 12V7a8 8 0 0116 0v5" fill="none" stroke="${p.deep}" stroke-width="4" opacity=".8"/></g>` : `<path d="${starPath(120, 112, 18, 13)}" fill="${GOLD}"/>`}
+  ${locked ? `<g transform="translate(105 100)"><rect x="0" y="12" width="30" height="24" rx="6" fill="${p.dk}" opacity=".8"/><path d="M7 12V7a8 8 0 0116 0v5" fill="none" stroke="${p.dk}" stroke-width="4" opacity=".8"/></g>` : `<path d="${starPath(120, 112, 18, 13)}" fill="${GOLD}"/>`}
   <path d="M56 172H184" stroke="${BR}" stroke-width="3" stroke-linecap="round"/>
   ${sparkle(44, 60, 6, p.c)}${sparkle(200, 76, 5, p.c)}${sparkle(186, 30, 4, p.c)}</svg>`;
 }
@@ -435,7 +436,7 @@ export function scenePage(color = 'lilac') {
   <circle cx="120" cy="98" r="78" fill="${p.soft}"/>
   <rect x="70" y="40" width="100" height="126" rx="10" fill="#fff" stroke="${BR}" stroke-width="2.500"/>
   <path d="M88 70H152M88 90H152M88 110H134" stroke="${p.c}" stroke-width="3" stroke-linecap="round"/>
-  <path d="M146 150L176 100L188 108L158 158L144 164Z" fill="${p.c}" stroke="${p.deep}" stroke-width="1.500" stroke-opacity=".5"/>
+  <path d="M146 150L176 100L188 108L158 158L144 164Z" fill="${p.c}" stroke="${p.dk}" stroke-width="1.500" stroke-opacity=".5"/>
   <path d="${starPath(96, 138, 9, 6.500)}" fill="${GOLD}"/>
   ${sparkle(46, 70, 6, p.c)}${sparkle(200, 60, 5, p.c)}</svg>`;
 }
@@ -456,3 +457,22 @@ export function starTile(color = '#fff', op = 0.5) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 56 56"><path d="${starPath(28, 28, 11, 8.200)}" fill="none" stroke="${color}" stroke-opacity="${op}" stroke-width="1"/><path d="${starPath(0, 0, 6, 4.400)}M${0} 0" fill="none" stroke="${color}" stroke-opacity="${op * 0.7}" stroke-width="1"/><path d="${starPath(56, 56, 6, 4.400)}" fill="none" stroke="${color}" stroke-opacity="${op * 0.7}" stroke-width="1"/></svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
+
+// The sun or the moon of each time of day, for the path's header and the sky sheet. 48x48.
+const sun = (y, r, rays, fill = '#FFE08A') => `<circle cx="24" cy="${y}" r="${r + 7}" fill="#F6C65B" opacity=".22"/>` +
+  Array.from({ length: rays }, (_, i) => { const a = (i * 2 * Math.PI) / rays - Math.PI / 2, at = (k) => `${(24 + Math.cos(a) * k).toFixed(1)} ${(y + Math.sin(a) * k).toFixed(1)}`; return `<path d="M${at(r + 3.5)}L${at(r + 7)}" stroke="${GOLD}" stroke-width="2" stroke-linecap="round"/>`; }).join('') +
+  `<circle cx="24" cy="${y}" r="${r}" fill="${fill}" stroke="${BR}" stroke-width="1.4"/>`;
+const crescent = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><circle r="19" fill="#FFEFC2" opacity=".13"/><path d="M14 1.200A14 14 0 1 1 -1.200 -14A10.900 10.900 0 0 0 14 1.200Z" fill="#FFEFC2" stroke="${BR2}" stroke-width="1"/></g>`;
+const ground = `<path d="M7 34H41" stroke="${BR}" stroke-width="2" stroke-linecap="round"/><path d="M14 39H34" stroke="${BR2}" stroke-width="2" stroke-linecap="round"/>`;
+const above = (inner) => { const c = id('orb'); return `<defs><clipPath id="${c}"><path d="M0 0H48V33H0Z"/></clipPath></defs><g clip-path="url(#${c})">${inner}</g>${ground}`; };
+const ORBS = {
+  twilight: () => above(`<circle cx="24" cy="36" r="17" fill="#9A83D8" opacity=".45"/>${crescent(23, 18, .72)}`) + sparkle(36, 11, 3.5, '#FFEFC2'),
+  dawn: () => above(sun(33, 9, 12, '#FFC9A8')),
+  morning: () => above(sun(24, 8.5, 12)),
+  noon: () => sun(24, 10, 12),
+  afternoon: () => sun(26, 9, 8, '#FFD071'),
+  sunset: () => above(sun(32, 11, 0, '#FF9F7A')),
+  night: () => crescent(23, 24, 1) + sparkle(35, 15, 4, '#FFEFC2'),
+  midnight: () => crescent(23, 25, .9) + sparkle(36, 12, 4, '#FFEFC2') + sparkle(39, 27, 3, '#FFEFC2') + sparkle(12, 9, 2.6, '#FFEFC2'),
+};
+export const orb = (phase) => `<svg viewBox="0 0 48 48" aria-hidden="true">${(ORBS[phase] || ORBS.dawn)()}</svg>`;

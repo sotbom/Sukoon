@@ -9,6 +9,7 @@ import { TOPICS, optionLabel, randomHandle } from '../content/people.js';
 import { BRAND } from '../content/brand.js';
 import { chooseName } from '../components/name-picker.js';
 import { narrativePreview } from './profile.js';
+import { skyRow } from './sky.js';
 import { PAL, rosette, lantern } from '../art.js';
 import { taarufByKey, TAARUF } from '../content/taaruf.js';
 import { taarufCount, taarufLabel } from './taaruf.js';
@@ -295,6 +296,7 @@ export function Me() {
       h('div', { class: 'block feel' },
         h('h2', { class: 'block-h' }, 'How it feels'),
         h('div', { class: 'rows' },
+          skyRow(),
           h('label', { class: 'row' },
             h('span', { class: 'row-main' }, h('b', {}, 'Sound'), h('small', {}, 'Soft tones on each touch, and a bowl when a lantern is lit')),
             toggle(soundOn(), (v) => { setSound(v); }, 'Sound')),

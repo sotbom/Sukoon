@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#F4F2FA">
-  <meta name="color-scheme" content="light">
+  <meta name="color-scheme" content="light dark">
   <meta name="description" content="A calm, self-understanding-first path to marriage preparation and thoughtful introductions. Prototype.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -12,7 +12,15 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./img/icon.svg">
   <link rel="apple-touch-icon" href="./img/icon-192.png">
-  <style>html,body{margin:0;height:100%;background:#F4F2FA}</style>
+  <style>html,body{margin:0;height:100%;background:var(--sky,#F4F2FA)}</style>
+  <script>
+    // The last sky on this phone, before anything is drawn: no white flash at night (js/sky.js keeps it).
+    try {
+      var k = JSON.parse(localStorage.getItem('sukoon.sky')), r = document.documentElement;
+      if (k.dark) r.classList.add('dark');
+      for (var c in k.colours) r.style.setProperty('--' + c, k.colours[c]);
+    } catch (e) { /* first opening */ }
+  </script>
   <link rel="stylesheet" href="./css/app.css">
 </head>
 <body>

@@ -26,7 +26,7 @@ export function starRing(total, lit, color = '#E6B93F') {
   for (let i = 0; i < total; i++) {
     const a = -Math.PI / 2 + (i * 2 * Math.PI) / total;
     const x = 50 + Math.cos(a) * R, y = 50 + Math.sin(a) * R;
-    stars.push(`<path class="${i < lit ? 'on' : ''}" style="--i:${i}" d="${starPath(x, y, 3.6, 2.6)}" fill="${i < lit ? color : '#D8D4E6'}"/>`);
+    stars.push(`<path class="${i < lit ? 'on' : ''}" style="--i:${i}" d="${starPath(x, y, 3.6, 2.6)}" fill="${i < lit ? color : 'var(--unlit)'}"/>`);
   }
   return `<svg class="star-ring" viewBox="0 0 100 100" aria-hidden="true">${stars.join('')}</svg>`;
 }
