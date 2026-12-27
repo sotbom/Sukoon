@@ -19,7 +19,8 @@ updated: 2026-11-19
 | Backend | Supabase (managed Postgres + Auth + Data API) | free plan for the pilot | Project created with: Data API on, "automatically expose new tables" off, automatic RLS on |
 | Auth | Supabase Auth, email+password with a placeholder email derived from the ID | Confirm email **off**; anonymous sign-ins **off** (Source: owner report, 15 Nov) | No real email or phone is collected |
 | Database logic | SQL + PL/pgSQL functions (`security definer`) | Postgres version on the owner's Supabase project: **Unknown** (Claude did not read the project settings). Local tests use PostgreSQL 16. | Rules live here |
-| Fonts | Lora (reading, display), Poppins (controls) | bundled in `www/fonts` | SIL Open Font License |
+| Fonts | Lora (reading, display), Poppins (controls), Scheherazade New (hadith), Noto Nastaliq Urdu (Urdu names) | bundled in `www/fonts` | SIL Open Font License |
+| Qur'an font | KFGQPC Hafs 3.0 | bundled in `www/fonts`, unchanged | King Fahd Complex licence: free to use and distribute, not to change or sell |
 | Graphics | Hand-drawn SVG in `art.js` | no image assets except icons and 8 demo portraits | Lantern, arches, rosette avatars, scenes |
 | Sound | Web Audio API, synthesised | `sound.js` | No audio files; pentatonic bell taps, singing bowl, ambience |
 | Build (Android) | GitHub Actions: Node 22, Java 21 (Temurin), Gradle via Capacitor | `build-apk.yml` | Debug APK, public debug key |
