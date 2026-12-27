@@ -35,7 +35,7 @@ export function RoleChoice(onChosen, onSignIn, start = 'why') {
       h('div', { class: 'gate-hero' }, h('span', { class: 'gate-lan', html: lantern('honey', true) }),
         h('em', {}, 'Assalamu alaikum'), h('h1', {}, `Welcome to ${BRAND.name}. Why are you here?`)),
       h('div', { class: 'roles' },
-        choice(spot('chai', 'honey'), 'I am here to learn', 'Lessons for a good marriage, before or after the nikah. No matchmaking.', () => to('learn')),
+        choice(spot('book', 'aqua', true), 'I am here to learn', 'Lessons for a good marriage, before or after the nikah. No matchmaking.', () => to('learn')),
         choice(rosette('Seeker'), 'I am here for the matrimonial service', 'To look for a match, or to stand beside someone as their wali.', () => to('match'))),
       h('button', { class: 'btn-link', onclick: () => onSignIn?.() }, 'I already have a Sukoon ID'),
       h('p', { class: 'hint', html: icon('lock', 14) + '<span>You can change this until you begin. Someone who comes to learn never appears to anyone.</span>' })],

@@ -56,13 +56,15 @@ function personCard(p) {
     h('span', { class: 'pc-main' },
       glow && h('span', { class: 'pc-admires' }, 'Interested in you'),
       starred(p) && h('span', { class: 'pc-star', html: icon('star', 13) + '<span>Starred</span>' }),
-      h('span', { class: 'pc-name-row' }, lightDots(lightsOf(p)), h('b', { class: 'pc-name' }, p.handle)),
+      h('span', { class: 'pc-name-row' }, h('b', { class: 'pc-name' }, p.handle), lightDots(lightsOf(p))),
       h('small', {}, meta(p)),
       about && h('span', { class: 'pc-about' }, about),
       c.align[0] && cmpLine('check', 15, c.align[0]),
-      c.discuss[0] && cmpLine('chat', 15, c.discuss[0], 'pc-line talk'),
-      !c.align.length && !c.discuss.length && h('span', { class: 'pc-line muted', html: icon('info', 15) + '<span>Comparisons appear as you answer more along the path.</span>' })));
+      c.discuss[0] && cmpLine('chat', 15, c.discuss[0], 'pc-line talk')));
 }
+// Said once above the cards, not on every card: why none of them compares anything yet.
+const noCompareYet = (list) => list.every((p) => { const c = compare(S.answers, p); return !c.align.length && !c.discuss.length; })
+  && h('p', { class: 'hint ex-note', html: icon('info', 15) + '<span>Comparisons appear as you answer more along the path.</span>' });
 
 // The three steps of Explore (D-102), with the ones already reached ticked.
 export function stepsList() {
@@ -266,7 +268,7 @@ export function Explore() {
           ? `You have lit ${exploreLights()} of 7 lights. You can star people and answer interest. Sending interest yourself opens after all seven.`
           : `You have lit ${exploreLights()} of 7 lights. You can look and star. You can appear here after light 3, and send interest after all seven.`),
         realToday.length
-          ? h('div', { class: 'pcs' }, realToday.map(personCard))
+          ? [noCompareYet(realToday), h('div', { class: 'pcs' }, realToday.map(personCard))]
           : h('div', { class: 'quiet-card' },
             h('p', {}, S.live.at ? 'There is no one new to meet right now.' : 'Looking for people…'),
             h('p', { class: 'muted small' }, 'Only people who chose to appear are here. New people arrive as they join; there is no endless feed, on purpose.'),
@@ -275,7 +277,7 @@ export function Explore() {
         h('h2', { class: 'block-h' }, live ? 'Fictional samples' : 'Today'),
         live && h('p', { class: 'muted small' }, 'These are made up, for trying the app alone. They are not real people.'),
         todays.length
-          ? h('div', { class: 'pcs' }, todays.map(personCard))
+          ? [noCompareYet(todays), h('div', { class: 'pcs' }, todays.map(personCard))]
           : h('div', { class: 'quiet-card' },
             h('p', {}, 'That is everyone for today. New introductions arrive tomorrow.'),
             h('p', { class: 'muted small' }, 'There is no endless feed here, on purpose.'),

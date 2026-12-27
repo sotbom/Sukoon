@@ -2,7 +2,7 @@
 title: Design System
 type: technical
 baseline: v0.7.0
-updated: 2026-11-19
+updated: 2026-12-27
 source: www/css/app.css (tokens at the top), www/js/art.js, www/js/sound.js, www/js/guide.js
 ---
 
@@ -27,7 +27,7 @@ Working name of the look: **"Fajr sky"**: a pale lavender mist, deep indigo ink,
 | `--mist-2` | #ECE8F6 | soft panels |
 | `--paper` | #FFFFFF | cards |
 | `--ink` | #2B2850 | main text, primary buttons |
-| `--ink-2` / `--ink-3` | #5C5980 / #9794B4 | secondary / tertiary text |
+| `--ink-2` / `--ink-3` | #5C5980 / #6B678F | secondary / tertiary text (both at least 4.5:1 on `--mist`; checked by `tests/design.test.mjs`) |
 | `--line` | #E2DEEF | borders |
 | `--brass` / `-2` / `-deep` | #B48A48 / #D9BC84 / #8A672B | accents |
 | `--ok`, `--ok-soft` | #2F8153, #E2F4E8 | positive |
@@ -66,9 +66,14 @@ Buttons `.btn`, `.btn-primary`, `.btn-quiet`, `.btn-danger`, `.btn-link` (min he
 
 ## 6. Motion
 
-- **Mist** (`#mist`): five soft clouds roll across on every screen change (200 ms before the swap). Replaced by a plain fade in "still" mode.
+- **Mist** (`#mist`): five soft clouds roll across on every screen change (200 ms before the swap); between two tabs it is thinner and quicker (`#mist.light`, 0.17.0). Replaced by a plain fade in "still" mode.
 - **Ripple** where a finger lands on buttons/options; word-by-word question reveal; small horizon scenes; lantern lighting.
 - Haptics through Capacitor on Android (light/medium).
+
+- **Sunrise** (`sceneDawn()`, `.l-dawn`, 0.17.0, D-114): hills in the light's colour at the foot of a lesson. The sun climbs with `--p`, the share of steps done. Behind reading steps only the hills show; a step with its own scene hides it.
+- **Sheets** close when the grip is pulled down, the same as a tap outside.
+- Every `@keyframes` name must be used once: a second one silently replaces the first (tested).
+- The names on the path sit under a pointed arch (`.j-arch`), like every other drawing.
 
 ## 6b. Story and passage pages (0.12.0, D-98)
 
@@ -83,7 +88,7 @@ All synthesised: D-major pentatonic bell taps, a singing bowl when a lantern is 
 
 ## 8. Accessibility (state)
 
-Implemented (Source: code): `aria-live` on messages, `aria-label`s on inputs, `:focus-visible` outline, reduce-motion and sound switches, large tap targets. Unknown: the app was not tested with a screen reader. no high-contrast mode; contrast ratios not formally measured; English only.
+Implemented (Source: code): `aria-live` on messages, `aria-label`s on inputs, `:focus-visible` outline, reduce-motion and sound switches, large tap targets. Unknown: the app was not tested with a screen reader. No high-contrast mode; contrast is measured for the text colours only; English only.
 
 ## 9. Brand
 

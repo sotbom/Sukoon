@@ -160,13 +160,15 @@ const still = () => document.documentElement.classList.contains('still');
 let navToken = 0;
 function navigate() {
   noteRoute(location.hash);
+  const light = isTab(currentName) && isTab(parse().name);   // from one tab to another: thinner, quicker mist
   const token = ++navToken;
   if (still()) return render();
   mist.classList.remove('roll');
   void mist.offsetWidth;
+  mist.classList.toggle('light', light);
   mist.classList.add('roll');
   sfx.mist();
-  setTimeout(() => { if (token === navToken) render(); }, 200);
+  setTimeout(() => { if (token === navToken) render(); }, light ? 130 : 200);
 }
 window.addEventListener('hashchange', navigate);
 

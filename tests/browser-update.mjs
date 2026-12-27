@@ -8,6 +8,7 @@ import { resolve, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../www');
+const VERSION = JSON.parse(await readFile(resolve(root, '../package.json'), 'utf8')).version;
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.ttf': 'font/ttf' };
 const server = createServer(async (req, res) => {
   try {
@@ -63,7 +64,7 @@ try {
   let { page, asked } = await phone(() => offer());
   await page.waitForSelector('.sheet-title', { timeout: 6000 });
   assert.equal(await page.locator('.sheet-title').innerText(), 'A new version of Sukoon');
-  assert.deepEqual(asked[0], { p_version: '0.15.0', p_native: 1 }, 'asks with its version and the level of its Android parts');
+  assert.deepEqual(asked[0], { p_version: VERSION, p_native: 1 }, 'asks with its version and the level of its Android parts');
   assert.ok((await calls(page)).includes('ready'), 'tells the updater at once that this version started');
   const notes = await page.locator('.upd-notes').innerText();
   assert.ok(notes.includes('Version 0.15.1') && notes.includes('Version 0.15.0') && notes.includes('Bigger text in Review'));
@@ -117,7 +118,7 @@ try {
   if (await notNow.count()) { await notNow.click(); await page.waitForTimeout(900); }
   await page.evaluate(() => { location.hash = '#me'; }); await page.waitForTimeout(900);
   const row = page.getByRole('button', { name: /Check for updates/ });
-  assert.ok((await row.innerText()).includes('Version 0.15.0'));
+  assert.ok((await row.innerText()).includes('Version ' + VERSION));
   await row.click(); await page.waitForTimeout(500);
   assert.ok((await page.locator('#toast').innerText()).includes('up to date'));
   answer = offer();
