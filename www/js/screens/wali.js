@@ -113,7 +113,7 @@ export function WaliHome(onSwitch, onBack) {
   const sample = h('div', { class: 'mu-card', hidden: true },
     h('h2', {}, 'A sample request'),
     h('p', { class: 'prose-s' }, 'Your daughter asks your approval to talk with a potential spouse. They have walked seven lights together: seven written answers each, opened together. Both wish to talk further.'),
-    h('ul', { class: 'bullets' }, ['You approve a conversation, not a marriage.', 'Be patient: let them come to know each other at their own pace, and keep them in your du’a.', 'You are told if both of them wish to move toward marriage, and you can withdraw approval at any time.'].map((t) => h('li', {}, t))));
+    h('ul', { class: 'bullets' }, ['You approve a conversation, not a marriage.', 'Be patient: let them come to know each other at their own pace, and keep them in your dua.', 'You are told if both of them wish to move toward marriage, and you can withdraw approval at any time.'].map((t) => h('li', {}, t))));
   const home = h('div', { class: 'wl-panel', 'data-tab': 'home' },
     h('div', { class: 'gate-hero wl-hero' }, h('span', { class: 'gate-lan', html: lantern('sage', true) }),
       h('em', {}, `${BRAND.name} for families`), h('h1', {}, 'You have been asked to stand beside someone.')),
@@ -192,7 +192,7 @@ export function WaliHome(onSwitch, onBack) {
       hasVault() && row('shield', 'Lock now', 'Ask for the password before anyone opens it', async () => { await settled(); location.reload(); }),
       hasVault() && row('door', 'Sign out of this phone', 'Your account stays on the server; sign in again any time', () => signOut()),
       row('heart', 'If someone needs help', 'If a person is not safe at home, or is being forced into a marriage', () => helpSheet()),
-      S.session && row('trash', 'Delete my account', 'At once and for good. Your ward can then invite someone else', () => deleteAccount()),
+      S.session && row('trash', 'Delete my account', 'Deleted for good after 14 days. The person you stand beside can invite someone else straight away', () => deleteAccount()),
       Update.available() && row('refresh', 'Check for updates', `Version ${BRAND.version}. See if a newer one is ready`, () => Update.check({ manual: true })),
       !hasVault() && canVault() && row('lock', 'Create my sign-in ID', 'An ID and a password; no email or phone number', () => { S.keyAsked = false; save(); onSwitch(); })),
     !S.account && h('button', { class: 'btn-link', onclick: () => { S.role = 'seeker'; save(); onSwitch(); } }, 'I am here to look for a match instead'),
@@ -230,7 +230,7 @@ export function WaliHome(onSwitch, onBack) {
       const who = wardLabel(w.relation, w.gender), answered = reqs.filter((r) => r.link_id === w.link_id && r.status !== 'pending');
       const told = timeline.filter((i) => i.kind === 'families' && i.n.link_id === w.link_id && known.families[i.key]);
       wardsEl.append(h('div', { class: 'mu-card' },
-        h('h2', {}, who), h('p', { class: 'muted small' }, 'You are their wali. Be patient with them: good things take time, and your du’a carries them further than you know.'),
+        h('h2', {}, who), h('p', { class: 'muted small' }, 'You are their wali. Be patient with them: good things take time, and your dua helps them more than you know.'),
         told.map((i) => h('div', { class: 'wreq news' }, h('p', { class: 'prose-s' }, FAMILIES(who)), h('p', { class: 'muted small' }, `Told on ${day(i.at)}.`))),
         !answered.length && !told.length && !highlights.some((i) => i.who === who) && h('p', { class: 'muted small' }, 'No requests yet.'),
         answered.map((r) => h('div', { class: 'wreq' },

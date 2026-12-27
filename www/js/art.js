@@ -267,16 +267,30 @@ const SPOTS = {
     <path d="${starPath(120, 92, 26, 19)}" fill="#fff"/><path d="${starPath(120, 92, 12, 8.500, 8, 0)}" fill="${p.c}"/>`,
 };
 
-export function spot(name, color) {
+// `close` crops in on the drawing, for small places such as the buttons on the first screen.
+export function spot(name, color, close = false) {
   const p = PAL[color] || PAL.rose;
   const body = (SPOTS[name] || SPOTS.lantern)(p);
-  return `<svg class="spot" viewBox="0 0 240 170" aria-hidden="true">
+  return `<svg class="spot" viewBox="${close ? '34 4 172 168' : '0 0 240 170'}" aria-hidden="true">
   <path d="M36 170V86C36 46 78 28 120 6C162 28 204 46 204 86V170Z" fill="${p.soft}"/>
   <path d="M44 170V88C44 52 82 36 120 16C158 36 196 52 196 88V170" fill="none" stroke="#fff" stroke-width="1.500" opacity=".9"/>
   ${body}</svg>`;
 }
 
 // ---------- scenes ----------
+// The foot of a lesson: a sun behind three hills, in the light's colour. CSS moves the sun (--p, app.css).
+export function sceneDawn(color) {
+  const p = PAL[color] || PAL.rose, g = id('dawn');
+  return `<svg viewBox="0 0 360 282" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <defs><radialGradient id="${g}"><stop offset="0" stop-color="#FFF3C4" stop-opacity=".95"/><stop offset=".45" stop-color="#FFE9B0" stop-opacity=".5"/><stop offset="1" stop-color="#FFE9B0" stop-opacity="0"/></radialGradient></defs>
+  <g class="l-stars">${sparkle(52, 40, 4.5)}${sparkle(118, 16, 3.5)}${sparkle(196, 46, 4)}${sparkle(322, 24, 4.5)}</g>
+  <g class="l-sun"><circle cx="262" cy="86" r="84" fill="url(#${g})"/><circle cx="262" cy="86" r="25" fill="#FFF6D8"/><circle cx="262" cy="86" r="25" fill="none" stroke="${GOLD}" stroke-opacity=".7" stroke-width="1.4"/></g>
+  <path d="M0 150Q88 104 178 138T360 122V282H0Z" fill="${p.soft}"/><path d="M0 150Q88 104 178 138T360 122V282H0Z" fill="${p.c}" opacity=".2"/>
+  <path d="M0 182Q100 140 200 174T360 162V282H0Z" fill="${p.c}" opacity=".2"/>
+  <path d="M0 216Q110 182 220 210T360 200V282H0Z" fill="#fff" opacity=".6"/>
+  </svg>`;
+}
+
 // Welcome hero: seven lights climbing toward a crescent.
 export function sceneAscent() {
   const pts = [[70, 318], [128, 282], [196, 250], [236, 206], [190, 164], [140, 126], [192, 84]];

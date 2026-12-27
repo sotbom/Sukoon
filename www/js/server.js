@@ -8,6 +8,8 @@ import { suggestHandle } from './content/names.js';
 
 const emailOf = (id) => String(id).trim().toLowerCase() + '@' + SERVER.idDomain;
 export class ServerError extends Error { constructor(kind, message) { super(message); this.kind = kind; } }
+// The database is older than the app: plain words for the person, and the step number for the owner.
+const notReady = (step) => `This part of Sukoon is not ready on the server yet. Please tell the Sukoon team (step ${step}).`;
 
 async function call(path, { method = 'GET', token, body, prefer } = {}) {
   const headers = { apikey: SERVER.key, 'Content-Type': 'application/json' };
@@ -122,7 +124,7 @@ async function pushProfileOnce(role) {
   if (unknownPath(made)) { delete mine.learn_path; made = await call('/rest/v1/profiles', { method: 'POST', token: t, prefer: 'return=minimal', body: { id: uid, role, ...mine } }); }
   if (made.ok) return 'created';
   if (nameTaken(made)) throw new ServerError('name_taken', 'That name is already used by someone.');
-  if (role === 'learner' && made.json?.code === '23514') throw new ServerError('missing', 'The server does not know learners yet. Has step 29 (supabase/migrations/…_step_29_learners.sql) reached Supabase?');
+  if (role === 'learner' && made.json?.code === '23514') throw new ServerError('missing', notReady(29));
   if (made.status !== 409) throw fail(made, 'Your profile could not be saved.');
   let changed = await call('/rest/v1/profiles?id=eq.' + uid, { method: 'PATCH', token: t, prefer: 'return=minimal', body: mine });
   if (unknownPath(changed)) { delete mine.learn_path; changed = await call('/rest/v1/profiles?id=eq.' + uid, { method: 'PATCH', token: t, prefer: 'return=minimal', body: mine }); }
@@ -194,12 +196,12 @@ export async function acceptInvite(code) {
 }
 export async function myWards() {
   const r = await rest('rpc/my_wards', { method: 'POST', body: {} });
-  if (!r.ok) throw said(r, 'The list could not be read. Has step 4 been run in Supabase?');
+  if (!r.ok) throw said(r, 'The list could not be read. Please try again in a moment.');
   return r.json || [];
 }
 export async function waliRequests() {
   const r = await rest('wali_requests?select=id,link_id,about,status,created_at&wali_id=eq.' + S.session.uid + '&order=created_at.desc');
-  if (!r.ok) throw fail(r, 'Requests could not be read. Has step 4 been run in Supabase?');
+  if (!r.ok) throw fail(r, 'Requests could not be read. Please try again in a moment.');
   return r.json || [];
 }
 export async function answerRequest(id, response) {
@@ -215,7 +217,7 @@ export async function answerRequest(id, response) {
 const rpc = async (name, body = {}) => {
   const r = await rest('rpc/' + name, { method: 'POST', body });
   if (!r.ok) {
-    if (r.status === 404) throw new ServerError('server', 'The server does not know this yet. Has step 5 (03_paths.sql) been run in Supabase?');
+    if (r.status === 404) throw new ServerError('server', notReady(5));
     throw said(r, 'That did not work (' + r.status + ').');
   }
   return r.json;
@@ -225,7 +227,7 @@ export async function setVisible(on) {
   if (on) await pushProfile(S.role);
   const r = await rest('profiles?id=eq.' + S.session.uid, { method: 'PATCH', prefer: 'return=minimal', body: { visible: !!on } });
   if (!r.ok) {
-    if (r.status === 400 && /visible/.test(r.json?.message || '')) throw new ServerError('server', 'The server does not know this yet. Has step 5 (03_paths.sql) been run in Supabase?');
+    if (r.status === 400 && /visible/.test(r.json?.message || '')) throw new ServerError('server', notReady(5));
     throw fail(r, 'That could not be saved.');
   }
 }
@@ -253,7 +255,7 @@ export const proceedWithoutWali = (pathId) => rpc('proceed_without_wali', { p_pa
 const rpc6 = async (name, body = {}) => {
   const r = await rest('rpc/' + name, { method: 'POST', body });
   if (!r.ok) {
-    if (r.status === 404) throw new ServerError('missing', 'The server does not know this yet. Has step 6 (04_conversation.sql) been run in Supabase?');
+    if (r.status === 404) throw new ServerError('missing', notReady(6));
     throw said(r, 'That did not work (' + r.status + ').');
   }
   return r.json;
@@ -270,7 +272,7 @@ export const reportPerson = (pathId, category, note) => rpc6('report_person', { 
 const rpc7 = async (name, body = {}) => {
   const r = await rest('rpc/' + name, { method: 'POST', body });
   if (!r.ok) {
-    if (r.status === 404) throw new ServerError('missing', 'The server does not know this yet. Has step 7 (05_family_notices.sql) been run in Supabase?');
+    if (r.status === 404) throw new ServerError('missing', notReady(7));
     throw said(r, 'That did not work (' + r.status + ').');
   }
   return r.json;
@@ -287,7 +289,7 @@ export const myNotices = () => rpc7('my_notices', {}).then((x) => x || []);
 const rpc8 = async (name, body = {}) => {
   const r = await rest('rpc/' + name, { method: 'POST', body });
   if (!r.ok) {
-    if (r.status === 404) throw new ServerError('missing', 'The server does not know this yet. Has step 8 (06_photos.sql) been run in Supabase?');
+    if (r.status === 404) throw new ServerError('missing', notReady(8));
     throw said(r, 'That did not work (' + r.status + ').');
   }
   return r.json;
@@ -309,7 +311,7 @@ export const photoBrief = async (pathId) => {
 const rpc9 = async (name, body = {}) => {
   const r = await rest('rpc/' + name, { method: 'POST', body });
   if (!r.ok) {
-    if (r.status === 404) throw new ServerError('missing', 'The server does not know this yet. Has step 9 (07_push.sql) been run in Supabase?');
+    if (r.status === 404) throw new ServerError('missing', notReady(9));
     throw said(r, 'That did not work (' + r.status + ').');
   }
   return r.json;
@@ -322,7 +324,7 @@ export const chatSince = (pathId, after) => rpc7('chat_since', { p_path: pathId,
 const rpc10 = async (name, body = {}) => {
   const r = await rest('rpc/' + name, { method: 'POST', body });
   if (!r.ok) {
-    if (r.status === 404) throw new ServerError('missing', 'The server does not know this yet. Has step 10 (08_interest_and_parting.sql) been run in Supabase?');
+    if (r.status === 404) throw new ServerError('missing', notReady(10));
     throw said(r, 'That did not work (' + r.status + ').');
   }
   return r.json;
@@ -339,7 +341,7 @@ export const parting = (pathId) => rpc10('parting', { p_path: pathId }).catch((e
 const rpc11 = async (name, body = {}) => {
   const r = await rest('rpc/' + name, { method: 'POST', body });
   if (!r.ok) {
-    if (r.status === 404) throw new ServerError('missing', 'The server does not know this yet. Has step 11 (09_backup.sql) been run in Supabase?');
+    if (r.status === 404) throw new ServerError('missing', notReady(11));
     throw said(r, 'That did not work (' + r.status + ').');
   }
   return r.json;
@@ -356,7 +358,7 @@ export const pushSeen = () => rpc11('push_seen', {}).catch((e) => { if (e.kind =
 const rpc13 = async (name, body = {}) => {
   const r = await rest('rpc/' + name, { method: 'POST', body });
   if (!r.ok) {
-    if (r.status === 404) throw new ServerError('missing', 'The server does not know this yet. Has step 13 (11_admin.sql) been run in Supabase?');
+    if (r.status === 404) throw new ServerError('missing', notReady(13));
     throw said(r, 'That did not work (' + r.status + ').');
   }
   return r.json;
@@ -383,7 +385,7 @@ export const adminActions = () => rpc13('admin_actions').then((x) => x || []);
 export async function deleteMyAccount() {
   const r = await rest('rpc/delete_my_account', { method: 'POST', body: {} });
   if (!r.ok) {
-    if (r.status === 404) throw new ServerError('missing', 'The server does not know this yet. Has step 14 (12_account.sql) been run in Supabase?');
+    if (r.status === 404) throw new ServerError('missing', notReady(14));
     throw said(r, 'The account could not be deleted (' + r.status + ').');
   }
   const at = await myDeletion().catch(() => null);   // a date: deleted then (step 18); null: deleted now (older server)
@@ -402,7 +404,7 @@ export async function setupSteps() {
 async function rpc16(name, body = {}) {
   const r = await rest('rpc/' + name, { method: 'POST', body });
   if (!r.ok) {
-    if (r.status === 404) throw new ServerError('missing', 'The server does not know this yet. Has step 16 (14_pilot.sql) been run in Supabase?');
+    if (r.status === 404) throw new ServerError('missing', notReady(16));
     throw said(r, 'That did not work (' + r.status + ').');
   }
   return r.json;
@@ -422,7 +424,7 @@ export const adminSetInviteOnly = (on) => rpc16('admin_set_invite_only', { p_on:
 async function rpc18(name, body = {}) {
   const r = await rest('rpc/' + name, { method: 'POST', body });
   if (!r.ok) {
-    if (r.status === 404) throw new ServerError('missing', 'The server does not know this yet. Has step 18 (16_admins_deletion_stars.sql) been run in Supabase?');
+    if (r.status === 404) throw new ServerError('missing', notReady(18));
     throw said(r, 'That did not work (' + r.status + ').');
   }
   return r.json;
@@ -453,7 +455,7 @@ export async function numberedName(handle) {
 async function rpc19(name, body = {}) {
   const r = await rest('rpc/' + name, { method: 'POST', body });
   if (!r.ok) {
-    if (r.status === 404) throw new ServerError('missing', 'The server does not know this yet. Has step 19 (17_private_chat.sql) been run in Supabase?');
+    if (r.status === 404) throw new ServerError('missing', notReady(19));
     throw said(r, 'That did not work (' + r.status + ').');
   }
   return r.json;
@@ -470,7 +472,7 @@ export const mySealedCopies = () => rpc19('my_sealed_copies').then((x) => x || [
 async function rpc20(name, body = {}) {
   const r = await rest('rpc/' + name, { method: 'POST', body });
   if (!r.ok) {
-    if (r.status === 404) throw new ServerError('missing', 'The server does not know this yet. Has step 20 (18_admin_console.sql) been run in Supabase?');
+    if (r.status === 404) throw new ServerError('missing', notReady(20));
     throw said(r, 'That did not work (' + r.status + ').');
   }
   return r.json;
@@ -482,7 +484,7 @@ export const adminList = () => rpc20('admin_list').then((x) => x || []);
 async function rpc21(name, body = {}) {
   const r = await rest('rpc/' + name, { method: 'POST', body });
   if (!r.ok) {
-    if (r.status === 404) throw new ServerError('missing', 'The server does not know this yet. Has step 21 (19_admin_roles.sql) been run in Supabase?');
+    if (r.status === 404) throw new ServerError('missing', notReady(21));
     throw said(r, 'That did not work (' + r.status + ').');
   }
   return r.json;
@@ -499,7 +501,7 @@ export const adminDecide = (id, yes, note) => rpc21('admin_decide', { p_id: id, 
 async function rpc22(name, body = {}) {
   const r = await rest('rpc/' + name, { method: 'POST', body });
   if (!r.ok) {
-    if (r.status === 404) throw new ServerError('missing', 'The server does not know this yet. Has step 22 (20_cases.sql) been run in Supabase?');
+    if (r.status === 404) throw new ServerError('missing', notReady(22));
     throw said(r, 'That did not work (' + r.status + ').');
   }
   return r.json;
@@ -517,7 +519,7 @@ export const seenWarning = (id) => rpc22('seen_warning', { p_id: id });
 async function rpc23(name, body = {}) {
   const r = await rest('rpc/' + name, { method: 'POST', body });
   if (!r.ok) {
-    if (r.status === 404) throw new ServerError('missing', 'The server does not know this yet. Has step 23 (21_report_messages.sql) been run in Supabase?');
+    if (r.status === 404) throw new ServerError('missing', notReady(23));
     throw said(r, 'That did not work (' + r.status + ').');
   }
   return r.json;
@@ -543,7 +545,7 @@ export async function myStanding() {
 async function rpc25(name, body = {}) {
   const r = await rest('rpc/' + name, { method: 'POST', body });
   if (!r.ok) {
-    if (r.status === 404) throw new ServerError('missing', 'The server does not know this yet. Has step 25 (23_smart_reports.sql) been run in Supabase?');
+    if (r.status === 404) throw new ServerError('missing', notReady(25));
     throw said(r, 'That did not work (' + r.status + ').');
   }
   return r.json;
@@ -566,7 +568,7 @@ export const adminRemovePhoto = (id, note) => rpc25('admin_remove_photo', { p_re
 async function rpc27(name, body = {}) {
   const r = await rest('rpc/' + name, { method: 'POST', body });
   if (!r.ok) {
-    if (r.status === 404) throw new ServerError('missing', 'The server does not know this yet. Has step 27 (25_light_steps.sql) been run in Supabase?');
+    if (r.status === 404) throw new ServerError('missing', notReady(27));
     throw said(r, 'That did not work (' + r.status + ').');
   }
   return r.json;
@@ -589,7 +591,7 @@ export const adminTesters = () => orNull(rpc27('admin_testers')).then((x) => x |
 export async function becomeSeeker(gender) {
   const r = await rest('rpc/become_seeker', { method: 'POST', body: { p_gender: gender || null } });
   if (!r.ok) {
-    if (r.status === 404) throw new ServerError('missing', 'The server does not know this yet. Has step 29 (supabase/migrations/…_step_29_learners.sql) reached Supabase?');
+    if (r.status === 404) throw new ServerError('missing', notReady(29));
     throw said(r, 'That did not work (' + r.status + ').');
   }
   return r.json === true;
@@ -607,7 +609,7 @@ export const adminLearners = () => rest('rpc/admin_learners', { method: 'POST', 
 const rpc33 = async (name, body = {}) => {
   const r = await rest('rpc/' + name, { method: 'POST', body });
   if (!r.ok) {
-    if (r.status === 404) throw new ServerError('missing', 'The server does not know this yet. Has step 33 (supabase/migrations/…_step_33_rishta_outcome.sql) reached Supabase?');
+    if (r.status === 404) throw new ServerError('missing', notReady(33));
     throw said(r, 'That did not work (' + r.status + ').');
   }
   return r.json;

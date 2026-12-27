@@ -167,7 +167,7 @@ try {
   assert.equal(await sql(`select visible from public.profiles where id = '${uid.D}'`), 't', 'D appears in Explore again');
   await pull(C);
   await nav(C, '#chat-u-' + uid.D, 2500);
-  await waitFor(C, `${hD} let Sukoon know the rishta did not go ahead`);
+  await waitFor(C, `${hD} has ended the conversation`); await waitFor(C, "The rishta did not go ahead.");
   assert.ok(!(await text(C)).includes('families could not agree'), 'C never reads the reason');
   await shot(C, 'rishta-4-told-kindly');
   done.push('D: it did not work out, with a reason; D appears in Explore again; C is told kindly, without the reason');

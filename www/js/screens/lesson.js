@@ -5,7 +5,7 @@ import { h, icon, haptic, toast, back, go, ordinal } from '../dom.js';
 import { S, completeLesson, lightLit, lessonUnlocked, setAnswer, upsertReflection, reflectionByKey, exploreOpen, canAppear, canExpress, lightNo, learner } from '../store.js';
 import { syncLights } from '../live.js';
 import { lessonById, cardById, scaleBand, scaleSay, passage } from '../content/journey.js';
-import { PAL, spot, lantern, starPath, sceneWeekend, weekendKnob } from '../art.js';
+import { PAL, spot, lantern, starPath, sceneWeekend, sceneDawn, weekendKnob } from '../art.js';
 import { sfx, ambience } from '../sound.js';
 import { sparks } from '../guide.js';
 
@@ -13,7 +13,7 @@ const palVars = (pal) => ({ '--c': pal.c, '--soft': pal.soft, '--deep': pal.deep
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const grow = (ta) => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 2, 320) + 'px'; };
 
-export const privateBadge = (text = 'Private. Kept only on this device.') =>
+export const privateBadge = (text = 'Private. Only you can read this.') =>
   h('p', { class: 'private', html: icon('lock', 15) + `<span>${text}</span>` });
 
 export function flashcard(card, light, onFlip) {
@@ -190,7 +190,7 @@ const STEP = {
       if (ok) right++;
       card.classList.add(ok ? 'right' : 'wrong');
       btns[ans].classList.add('right');
-      if (!ok) { btns[k].classList.add('wrong'); note.textContent = `This one sits with “${s.buckets[ans]}”.`; }
+      if (!ok) { btns[k].classList.add('wrong'); note.textContent = `This one belongs in “${s.buckets[ans]}”.`; }
       haptic(ok ? 'light' : 'medium');
       (ok ? sfx.select : sfx.gentle)();
       api.later(() => {
@@ -199,7 +199,7 @@ const STEP = {
         paintDots();
         btns.forEach((b) => { b.disabled = true; b.className = 'so-bucket'; });
         card.className = 'so-card in end';
-        card.textContent = right === s.items.length ? 'All sorted.' : `${right} of ${s.items.length} sorted the way we would.`;
+        card.textContent = right === s.items.length ? 'All sorted.' : `${right} of ${s.items.length} in the right place.`;
         note.textContent = '';
         api.feedback(right === s.items.length, s.why);
       }, ok ? 800 : 1900);
@@ -421,13 +421,13 @@ export function Lesson({ id }) {
   const cta = h('button', { class: 'btn btn-primary l-cta' }, 'Continue');
   const skip = h('button', { class: 'btn-link', hidden: true });
   const foot = h('footer', { class: 'l-foot' }, fb, h('div', { class: 'l-actions' }, cta, skip));
-  const wisp = h('div', { class: 'wisp', 'aria-hidden': 'true' });
+  const dawn = h('div', { class: 'l-dawn', 'aria-hidden': 'true', html: sceneDawn(light.color) });
 
   const el = h('section', { class: 'screen lesson', style: palVars(pal) },
     h('header', { class: 'l-top' },
       h('button', { class: 'icon-btn', 'aria-label': 'Close this step', onclick: () => back('#journey'), html: icon('x') }),
       beads),
-    wisp, body, foot);
+    dawn, body, foot);
 
   const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
   const runLeave = () => { if (onLeave) { const f = onLeave; onLeave = null; f(); } };
@@ -443,7 +443,7 @@ export function Lesson({ id }) {
     feedback(ok, text) {
       fb.className = 'l-fb show ' + (ok ? 'ok' : 'soft');
       fb.replaceChildren(
-        h('strong', { html: icon(ok ? 'check' : 'star', 17) + `<span>${ok ? ['That’s it', 'Yes', 'Exactly so'][idx % 3] : 'Not quite, and that is fine'}</span>` }),
+        h('strong', { html: icon(ok ? 'check' : 'star', 17) + `<span>${ok ? ['That’s it', 'Yes', 'Exactly'][idx % 3] : 'Not quite, and that is fine'}</span>` }),
         h('p', {}, text));
       haptic(ok ? 'success' : 'light');
       (ok ? sfx.good : sfx.gentle)();
@@ -467,7 +467,9 @@ export function Lesson({ id }) {
     const step = lesson.steps[idx];
     body.replaceChildren(h('div', { class: 'l-step st-' + step.t }, STEP[step.t](step, api)));
     body.scrollTop = 0;
-    if (idx > 0) { wisp.classList.remove('go'); void wisp.offsetWidth; wisp.classList.add('go'); }
+    // The sun climbs with every step. It stays low behind long reading, and away where the step has its own scene.
+    dawn.className = 'l-dawn' + (step.scene ? ' off' : ['read', 'verse', 'story', 'reflect'].includes(step.t) ? ' low' : '');
+    dawn.style.setProperty('--p', (idx / lesson.steps.length).toFixed(3));
   }
 
   function advance() {
@@ -490,11 +492,13 @@ export function Lesson({ id }) {
     fb.className = 'l-fb';
     fb.replaceChildren();
     el.classList.add('is-done');
+    dawn.className = 'l-dawn';
+    dawn.style.setProperty('--p', 1);
 
     const rays = `<svg class="done-rays" viewBox="0 0 200 200" aria-hidden="true"><path d="${starPath(100, 100, 96, 70, 16)}" fill="${pal.soft}"/><path d="${starPath(100, 100, 74, 56, 8)}" fill="#fff" opacity=".85"/></svg>`;
     const items = [
       added > 0 && [icon('cards', 18), `${added} card${added > 1 ? 's' : ''} added to Review`],
-      stats.reflections > 0 && [icon('lock', 18), `${stats.reflections} reflection${stats.reflections > 1 ? 's' : ''} saved, only on this device`],
+      stats.reflections > 0 && [icon('lock', 18), `${stats.reflections} reflection${stats.reflections > 1 ? 's' : ''} saved in your private journal`],
       openedExplore && [icon('compass', 18), 'Explore is now open: look around and star people'],
       openedAppear && !openedExpress && [icon('eye', 18), 'You can now appear in Explore, and answer interest'],
       openedExpress && [icon('heart', 18), 'All seven lights: you can now send interest'],
@@ -515,7 +519,7 @@ export function Lesson({ id }) {
     (justLit ? sfx.light : sfx.good)();
     // After the very first step, the guide asks to get to know the person (taaruf).
     const invite = !learner() && !S.taaruf.done && !justLit && lesson === light.lessons[0] && light.n === 1;   // no card for a learner (D-104)
-    api.cta(invite ? 'Continue' : justLit ? 'Carry it up the path' : 'Back to the path', true);
+    api.cta(invite ? 'Continue' : justLit ? 'Continue on the path' : 'Back to the path', true);
     onCta = () => (invite ? go('#taaruf', true) : back('#journey'));
     if (openedExplore) api.skip('See today’s introductions', () => go('#explore', true));
     else if (invite) api.skip('Later', () => back('#journey'));

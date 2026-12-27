@@ -23,7 +23,7 @@ export function NoticesScreen() {
       h('button', { class: 'icon-btn', 'aria-label': 'Back', onclick: () => back('#me'), html: icon('back') }),
       h('span', { class: 'top-title' }, 'Notices')),
     h('div', { class: 'scroll' }, h('div', { class: 'rows' }, body),
-      h('p', { class: 'fineprint' }, 'Interest never says who until it is mutual. Notices when the app is closed come in a later version.')));
+      h('p', { class: 'fineprint' }, 'A notice never names a person who is interested in you. The name comes only when you are both interested.')));
   el.onShown = () => { Notices.markSeen(); Notices.pull().then(paint).catch(() => {}); };
   return el;
 }
