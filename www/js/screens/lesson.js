@@ -495,7 +495,7 @@ export function Lesson({ id }) {
     dawn.className = 'l-dawn';
     dawn.style.setProperty('--p', 1);
 
-    const rays = `<svg class="done-rays" viewBox="0 0 200 200" aria-hidden="true"><path d="${starPath(100, 100, 96, 70, 16)}" fill="${pal.soft}"/><path d="${starPath(100, 100, 74, 56, 8)}" fill="#fff" opacity=".85"/></svg>`;
+    const rays = `<svg class="done-rays" viewBox="0 0 200 200" aria-hidden="true"><path d="${starPath(100, 100, 96, 70, 16)}" fill="${pal.soft}"/><path d="${starPath(100, 100, 74, 56, 8)}" fill="var(--snow)" opacity=".85"/></svg>`;
     const items = [
       added > 0 && [icon('cards', 18), `${added} card${added > 1 ? 's' : ''} added to Review`],
       stats.reflections > 0 && [icon('lock', 18), `${stats.reflections} reflection${stats.reflections > 1 ? 's' : ''} saved in your private journal`],

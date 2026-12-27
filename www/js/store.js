@@ -20,7 +20,7 @@ const fresh = () => ({
   journal: [],      // private reflections
   people: {},       // candidateId -> 'sent' | 'mutual' | 'passed' | 'ended'
   photoReveals: {}, // per-prospect demo photo permissions; independent of written answers
-  settings: { sound: true, calm: false }, // calm = fewer animations
+  settings: { sound: true, calm: false, sky: 'day' }, // calm = fewer animations
   taaruf: { done: false, seen: {} },      // the conversation that builds the card
   wali: null,                             // { name, relation, contact }: one wali for every introduction
   noWali: null,                           // { category, reason, at }: declared when a wali is impossible; reason is never shared

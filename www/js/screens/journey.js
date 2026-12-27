@@ -7,6 +7,7 @@ import { PAL, lantern, starPath, starTile, rosette } from '../art.js';
 import { TAARUF } from '../content/taaruf.js';
 import { taarufCount } from './taaruf.js';
 import { clouds } from '../guide.js';
+import { skyOrb } from './sky.js';
 
 const BASE = 176, GAP = 116, TOP = 214; // px: banner zone, distance between steps, lantern zone
 const ARCH = 'M22 159Q1 159 1 138V90C1 58 52 54 98 38C126 28 139 17 145 3C151 17 164 28 192 38C238 54 289 58 289 90V138Q289 159 268 159Z';
@@ -116,7 +117,7 @@ export function Journey() {
       nodes, lan);
   });
 
-  const foot = h('div', { class: 'j-ground', html: `<svg viewBox="0 0 320 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 50Q80 10 160 44T320 30V120H0Z" fill="#F8DCE3"/><path d="M0 82Q90 44 190 76T320 62V120H0Z" fill="#F3D3DC"/></svg>` },
+  const foot = h('div', { class: 'j-ground', html: `<svg viewBox="0 0 320 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 50Q80 10 160 44T320 30V120H0Z" fill="var(--ground-1)"/><path d="M0 82Q90 44 190 76T320 62V120H0Z" fill="var(--ground-2)"/></svg>` },
     h('span', { class: 'j-root', html: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${starPath(12, 12, 11, 8)}" fill="#fff"/><path d="${starPath(12, 12, 6, 4.3)}" fill="${PAL.rose.c}"/></svg>` }),
     h('p', {}, started ? 'Where you began' : 'Your path begins here'));
   const allLit = lit === total, written = LIGHTS.some((l) => l.soon);
@@ -132,7 +133,8 @@ export function Journey() {
 
   const el = h('section', { class: 'screen journey' },
     h('header', { class: 'j-head' },
-      h('div', { class: 'j-hello' }, h('small', {}, 'Assalamu alaikum'), h('strong', {}, S.profile.handle || 'Traveller')),
+      h('div', { class: 'j-who' }, skyOrb(),
+        h('div', { class: 'j-hello' }, h('small', {}, 'Assalamu alaikum'), h('strong', {}, S.profile.handle || 'Traveller'))),
       h('div', { class: 'j-lits', role: 'img', 'aria-label': `${lit} of ${total} lights lit` },
         LIGHTS.map((l) => h('i', { class: lightLit(l) ? 'on' : '', style: { '--c': PAL[l.color].c } })),
         h('span', {}, `${lit} of ${total}`))),

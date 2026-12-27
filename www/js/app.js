@@ -27,6 +27,7 @@ import * as Notices from './notices.js';
 import * as Push from './push.js';
 import * as Live from './live.js';
 import * as Privacy from './privacy.js';
+import * as Sky from './sky.js';
 import * as Update from './update.js';
 import { personById } from './content/people.js';
 
@@ -90,6 +91,7 @@ let startBack = null;
 const toRoles = () => { S.role = null; S.track = null; S.keyAsked = false; save(); render(); };
 function render({ soft = false } = {}) {
   if (!soft) closeAllSheets();
+  Sky.refresh();   // after the lock opens, or another region is chosen
   const keep = soft && current ? current.querySelector('.scroll, .j-scroll')?.scrollTop : null;
   current?.onHide?.();
 
@@ -233,6 +235,7 @@ function initWeb() {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 
+Sky.startSky();
 document.documentElement.classList.toggle('still', !!S.settings.calm || window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 useVault({ has: hasVault, locked: vaultLocked, seal, destroy: destroyVault });
 // Notices inside the app (D-60): checked on opening, every minute while open, and on coming back to the app.
