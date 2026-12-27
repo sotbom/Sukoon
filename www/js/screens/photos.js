@@ -38,7 +38,7 @@ export function Photos() {
       h('h1', { class: 'profile-title' }, 'A face, when you both choose.'),
       h('p', { class: 'lead' }, 'Add a clear, recent photo of yourself. It never appears in Explore. It is shown to one person only when you have both agreed, inside your shared path.'),
       live ? [box, file] : h('p', { class: 'note-card' }, 'Photos are for real introductions. Create your ID and password first (Me › Your ID), then add your photo.'),
-      h('p', { class: 'fineprint' }, 'Stored as a small picture on the server, readable only through the rules in the database. Someone who has seen it may still remember it or have taken a screenshot.')));
+      h('p', { class: 'fineprint' }, 'Kept as a small picture on the server, and shown to nobody until you both agree. Remember: a person who has seen your photo may remember it, or may have kept a copy.')));
   el.onShown = async () => {
     if (!live) return;
     try { show(await Photo.mine()); } catch (e) { box.replaceChildren(h('p', { class: 'lock-msg' }, e.message || 'Could not reach the server.')); }

@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-const { LIGHTS, LESSONS, CARDS, passage } = await import('../www/js/content/journey.js');
+const { LIGHTS, MARRIED_LIGHTS, LESSONS, CARDS, passage, lessonById: LESSON_OF } = await import('../www/js/content/journey.js');
 const steps = LESSONS.flatMap((l) => l.steps.map((s) => ({ ...s, lesson: l.id })));
 const KNOWN = ['read', 'breathe', 'flip', 'choice', 'multi', 'sort', 'order', 'build', 'poll', 'scale', 'reflect', 'story', 'verse'];
 
@@ -78,4 +78,26 @@ test('jahez and caste each have their own lesson, with a story before the journa
     const t = LESSONS.find((l) => l.id === id).steps.map((s) => s.t);
     assert.ok(t.indexOf('story') >= 0 && t.indexOf('story') < t.indexOf('reflect'), id);
   }
+});
+
+test('the right answer is not always in the same place (0.16.2, D-113)', () => {
+  const every = [...new Set([...LIGHTS, ...MARRIED_LIGHTS])].flatMap((l) => l.lessons).flatMap((l) => l.steps);
+  const at = [0, 0, 0];
+  every.filter((s) => s.t === 'choice').forEach((s) => { assert.ok(s.opts[s.a], s.q); at[s.a]++; });
+  const total = at[0] + at[1] + at[2];
+  at.forEach((n, i) => assert.ok(n / total >= 0.2 && n / total <= 0.5, `answer ${i + 1} is right ${n} times of ${total}`));
+  every.filter((s) => s.t === 'multi').forEach((s) => s.a.forEach((i) => assert.ok(s.opts[i], s.q)));
+});
+
+test('a story comes before each journal prompt on the first path too (owner rule, 18 Dec; 0.16.2)', () => {
+  LESSONS.forEach((l) => {
+    const t = l.steps.map((s) => s.t);
+    if (t.includes('reflect')) assert.ok(t.indexOf('story') >= 0 && t.indexOf('story') < t.indexOf('reflect'), l.id);
+  });
+});
+
+test('no two different couples in the married lessons share a name (0.16.2)', () => {
+  const text = (id) => JSON.stringify(LESSON_OF(id).steps);
+  assert.ok(!/Rabia|Hamza/.test(text('khandan-3')) && /Rabia/.test(text('tajdeed-2')));
+  assert.ok(!/Bilal|Ayesha/.test(text('tarbiyat-2')) && /Bilal/.test(text('tajdeed-3')) && /Ayesha/.test(text('khandan-2')));
 });

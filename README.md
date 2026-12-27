@@ -119,7 +119,7 @@ www/                      THE APP. Plain HTML, CSS and JavaScript. No build step
   js/content/brand.js     name and tagline
   js/screens/             one file per screen (journey, lesson, review, explore, journal, me,
                           taaruf, together = shared path + wali + conversation + the question)
-  fonts/                  Lora and Poppins (SIL Open Font License)
+  fonts/                  Lora, Poppins, Scheherazade New, Noto Nastaliq Urdu (SIL Open Font License); KFGQPC Hafs for the Qur'an
 android-overlay/          app icon, splash screens, debug signing key (copied in during the build)
 .github/workflows/        build-apk.yml (APK) and deploy-web.yml (web link)
 capacitor.config.json     app id and name for Android

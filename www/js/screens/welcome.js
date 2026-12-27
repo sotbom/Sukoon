@@ -26,26 +26,26 @@ export function Welcome(onDone, onBack) {
       h('div', { class: 'w-scene', html: sceneAscent() }, clouds('w-clouds')),
       h('div', { class: 'w-copy' },
         h('h1', {}, BRAND.name, h('span', { class: 'ur', lang: 'ur' }, BRAND.ur)),
-        h('p', { class: 'w-tag' }, BRAND.tagline),
-        h('p', {}, married ? 'A calm path through seven lights for the marriage you have: renewing it, talking, repair, rights, family and closeness.'
-          : 'A calm path through seven lights: who you are, how you speak and repair, and the home you hope to build.'))),
+        h('p', { class: 'w-tag' }, married ? 'Care for the marriage you have.' : learning ? 'Prepare your heart for a good marriage.' : BRAND.tagline),
+        h('p', {}, married ? 'A calm path through seven lights to help your marriage grow: talking, making peace, rights, family, closeness and raising children.'
+          : 'A calm path through seven lights: who you are, how you talk and make peace, and the home you hope to build.'))),
     h('div', { class: 'w-panel' },
       h('div', { class: 'art', html: spot('chai', 'honey') }),
       h('h2', {}, 'First, learn'),
-      h('p', {}, 'Short steps you do, not lectures you sit through. Cards worth keeping. Reflections only you can read.'),
+      h('p', {}, 'Short lessons with stories and questions, not long lectures. Cards to help you remember. A journal only you can read.'),
       h('p', { class: 'muted' }, 'Nothing is graded, and nothing is lost if you miss a day.')),
     learning ? h('div', { class: 'w-panel' },
       h('div', { class: 'art', html: spot('arches', 'aqua') }),
       h('h2', {}, 'Only for you'),
       h('p', {}, married ? 'Learn at your own pace, alone or beside your spouse. Try one idea at home each week.'
         : 'Nobody sees you here, and nobody is shown to you. There is no matchmaking on your path.'),
-      h('p', { class: 'muted' }, married ? 'Some lights are still being written. They arrive by themselves in later updates.'
+      h('p', { class: 'muted' }, married ? 'Nobody sees you here, and nobody is shown to you.'
         : 'If one day you want to look for a match, you can start from Me. Your lessons stay with you.'))
       : h('div', { class: 'w-panel' },
         h('div', { class: 'art', html: spot('arches', 'aqua') }),
         h('h2', {}, 'Then, explore'),
-        h('p', {}, 'Meet people through what they say matters to them. No photos at first, no scores, and only a few introductions a day.'),
-        h('p', { class: 'muted' }, 'It opens once your first lantern is lit.')),
+        h('p', {}, 'Get to know people by what matters to them. No photos at first, no scores, and only a few introductions a day.'),
+        h('p', { class: 'muted' }, 'It opens step by step: look around after your first light, appear after the third, and send interest after all seven.')),
     h('div', { class: 'w-panel w-setup' },
       h('h2', {}, 'Before you begin'),
       h('div', { class: 'w-id' }, av,
@@ -53,8 +53,8 @@ export function Welcome(onDone, onBack) {
           h('button', { class: 'btn-link', onclick: () => chooseName(handle, value => { handle = value; name.textContent = handle; av.innerHTML = rosette(handle); haptic(); }) }, 'Choose another name'))),
       h('p', { class: 'w-q' }, 'I am'),
       h('div', { class: 'opts' }, gBtns),
-      h('p', { class: 'hint', html: icon('lock', 14) + (learning ? '<span>Your answers and reflections stay on this phone, locked if you make a password.</span>'
-        : '<span>This prototype keeps everything on this device. The people you will meet in Explore are fictional samples.</span>') })),
+      h('p', { class: 'hint', html: icon('lock', 14) + (learning ? '<span>Your answers and journal are private. Make a password next, and nobody else can open them.</span>'
+        : '<span>Your answers and journal are private. In Explore, people see only what you choose to show them.</span>') })),
   ];
 
   const track = h('div', { class: 'w-track' }, panels);

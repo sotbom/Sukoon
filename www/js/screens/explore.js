@@ -178,7 +178,7 @@ export function Explore() {
       h('div', { class: 'scroll' }, h('div', { class: 'empty' },
         h('div', { class: 'empty-art', html: sceneGate('aqua', true) }),
         h('h2', {}, 'Explore opens after your first light'),
-        h('p', {}, `Understanding yourself comes before searching. Light ${first.name} and introductions begin.`),
+        h('p', {}, `First get to know yourself, then other people. Finish ${first.name}, your first light, and you can look around here.`),
         h('p', { class: 'muted small' }, `${done} of ${first.lessons.length} steps done`),
         h('button', { class: 'btn btn-primary', onclick: () => go('#journey', true) }, 'Go to the path'))));
   }
@@ -399,7 +399,7 @@ export function Person({ id }) {
       c.discuss.length > 0 && h('div', { class: 'block' },
         h('h2', { class: 'block-h' }, 'Worth talking about early'),
         items(c.discuss, 'talk', 'chat'),
-        h('p', { class: 'muted small' }, 'A difference is a conversation, not a verdict.')),
+        h('p', { class: 'muted small' }, 'A difference is something to talk about. It does not mean no.')),
       c.unanswered > 0 && h('p', { class: 'note-card', html: icon('info', 17) + `<span>${c.unanswered} topic${c.unanswered > 1 ? 's have' : ' has'} nothing to compare yet. They fill in as you answer along the path.</span>` }),
       h('div', { class: 'block' },
         h('h2', { class: 'block-h' }, 'Kept back for now'),

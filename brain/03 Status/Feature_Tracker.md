@@ -34,6 +34,7 @@ All v0.6 and v0.7 features for real people are **Tested and not Verified**. The 
 | Seven lights, 21 lessons, 96 steps, 11 step types | Tested | n/a | 0.1 | Counted by script on 18 Nov. Draft content. **Not reviewed** by scholars or counsellors. |
 | Seven lights revised from the owner's review: story pages, Qur'an and hadith passages (Arabic, translation, reference), pink terms, green and blue apology marks (D-98) | Tested | n/a | 0.12.0 | 8 multi-page stories, 5 passage steps. **Not reviewed** by scholars yet. Scholar and speaker tags: Planned. |
 | Plain-English Hudaybiyyah story; lessons on jahez and caste (D-100) | Tested | n/a | 0.12.2 | 23 lessons. **Not reviewed** by scholars yet. Urdu: Planned. |
+| Qur'an in the King Fahd Complex script (as on Quran.com), hadith in Scheherazade New, Urdu names in Nastaliq, all bundled (D-112) | Tested | n/a | 0.16.1 | 13 verses compared word for word with the Complex's text. **Not reviewed** by scholars yet. |
 | 30 flashcards and Review (spaced repetition, no streaks) | Tested | n/a | 0.1 | |
 | Private journal | Tested | n/a | 0.1 | Never used for matching. |
 | Graded sliders (7 positions, phrased) | Tested | n/a | 0.3.1 | 3 sliders. |
@@ -176,6 +177,7 @@ The rule "a wali cannot read the conversation" is a restriction, not a feature. 
 | Retention and deletion policy and jobs | Partially Implemented | real people | Exists (0.8): `purge_ended_conversations()` deletes messages 30 days after a conversation ends; the admin runs or schedules it. 0.9.6: `purge_due()` deletes accounts 14 days after asking and 30 days after an unlifted suspension. Missing: policy text, other data. |
 | Updates inside the app with patch notes: live update of the web files, or a new APK when the Android parts change (D-109) | Implemented | Android | 0.15.0: step 31 (23 SQL checks), Edge Function `release`, workflow "Publish an app update", `tests/update.test.mjs`, `tests/browser-update.mjs`. **Not tried on a phone yet**: needs the owner's setup (`docs/APP_UPDATES.md`) and 0.15.0 installed once by hand. |
 | After the families meet: tell Sukoon how the rishta went (married → both on the married path; did not work out → optional reason, Explore again); asked by itself after 7 days (D-111) | Tested | real people | 0.16.0: step 33 (39 SQL checks), `tests/rishta.test.mjs`, `tests/browser-rishta.mjs`. Not run on the real server yet. |
+| Plain English in all lessons, cards, guide lines and screens; quiz answers in varied places (0.16.2, D-113) | Tested | n/a | Unit tests and browser walks. Scholars have not checked the lessons. |
 | Design polish: lesson sunrise, arch banners, seven-colour ring, pull-down sheets, Me in groups (D-114) | Tested | 0.17.0: `tests/design.test.mjs`, `tests/browser-design.mjs` |  |
 | Push or live updates | Implemented | real people | 0.8.3: script 07 (22 SQL checks), Edge Function `push` (unit tests), app opt-in, daily review reminder (D-62). **Cannot be tested here**: needs Firebase, a real phone and the Actions build. |
 | Analytics | Planned | n/a | **Deliberately none.** Listed for completeness. This row is not a gap. |
