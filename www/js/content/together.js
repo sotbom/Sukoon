@@ -80,8 +80,8 @@ export const SECTIONS = [
   { id: 'niyyah', seed: 'niyyah-3:0', pref: 'family_role', prefTitle: 'Family’s part in the search',
     q: 'Why do you want to marry, and why now?',
     sample: 'I would like a companion to build a calm, honest home with. Now, because I feel settled enough in myself to give as well as receive.',
-    tip: 'Listen for the reason beneath the reason. “Because it is time” and “because I am ready” are different answers, and both can be honest.',
-    calm: 'Intentions are easy to state and slow to show. You are not judging theirs today. You are only hearing it.',
+    tip: 'Look for the real reason. “Because it is time” and “because I am ready” are different answers, and both can be honest.',
+    calm: 'It is easy to say an intention, and it takes time to show it. Do not judge today. Just listen.',
     more: [
       ['What does a good marriage look like to you, five years in?', (p) => p.hopes],
       ['What are you most afraid of getting wrong?', (p) => pole(p.prefs.pace, 'Going quiet when I should speak. I am learning to say “I need a little time” out loud.', 'Pushing to settle things before the other person is ready.', 'Assuming, when I should have asked.')],
@@ -90,8 +90,8 @@ export const SECTIONS = [
   { id: 'aaina', seed: 'aaina-3:1', pref: 'pace', prefTitle: 'When upset',
     q: 'What is one thing about living with you that someone should know early?',
     sample: 'I need a little quiet after a long day before I am good company. It is rest, not distance.',
-    tip: 'Someone who can name a fault of their own, plainly and without drama, is showing you something valuable.',
-    calm: 'You are meeting a whole person, with habits. Notice whether you feel curious or alarmed. Both are information.',
+    tip: 'It takes courage to name your own fault. If they can do it simply, that is a good sign.',
+    calm: 'Every person has habits. Notice how you feel: do you want to know more, or are you worried? Both can teach you something.',
     more: [
       ['When you are upset, what do you need first?', (p) => pole(p.prefs.pace, 'A little quiet. Then I come back and talk properly.', 'To talk it through straight away. Silence makes it grow, for me.', 'It depends on the day. I will try to tell you which kind it is.')],
       ['What does rest look like for you?', (p) => pole(p.prefs.social, 'A quiet evening at home. I refill slowly.', 'People. A full house rests me more than an empty one.', 'A bit of both: company first, then quiet.')],
@@ -100,8 +100,8 @@ export const SECTIONS = [
   { id: 'guftagu', seed: 'guftagu-3:0', pref: 'topics', prefTitle: 'What you enjoy talking about',
     q: 'When something is bothering you, how do you usually bring it up?',
     sample: 'I usually wait a day, then say it plainly. I am trying to wait less and soften more.',
-    tip: 'You are reading how they speak about hard things, in the very act of doing it. That is the truest sample you will get.',
-    calm: 'If a message stings, read it again tomorrow before you answer. Text carries no tone of voice.',
+    tip: 'Look at how they write about hard things. This is how they may speak to you on a hard day.',
+    calm: 'If a message stings, read it again tomorrow before you answer. You cannot hear a person’s voice in a text.',
     more: [
       ['What do you most enjoy talking about?', (p) => 'Mostly ' + list(p.topics.map((t) => lc(optionLabel('topics', t)))) + '. I can go on for hours.'],
       ['How do you prefer to hear hard things?', (p) => pole(p.prefs.pace, 'Gently, and with a little warning. Then give me time.', 'Plainly, and soon. I would rather know today.', 'Kindly and clearly. I can take most things said that way.')],
@@ -110,8 +110,8 @@ export const SECTIONS = [
   { id: 'sulh', seed: 'sulh-3:0', pref: 'repair_style', prefTitle: 'After a disagreement',
     q: 'Describe a real disagreement with someone close to you. How did it end, and what would you do differently now?',
     sample: 'A sibling and I disagreed over a family duty. I went silent for a day, then asked to talk. We shared the work, and I apologised for disappearing. Now I say that I need time, instead of vanishing.',
-    tip: 'Notice whether they are the hero of their own story. The answers worth trusting usually include “I was wrong about…”.',
-    calm: 'You will disagree with this person one day. What matters is not whether, but how you both come back.',
+    tip: 'Do they only blame the other person? An honest answer often has the words “I was wrong about…”.',
+    calm: 'If you marry, you will disagree one day. What matters is how you both make peace again.',
     more: [
       ['How do you usually apologise?', (p) => SAY.repair[p.prefs.repair_style]],
       ['What helps you most after a disagreement?', (p) => optionLabel('repair_style', p.prefs.repair_style) + '. And knowing we are still on the same side.'],
@@ -120,8 +120,8 @@ export const SECTIONS = [
   { id: 'ghar', seed: 'ghar-3:0', pref: 'living', prefTitle: 'Where to live',
     q: 'What does a peaceful, ordinary evening at home look like to you?',
     sample: 'Dinner made together, prayers on time, phones away for an hour, and a little conversation about nothing important.',
-    tip: 'Marriages are mostly ordinary evenings. Ask yourself whether you could live inside the one they described.',
-    calm: 'Home, money and family are where real lives collide. A difference here is a conversation to have, not a door closing.',
+    tip: 'Marriage is mostly ordinary evenings. Could you be happy in the one they described?',
+    calm: 'Many couples disagree about home, money and family. A difference here is something to talk about. It does not mean no.',
     more: [
       ['Where would we live at first?', (p) => SAY.living[p.prefs.living]],
       ['How would we handle money?', (p) => SAY.money[p.prefs.money]],
@@ -130,7 +130,7 @@ export const SECTIONS = [
   { id: 'deen', seed: 'deen-3:0', pref: 'practice', prefTitle: 'Faith at home',
     q: 'What does a good day of faith look like for you, in ordinary life?',
     sample: 'Prayers on time, honest work, and one kindness nobody saw. On the days I manage that, I sleep well.',
-    tip: 'Do not measure. Two sincere people can describe very different days. Ask only whether the two days could share a home.',
+    tip: 'Do not compare whose faith is stronger. Two good people can have very different days. Ask only: could these two days fit in one home?',
     calm: 'Nobody here is being ranked, including you. Only Allah knows hearts.',
     more: [
       ['How do you hope faith will shape our home?', (p) => SAY.practice[p.prefs.practice]],
@@ -140,8 +140,8 @@ export const SECTIONS = [
   { id: 'ufuq', seed: 'ufuq-3:0', pref: 'children', prefTitle: 'Children',
     q: 'Where do you hope your life will be, five years from now?',
     sample: 'Settled in work I respect, in a home that feels calm, close to family, and insha’Allah beginning a family of our own.',
-    tip: 'Two good futures can still point in different directions. Better to see that now, kindly, than later.',
-    calm: 'Hopes are not promises. Hold what you hear with an open hand.',
+    tip: 'Two good plans can still go in different directions. It is kinder to see that now than later.',
+    calm: 'Hopes are not promises. Plans can change, theirs and yours.',
     more: [
       ['How do you feel about children, and when?', (p) => SAY.children[p.prefs.children]],
       ['How do you picture work and study for us both?', (p) => SAY.work[p.prefs.work]],
@@ -170,12 +170,12 @@ export function sampleReply(person, text, n) {
 
 // The guide's words at each turn of the road. Feelings run high here; the guide stays slow.
 export const GUIDE = {
-  start: 'Hearts move quickly here. Let your questions move slowly. One light at a time.',
+  start: 'Your heart may move fast here. Let your questions go slowly. One light at a time.',
   further: 'Seven answers are not a whole person. They are enough to decide one thing only: whether you would like to keep asking.',
   waitFurther: 'Waiting is part of this road. Make dua, and let the answer be whatever is good for you both.',
-  wali: 'Bringing your family in does not end your choice. It gives your choice company.',
+  wali: 'When your family joins, the choice is still yours. Now you do not have to make it alone.',
   waliWaiting: 'An elder who takes time is taking you seriously. Let them ask their questions.',
-  chat: 'Write as though both families could read every line. Not from fear. From respect.',
+  chat: 'Write as if both families could read every line. Do it out of respect, not fear.',
   decision: 'Before you answer: pray istikhara, sleep on it, and speak to someone who loves you enough to tell you the truth. There is no clock on this screen.',
   waitDecision: 'Whatever comes back, you asked honestly. That is already a good thing.',
   families: 'May Allah place goodness in what comes next. Go gently now: families arrive with their own hopes and fears.',
@@ -183,12 +183,12 @@ export const GUIDE = {
   forWali: 'Before you decide, ask them what they noticed, and what they are unsure of. Your calm is a gift to them now.',
   // 0.8.5: a word at every turn (owner, 9 Dec)
   admired: 'Someone read your words and their heart answered. Before you answer, pause: whisper a short dua, and ask Allah for what is good for you.',
-  answerInterest: 'They are waiting for your answer. Read them slowly, as you would wish to be read. A yes opens a gentle path; a "not for me" is kept private, and they are never shown it.',
+  answerInterest: 'They are waiting for your answer. Read them slowly, as you would wish to be read. A yes opens a gentle path; a “not for me” is kept private, and they are never told.',
   interestSent: 'You have taken a step, and the rest is not in your hands. Put your trust in Allah, and go on with your day.',
-  mutual: '“And among His signs is that He created for you, from yourselves, mates, that you may find tranquillity (sukoon) in them.” (Qur’an 30:21) Walk slowly. This is only the beginning of asking.',
-  photos: 'A face is a trust. Share it only when your heart and your wali are at ease, and lower your gaze in everything else.',
+  mutual: '“And among His signs is that He created for you spouses from among yourselves, so that you may find tranquility in them.” (Qur’an 30:21) Go slowly. This is only the beginning.',
+  photos: 'Your photo is an amanah, a trust. Share it only when you feel ready and your wali is comfortable with it.',
   waliPatience: 'Your patience is a gift to them. Good things grow slowly; keep them in your dua.',
-  parting: 'Ending gently is an act of mercy. Leave a few kind words if you can: the other person will carry them.',
+  parting: 'Ending gently is an act of mercy. Leave a few kind words if you can. The other person will remember them.',
 };
 
 // Words of hope for the one whose conversation was ended by the other person (0.8.5).

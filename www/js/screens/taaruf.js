@@ -87,7 +87,7 @@ export function Taaruf({ id }) {
       medal(0),
       spoken(`Sit with me a moment, ${S.profile.handle.split(' ')[0]}.`, 'h2', 'tq-say'),
       h('p', { class: 'tq-lead' }, 'I would like to know you a little, the way a kind elder asks over tea. A few gentle questions, and your card will write itself as we talk.'),
-      guide('Tap what is true. Pass over anything that is not ready to be said. You can change every answer later.')));
+      guide('Tap what is true. Skip anything you are not ready to say. You can change every answer later.')));
   }
 
   function show(n) {
@@ -188,7 +188,7 @@ export function Taaruf({ id }) {
       toast('Your card is written. Change it any time from Me.');
       back('#journey');
     };
-    skip.hidden = false; skip.textContent = 'See it as a prospect would';
+    skip.hidden = false; skip.textContent = 'See it as others would';
     skip.onclick = () => { S.taaruf.done = true; save(); go('#preview', true); };
     swap(h('div', { class: 'tq-q tq-review' },
       h('div', { class: 'tq-burst' }, medal(answered.length), sparks(12)),

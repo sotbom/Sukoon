@@ -197,8 +197,8 @@ export function noWaliSheet(id) {
   why.value = prev.reason || '';
   const ticks = P.NO_WALI_PLEDGES.map((text) => { const box = h('input', { type: 'checkbox' }); return { box, row: h('label', { class: 'pledge' }, box, h('span', {}, text)) }; });
   sheet((close) => h('div', { class: 'sheet-body' },
-    guide('This door is narrow on purpose. Someone will open their heart to you on the strength of what you promise here.'),
-    h('p', { class: 'muted' }, 'A wali is part of this path for everyone. If that is truly impossible for you, or would be used to wreck any match, you may go on alone, but only by carrying the responsibility yourself.'),
+    guide('This is a serious step. Another person will trust you because of what you promise here.'),
+    h('p', { class: 'muted' }, 'A wali is part of this path for everyone. If you truly cannot have one, or your family would stop every match, you may go on alone. But then the responsibility is yours.'),
     h('div', { class: 'wali-form' },
       h('label', {}, h('span', {}, 'Your situation'), cat),
       h('label', {}, h('span', {}, 'Your reason'), why),
@@ -212,7 +212,7 @@ export function noWaliSheet(id) {
           if (who?.live) { try { await Live.proceedWithoutWali(who); } catch (e) { return toast(e.message || 'That did not work. Try again.', 4500); } }
           else P.proceedWithoutWali(id);
         }
-        close(); haptic('success'); sfx.gentle(); toast('Recorded. Carry it well.'); refresh();
+        close(); haptic('success'); sfx.gentle(); toast('Saved. Please keep your word.'); refresh();
       } }, 'I take this responsibility'),
       S.noWali && h('button', { class: 'btn btn-quiet', onclick: async () => {
         if (!(await confirmSheet({ title: 'Take this declaration back?', body: 'Your reason is deleted from this device. Any conversation that rested on it closes until a wali approves.', yes: 'Take it back', no: 'Keep it', danger: true }))) return;
@@ -337,7 +337,7 @@ function stageCard(p, later) {
 
   if (stage === 'wali-declined') return card('wait',
     h('h2', {}, st.chat.length ? `${S.wali.name} has closed the conversation` : `${S.wali.name} has not approved`),
-    guide('This is a conversation to have at home, not a verdict. Ask what worries them, and listen before you answer.'),
+    guide('This does not have to be the end. Talk at home. Ask what worries them, and listen before you answer.'),
     h('button', { class: 'btn btn-primary', onclick: async () => {
       if (p.live) { try { await Live.askAgain(p); } catch (e) { return toast(e.message || 'That did not work. Try again.', 4500); } refresh(); return; }
       P.inviteWali(id); refresh();
@@ -361,7 +361,7 @@ function stageCard(p, later) {
     h('h2', {}, 'Before you talk'),
     guide('You are owed this before a single message. Take it to your own wali, and to prayer, before you answer.'),
     h('p', { class: 'stage-q' }, `${p.handle} is proceeding without a wali.`),
-    h('p', { class: 'prose-s' }, 'They have given their reason to the service, and their word that they are free and able to marry if this goes well, and will face their own family if it objects. The reason itself is private.'),
+    h('p', { class: 'prose-s' }, 'They have told Sukoon their reason, and the reason is private. They have given their word that they are free to marry, and that if their family objects, they will face it themselves.'),
     h('button', { class: 'btn btn-primary btn-big', onclick: () => { P.acknowledgePeerNoWali(id); haptic('success'); sfx.good(); refresh(); } }, 'I understand. Continue'),
     h('button', { class: 'btn-link', onclick: () => end('Step back from this introduction?', stepNote(p)) }, 'This is not for me'));
 
@@ -541,9 +541,9 @@ export function Wali({ id }) {
             h('summary', {}, `${ward} sent you their conversation`),
             h('p', { class: 'small muted' }, `${t.messages.length} messages, as it stood on ${new Date(t.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}. Anything written later is not here unless ${ward} sends it again.`),
             t.messages.map((m) => h('p', { class: 'wa-line' }, h('b', {}, (m.from === 'me' ? ward : p.handle) + ': '), m.text)))
-          : h('p', { class: 'prose-s' }, `Be patient with ${ward} while they get to know each other. Ask gently how it is going, and keep them in your du’a.`);
+          : h('p', { class: 'prose-s' }, `Be patient with ${ward} while they get to know each other. Ask gently how it is going, and keep them in your dua.`);
       })(),
-      guide('Approval is not a signature at the door. Stay near, ask how it is going, and listen for what is not being said.'),
+      guide('Your part does not end when you approve. Stay close, ask how it is going, and notice if something seems wrong.'),
       h('div', { class: 'stack wa-actions' },
         h('button', { class: 'btn btn-primary', onclick: () => back('#mutual-' + id) }, 'Leave it open'),
         h('button', { class: 'btn-link', onclick: async () => {
@@ -868,8 +868,8 @@ function endedBanner(p, c, w, bare = false) {
     !bare && h('button', { class: 'btn btn-primary', onclick: () => { go('#journey', true); refresh(); } }, 'Go to the married path'));
   if (r?.state === 'ended' && !c?.endedByMe) return h('div', { class: 'parting-banner', role: 'status' },
     h('span', { class: 'parting-lan', html: lantern('lilac', true) }),
-    h('h3', {}, `${p.handle} let Sukoon know the rishta did not go ahead`),
-    h('p', { class: 'muted small' }, 'It has come to rest, with respect on both sides.'),
+    h('h3', {}, `${p.handle} has ended the conversation`),   // true however it ended: told through the rishta sheet, ended or blocked
+    h('p', { class: 'muted small' }, 'The rishta did not go ahead. It has come to rest, with respect on both sides.'),
     h('ul', { class: 'parting-hope' }, PARTING_HOPE.map((t) => h('li', {}, t))),
     !bare && h('button', { class: 'btn btn-primary', onclick: () => go('#explore', true) }, 'Return to Explore'));
   const words = w?.reason && h('blockquote', { class: 'parting-words' }, w.reason);
@@ -905,8 +905,8 @@ function LiveChat(p) {
     const at = P.path(id).keyChangedAt;
     keyNote.classList.toggle('warn', !!at);
     keyNote.textContent = at
-      ? `${p.handle}'s security key changed on ${new Date(at).toLocaleDateString()}. This happens when someone sets up Sukoon again after a forgotten password. If you are unsure, ask them in your own words before you share anything personal.`
-      : 'Messages are locked on your phones. Nobody else can read them, not even Sukoon\'s team.';
+      ? `${p.handle}’s security key changed on ${new Date(at).toLocaleDateString()}. This happens when someone sets up Sukoon again after a forgotten password. If you are unsure, ask them in your own words before you share anything personal.`
+      : 'Messages are locked on your phones. Nobody else can read them, not even Sukoon’s team.';
   };
   const replyBar = h('div', { class: 'ch-replybar', hidden: true });
   const family = h('div', { class: 'ch-family', hidden: true, 'aria-live': 'polite' });
@@ -1040,7 +1040,7 @@ function LiveChat(p) {
   const menu = () => sheet((close) => h('div', { class: 'sheet-body' },
     h('p', { class: 'muted small' }, P.path(id).receipt
       ? `You shared a copy with your wali on ${fmtDate(P.path(id).receipt.at)}. They see no names.`
-      : 'Nobody can read this conversation but the two of you, not even Sukoon\'s team or a wali, unless you share a copy with your own wali.'),
+      : 'Nobody can read this conversation but the two of you, not even Sukoon’s team or a wali, unless you share a copy with your own wali.'),
     h('div', { class: 'stack' },
       h('button', { class: 'btn btn-quiet', onclick: async () => {
         close();
@@ -1172,7 +1172,7 @@ function endedRishtaSheet() {
 export function marriedSheet(p) {
   sheet((close) => h('div', { class: 'sheet-body center' },
     h('div', { class: 'de-art' }, h('span', { html: lantern('rose', true) }), h('span', { html: lantern('honey', true) })),
-    h('p', {}, p ? `Mubarak! You and ${p.handle} are married. Barakallahu lakuma wa baraka alaykuma wa jama'a baynakuma fi khayr.` : 'Mubarak! You are married. Barakallahu lakuma wa baraka alaykuma wa jama\'a baynakuma fi khayr.'),
+    h('p', {}, p ? `Mubarak! You and ${p.handle} are married. Barakallahu lakuma wa baraka alaykuma wa jama‘a baynakuma fi khayr.` : 'Mubarak! You are married. Barakallahu lakuma wa baraka alaykuma wa jama‘a baynakuma fi khayr.'),
     h('p', { class: 'muted small' }, 'You have left the matrimonial service. From now on Sukoon walks with you on the married path: renewing, talking, repair, rights, family, closeness and raising children.'),
     h('button', { class: 'btn btn-primary', onclick: () => { close(); go('#journey', true); refresh(); } }, 'Begin the married path')),
   { title: 'Mubarak' });

@@ -19,8 +19,8 @@ const lessonStep = (key) => LESSONS.flatMap((l) => l.steps).find((s) => s.save =
 export const CHAPTERS = [
   { id: 'roots', name: 'Roots', line: 'Where you come from.' },
   { id: 'days', name: 'Your days', line: 'What fills them.' },
-  { id: 'ahead', name: 'The home ahead', line: 'What you are walking toward.' },
-  { id: 'words', name: 'Your own words', line: 'What no list of answers can hold.' },
+  { id: 'ahead', name: 'The home ahead', line: 'What you hope for.' },
+  { id: 'words', name: 'Your own words', line: 'What a list of answers cannot say.' },
 ];
 
 export const TAARUF = [
@@ -36,7 +36,7 @@ export const TAARUF = [
     opts: ['Lahore', 'Karachi', 'Islamabad', 'Rawalpindi', 'Faisalabad', 'Multan', 'Peshawar', 'Quetta', 'Hyderabad', 'Sialkot', 'Gilgit', 'Elsewhere in Pakistan', 'Outside Pakistan'].map((c) => [c, c]),
     ack: 'A good place to begin from.' },
   { key: 'languages', chapter: 'roots', kind: 'many', from: 'languages', label: 'Languages', wrap: true,
-    say: 'Which languages feel like home on your tongue?',
+    say: 'Which languages feel like home to you?',
     sub: 'Choose every one you could argue, joke or pray in.',
     ack: 'The language you laugh in matters more than the one on your degree.' },
   { key: 'family_now', chapter: 'roots', kind: 'one', label: 'Family',
@@ -56,7 +56,7 @@ export const TAARUF = [
       ['study', 'Studying'], ['work', 'Working'], ['business', 'Running something of my own'],
       ['home', 'Caring for home and family'], ['between', 'Between things, for now'],
     ],
-    ack: 'All honest work is honourable. So is rest between seasons.' },
+    ack: 'All honest work is honourable. A time of rest is fine too.' },
   { key: 'stage', store: 'profile', chapter: 'days', kind: 'text', max: 120, label: 'In a few words', share: 'profile:stage',
     say: 'In a few words, what would you tell someone you do?',
     sub: 'This sits under your name on your card.',
@@ -74,17 +74,17 @@ export const TAARUF = [
   // ── The home ahead ──
   { key: 'work', chapter: 'ahead', kind: 'one', from: 'work', label: 'Work and study',
     say: 'Now look ahead. After marriage, how do you picture work and study, for both of you?',
-    ack: 'Two people’s plans, in one life. Noted.' },
+    ack: 'Good. Two people’s plans have to fit into one life.' },
   { key: 'living', chapter: 'ahead', kind: 'one', from: 'living', label: 'Where to live',
     say: 'And the roof over you both. Where do you picture living?',
     ack: 'Good to know before hearts get involved.' },
   { key: 'relocate', chapter: 'ahead', kind: 'one', from: 'relocate', label: 'Moving',
     say: 'If your spouse’s work or study called them elsewhere, would you go?',
-    ack: 'Neither answer is a virtue. It is simply true of you.' },
+    ack: 'Every answer here is fine. Thank you for being honest.' },
   { key: 'children', chapter: 'ahead', kind: 'one', from: 'children', label: 'Children',
     say: 'Children. What do you hope for?',
-    sub: 'A hope, not a promise. Life decides some of this for all of us.',
-    ack: 'Held gently.' },
+    sub: 'A hope, not a promise. Children are a gift from Allah, and He decides.',
+    ack: 'Thank you for telling me.' },
   { key: 'marital', chapter: 'ahead', kind: 'one', sensitive: true, label: 'Married before',
     say: 'Have you been married before?',
     sub: 'This stays private unless you choose to show it.',
@@ -93,8 +93,8 @@ export const TAARUF = [
 
   // ── Your own words ──
   { key: 'about', store: 'profile', chapter: 'words', kind: 'text', long: true, max: 700, label: 'In my words', share: 'profile:about',
-    say: 'Now the part no list can hold. How would someone who loves you describe you?',
-    sub: 'Two or three honest lines. A prospect reads this first.',
+    say: 'Now, in your own words. How would someone who loves you describe you?',
+    sub: 'Two or three honest lines. This is the first thing people read about you.',
     ph: 'I like slow mornings, strong chai, and people who can disagree kindly…',
     ack: 'That sounds like a person, not a biodata.' },
   { key: 'hopes', store: 'profile', chapter: 'words', kind: 'text', long: true, max: 700, label: 'The life I hope for', share: 'profile:hopes',
