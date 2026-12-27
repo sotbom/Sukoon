@@ -36,6 +36,7 @@ const P = {
   finger: '<path d="M7.5 5.2A8 8 0 0120 12v1.5M4.4 8.5A8 8 0 004 11v2.5M8 19.5c-.6-1.8-1-3.8-1-6v-1.5a5 5 0 0110 0v2M12 12v2.5c0 2.700.6 5 1.500 6.500M16.8 17.500c.2-.8.2-1.600.2-2.500M9.5 21c-.7-1.400-1.200-3.400-1.200-6"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   star: '<path d="M12 3l2.1 4.9L19 6l-1.9 4.9L21 12l-3.9 1.1L19 18l-4.9-1.9L12 21l-2.1-4.9L5 18l1.9-4.9L3 12l3.9-1.1L5 6l4.9 1.9z"/>',
+  bell: '<path d="M6 16.500V11a6 6 0 0112 0v5.500l1.500 1.500h-15zM10 20.500a2.200 2.200 0 004 0M12 5V3.200"/>',
   lantern: '<path d="M12 2.5v2M8.5 7.5c0-1.7 1.6-3 3.5-3s3.5 1.3 3.5 3M7.5 7.5h9l.8 10.2a1.5 1.5 0 01-1.5 1.6H8.2a1.5 1.5 0 01-1.5-1.6zM9.5 19.3l.6 2.2h3.8l.6-2.2M12 11c1.2 1.4 1.4 2.6 0 3.8-1.4-1.2-1.2-2.4 0-3.8z"/>',
   cards: '<rect x="4" y="7" width="13" height="13" rx="3"/><path d="M8 4h9a3 3 0 013 3v9"/>',
   compass: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
@@ -108,15 +109,29 @@ export function sheet(content, { title, onDismiss } = {}) {
     open.splice(i, 1);
     onDismiss?.(why === 'route' ? 'route' : undefined);
     wrap.classList.remove('show');
-    setTimeout(() => wrap.remove(), 260);
+    panel.classList.remove('dragging'); panel.style.transform = '';
+    setTimeout(() => wrap.remove(), 360);   // after the sheet has finished sliding away
   };
-  const wrap = h('div', { class: 'sheet-wrap', onclick: (e) => { if (e.target === wrap) close(); } },
-    h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true' },
-      h('div', { class: 'sheet-grip' }),
-      title && h('h3', { class: 'sheet-title' }, title),
-      typeof content === 'function' ? content(close) : content,
-    ),
+  const grip = h('div', { class: 'sheet-grip' });
+  const panel = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true' },
+    grip,
+    title && h('h3', { class: 'sheet-title' }, title),
+    typeof content === 'function' ? content(close) : content,
   );
+  const wrap = h('div', { class: 'sheet-wrap', onclick: (e) => { if (e.target === wrap) close(); } }, panel);
+  // Dragging the grip down closes the sheet, the same as a tap outside it.
+  let from = null, at = 0;
+  grip.addEventListener('pointerdown', (e) => { from = e.clientY; at = e.timeStamp; grip.setPointerCapture(e.pointerId); panel.classList.add('dragging'); });
+  grip.addEventListener('pointermove', (e) => { if (from != null) panel.style.transform = `translateY(${Math.max(0, e.clientY - from)}px)`; });
+  const drop = (e) => {
+    if (from == null) return;
+    const dy = e.clientY - from, quick = dy > 24 && dy / Math.max(1, e.timeStamp - at) > .5;
+    from = null;
+    panel.classList.remove('dragging'); panel.style.transform = '';
+    if (e.type === 'pointerup' && (dy > 90 || quick)) close();
+  };
+  grip.addEventListener('pointerup', drop);
+  grip.addEventListener('pointercancel', drop);
   document.getElementById('app').append(wrap);
   requestAnimationFrame(() => wrap.classList.add('show'));
   open.push(close);

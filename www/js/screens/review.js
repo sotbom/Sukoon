@@ -44,7 +44,7 @@ export function Review() {
     const hint = h('p', { class: 'hint' }, 'Say the meaning to yourself, then turn the card.');
     const fc = flashcard(card, light, () => { grade.hidden = false; hint.hidden = true; });
     const next = (known) => { haptic(known ? 'success' : 'light'); (known ? sfx.good : sfx.gentle)(); gradeCard(card.id, known); i++; draw(); };
-    main.replaceChildren(h('div', { class: 'rv-card' }, h('div', { class: 'fl-stage' }, fc), hint, grade));
+    main.replaceChildren(h('div', { class: 'rv-card' }, h('div', { class: 'fl-stage' + (queue.length - i > 1 ? ' deck' : '') + (queue.length - i > 2 ? ' more' : '') }, fc), hint, grade));
   }
 
   function finish() {

@@ -5,7 +5,7 @@ import { h, icon, haptic, toast, back, go, ordinal } from '../dom.js';
 import { S, completeLesson, lightLit, lessonUnlocked, setAnswer, upsertReflection, reflectionByKey, exploreOpen, canAppear, canExpress, lightNo, learner } from '../store.js';
 import { syncLights } from '../live.js';
 import { lessonById, cardById, scaleBand, scaleSay, passage } from '../content/journey.js';
-import { PAL, spot, lantern, starPath, sceneWeekend, weekendKnob } from '../art.js';
+import { PAL, spot, lantern, starPath, sceneWeekend, sceneDawn, weekendKnob } from '../art.js';
 import { sfx, ambience } from '../sound.js';
 import { sparks } from '../guide.js';
 
@@ -421,13 +421,13 @@ export function Lesson({ id }) {
   const cta = h('button', { class: 'btn btn-primary l-cta' }, 'Continue');
   const skip = h('button', { class: 'btn-link', hidden: true });
   const foot = h('footer', { class: 'l-foot' }, fb, h('div', { class: 'l-actions' }, cta, skip));
-  const wisp = h('div', { class: 'wisp', 'aria-hidden': 'true' });
+  const dawn = h('div', { class: 'l-dawn', 'aria-hidden': 'true', html: sceneDawn(light.color) });
 
   const el = h('section', { class: 'screen lesson', style: palVars(pal) },
     h('header', { class: 'l-top' },
       h('button', { class: 'icon-btn', 'aria-label': 'Close this step', onclick: () => back('#journey'), html: icon('x') }),
       beads),
-    wisp, body, foot);
+    dawn, body, foot);
 
   const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
   const runLeave = () => { if (onLeave) { const f = onLeave; onLeave = null; f(); } };
@@ -467,7 +467,9 @@ export function Lesson({ id }) {
     const step = lesson.steps[idx];
     body.replaceChildren(h('div', { class: 'l-step st-' + step.t }, STEP[step.t](step, api)));
     body.scrollTop = 0;
-    if (idx > 0) { wisp.classList.remove('go'); void wisp.offsetWidth; wisp.classList.add('go'); }
+    // The sun climbs with every step. It stays low behind long reading, and away where the step has its own scene.
+    dawn.className = 'l-dawn' + (step.scene ? ' off' : ['read', 'verse', 'story', 'reflect'].includes(step.t) ? ' low' : '');
+    dawn.style.setProperty('--p', (idx / lesson.steps.length).toFixed(3));
   }
 
   function advance() {
@@ -490,6 +492,8 @@ export function Lesson({ id }) {
     fb.className = 'l-fb';
     fb.replaceChildren();
     el.classList.add('is-done');
+    dawn.className = 'l-dawn';
+    dawn.style.setProperty('--p', 1);
 
     const rays = `<svg class="done-rays" viewBox="0 0 200 200" aria-hidden="true"><path d="${starPath(100, 100, 96, 70, 16)}" fill="${pal.soft}"/><path d="${starPath(100, 100, 74, 56, 8)}" fill="#fff" opacity=".85"/></svg>`;
     const items = [

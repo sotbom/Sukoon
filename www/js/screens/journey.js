@@ -9,6 +9,8 @@ import { taarufCount } from './taaruf.js';
 import { clouds } from '../guide.js';
 
 const BASE = 176, GAP = 116, TOP = 214; // px: banner zone, distance between steps, lantern zone
+const ARCH = 'M22 159Q1 159 1 138V90C1 58 52 54 98 38C126 28 139 17 145 3C151 17 164 28 192 38C238 54 289 58 289 90V138Q289 159 268 159Z';
+const arch = `<svg viewBox="0 0 290 160" preserveAspectRatio="none" aria-hidden="true"><path d="${ARCH}"/><path d="${ARCH}"/></svg>`;
 const doneStar = `<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="${starPath(12, 12, 10, 7.300)}" fill="#fff"/></svg>`;
 
 function lightSheet(light) {
@@ -66,7 +68,7 @@ export function Journey() {
     const lanternY = BASE + n * GAP + 62;
 
     // the thread: points are [x in %, y in px from the bottom of this light]
-    const pts = [[50, 0], [50, 64], ...xs.map((x, k) => [x, ys[k]]), [50, lanternY], [50, H]];
+    const pts = [[50, 0], [50, 64], ...xs.map((x, k) => [x, ys[k]]), [50, lanternY], ...(li < total - 1 ? [[50, H]] : [])];   // the last thread ends at its lantern
     const toPath = (P) => P.map(([x, y], i) => {
       const Y = H - y;
       if (!i) return `M${x} ${Y}`;
@@ -106,7 +108,7 @@ export function Journey() {
     },
       h('div', { class: 'j-sky' }),
       h('div', { class: 'j-thread', html: `<svg viewBox="0 0 100 ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="t-all" d="${toPath(pts)}"/>${donePts.length > 1 ? `<path class="t-glow" d="${toPath(donePts)}"/><path class="t-done" d="${toPath(donePts)}"/>${hasCur ? `<path class="t-pulse" d="${toPath(donePts)}"/>` : ''}` : ''}</svg>` }),
-      h('div', { class: 'j-banner' },
+      h('div', { class: 'j-banner' }, h('span', { class: 'j-arch', html: arch }),
         h('em', {}, `${ordinal[li]} light`),
         h('h2', {}, light.name, h('span', { class: 'ur', lang: 'ur' }, light.ur)),
         h('p', {}, light.gloss),
@@ -115,6 +117,7 @@ export function Journey() {
   });
 
   const foot = h('div', { class: 'j-ground', html: `<svg viewBox="0 0 320 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 50Q80 10 160 44T320 30V120H0Z" fill="#F8DCE3"/><path d="M0 82Q90 44 190 76T320 62V120H0Z" fill="#F3D3DC"/></svg>` },
+    h('span', { class: 'j-root', html: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${starPath(12, 12, 11, 8)}" fill="#fff"/><path d="${starPath(12, 12, 6, 4.3)}" fill="${PAL.rose.c}"/></svg>` }),
     h('p', {}, started ? 'Where you began' : 'Your path begins here'));
   const allLit = lit === total, written = LIGHTS.some((l) => l.soon);
   const summit = h('div', { class: 'j-summit' + (allLit ? ' is-lit' : '') },

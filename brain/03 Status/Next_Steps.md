@@ -112,6 +112,7 @@ updated: 2026-12-21
 
 **v0.16.1: Quran.com style Arabic (D-112).** **Tested** (`tests/arabic.test.mjs`, browser lessons walk). No database change. **Owner:** merge; the update reaches phones by itself. Then open Niyyah 1 (Ar-Rum 30:21) and Niyyah › Four reasons people marry (a hadith), and look at the Urdu names on the journey. Scholars still have to check every passage (V-05).
 **v0.16.2: words refined in every lesson and on the screens (D-113).** **Tested** (unit tests and browser walks). **Owner:** read the lessons on a phone. (Decided 27 Dec: nobody is asked to accept the privacy text again.) Scholars still have to check the lessons.
+**v0.17.0: design polish (D-114).** **Tested** (`tests/design.test.mjs`, `tests/browser-design.mjs`, and every other browser walk except `browser-quick`, V-11). No SQL step, no new APK. **Owner:** merge; the phone offers the update by itself. Then look at: the sunrise at the foot of a lesson, going back from a screen, pulling a sheet down by its handle, the ring in Explore, and Me.
 
 **v0.12.0: the seven lights revised, with story and passage pages (D-98).** **Tested** (`tests/lessons.test.mjs`, `tests/browser-lessons.mjs`). **Owner:** merge, build the APK, and read through the lessons (Me › prototype controls › unlock all helps). Then have scholars check every Arabic passage, translation and reference, and the seerah stories. No SQL step. **Later task:** tags for scholars and speakers on the profile (needs a database change).
 

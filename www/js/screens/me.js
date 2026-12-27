@@ -3,13 +3,13 @@
 import * as Quick from '../quick.js';
 import { quickSheet, offerAfterPassword } from './quickui.js';
 import { h, icon, go, back, toast, confirmSheet, refresh, sheet, withEye } from '../dom.js';
-import { S, save, resetAll, litCount, myCards, flushSave, canAppear, exploreLights, mayUnlock, learner, track, myLights, myLessons } from '../store.js';
+import { S, save, resetAll, litCount, lightLit, myCards, flushSave, canAppear, exploreLights, mayUnlock, learner, track, myLights, myLessons } from '../store.js';
 import { LIGHTS, scaleSay } from '../content/journey.js';
 import { TOPICS, optionLabel, randomHandle } from '../content/people.js';
 import { BRAND } from '../content/brand.js';
 import { chooseName } from '../components/name-picker.js';
 import { narrativePreview } from './profile.js';
-import { rosette, lantern } from '../art.js';
+import { PAL, rosette, lantern } from '../art.js';
 import { taarufByKey, TAARUF } from '../content/taaruf.js';
 import { taarufCount, taarufLabel } from './taaruf.js';
 import { soundOn, setSound } from '../sound.js';
@@ -176,9 +176,11 @@ const toggle = (on, fn, label) => {
   return input;
 };
 
+// A titled group of rows; nothing at all when every row in it is hidden.
+const group = (title, ...rows) => rows.some(Boolean) && h('div', { class: 'block' }, title && h('h2', { class: 'block-h' }, title), h('div', { class: 'rows' }, rows));
+
 export function Me() {
   const stats = [
-    [litCount(), `of ${myLights().length} lights lit`],
     [myLessons().filter((l) => S.lessons[l.id]).length, `of ${myLessons().length} steps taken`],
     [S.journal.length, 'private reflections'],
     [myCards().length, 'cards kept'],
@@ -194,9 +196,12 @@ export function Me() {
           h('button', { class: 'btn-link', onclick: () => chooseName(S.profile.handle, name => { S.profile.handle = name; save(); refresh(); }) }, 'Choose another name'))),
       h('div', { class: 'block' },
         h('h2', { class: 'block-h' }, 'Your path, privately'),
+        h('div', { class: 'me-lights' },
+          h('span', { 'aria-hidden': 'true', html: myLights().map((l) => lantern(l.color, lightLit(l), lightLit(l) ? 'on' : '').replace('<svg ', `<svg style="--c:${PAL[l.color].c}" `)).join('') }),
+          h('p', {}, h('b', {}, litCount()), ` of ${myLights().length} lights lit`)),
         h('div', { class: 'stats' }, stats.map(([n, l]) => h('div', {}, h('b', {}, n), h('span', {}, l)))),
         h('p', { class: 'muted small' }, 'Only you see this. It counts effort, not worth.')),
-      h('div', { class: 'rows' },
+      group('',
         // Only the row is hidden here; every admin action is checked by the database (supabase/11_admin.sql).
         S.admin && h('button', { class: 'row', onclick: () => go('#admin') },
           h('span', { class: 'row-ic on', html: icon('shield', 18) }),
@@ -208,7 +213,7 @@ export function Me() {
           h('span', { class: 'row-main' }, h('b', {}, 'Why you are here: to learn'), h('small', {}, track() === 'married' ? 'The path for married people. Change it here' : 'The path before marriage. Change it, or start looking for a match')),
           h('span', { class: 'row-go', html: icon('next', 18) })),
         !learner() && h('button', { class: 'row', onclick: () => go('#notices') },
-          h('span', { class: 'row-ic' + (Notices.unread() ? ' on' : ''), html: icon('star', 18) }),
+          h('span', { class: 'row-ic' + (Notices.unread() ? ' on' : ''), html: icon('bell', 18) }),
           h('span', { class: 'row-main' }, h('b', {}, Notices.unread() ? `Notices (${Notices.unread()} new)` : 'Notices'), h('small', {}, 'Interest, replies, your wali and your daily review')),
           h('span', { class: 'row-go', html: icon('next', 18) })),
         // Warnings and notes from the team, with "Give my side" (0.11.0, D-96).
@@ -222,17 +227,19 @@ export function Me() {
           toast(ok ? 'Notifications are on. They never show a name or a message.' : 'Notifications were not allowed. You can allow them in Android settings.', 4200);
           refresh();
         } },
-          h('span', { class: 'row-ic' + (Push.isOn() ? ' on' : ''), html: icon('star', 18) }),
+          h('span', { class: 'row-ic' + (Push.isOn() ? ' on' : ''), html: icon('bell', 18) }),
           h('span', { class: 'row-main' }, h('b', {}, Push.isOn() ? 'Notifications are on' : 'Turn on notifications'),
             h('small', {}, Push.isOn() ? 'Tap to turn them off on this phone' : 'When the app is closed. They never show a name or a message.')),
           h('span', { class: 'row-go', html: icon('next', 18) })),
+        ),
+      group('Your introduction',
         !learner() && h('button', { class: 'row', onclick: () => go('#taaruf') },
-          h('span', { class: 'row-ic on', html: icon('star', 18) }),
+          h('span', { class: 'row-ic on', html: icon('chat', 18) }),
           h('span', { class: 'row-main' }, h('b', {}, S.taaruf.done ? 'Tell me about you, again' : 'Tell me about you'), h('small', {}, `${taarufCount()} of ${TAARUF.length} answered. A short conversation that writes your card.`)),
           h('span', { class: 'row-go', html: icon('next', 18) })),
         ...(learner() ? [] : [['#profile','pen','My introduction & requirements','Write your own words and choose what to share'],['#preview','eye','See my card as others see it','Exactly what another person can read'],['#photos','photo','My photo','Your own photo; shown only when you and one person both agree']].map(([route,ic,title,desc]) => h('button',{class:'row',onclick:()=>go(route)},h('span',{class:'row-ic',html:icon(ic,18)}),h('span',{class:'row-main'},h('b',{},title),h('small',{},desc)),h('span',{class:'row-go',html:icon('next',18)})))),
         !learner() && h('button', { class: 'row', onclick: () => go('#card') },
-          h('span', { class: 'row-ic', html: icon('eye', 18) }),
+          h('span', { class: 'row-ic', html: icon('cards', 18) }),
           h('span', { class: 'row-main' }, h('b', {}, 'My discovery card'), h('small', {}, 'What a stranger would see, and nothing more')),
           h('span', { class: 'row-go', html: icon('next', 18) })),
         // In a conversation the switch is not offered at all (D-73); the server refuses it too (script 04).
@@ -245,13 +252,15 @@ export function Me() {
           h('span', { class: 'row-ic', html: icon('lock', 18) }),
           h('span', { class: 'row-main' }, h('b', {}, 'Visible in Explore'), h('small', {}, `Opens after your third light. You have lit ${exploreLights()} of 7. Until then you can look around Explore, and nobody sees you.`))),
         Live.active() && !Live.openChatId() && (S.live.visible || canAppear()) && h('div', { class: 'row' },
-          h('span', { class: 'row-ic' + (S.live.visible ? ' on' : ''), html: icon('eye', 18) }),
+          h('span', { class: 'row-ic' + (S.live.visible ? ' on' : ''), html: icon('compass', 18) }),
           h('span', { class: 'row-main' }, h('b', {}, 'Visible in Explore'), h('small', {}, S.live.visible ? 'Other people here can read your card. Switch off to step out.' : Live.browsing() ? 'Off. You can look around, and nobody can see your card.' : 'Off. Nobody can see your card, and you see nobody.')),
           toggle(S.live.visible, async (v) => {
             if (v) { visibleSheet(() => refresh()); refresh(); return; } // the sheet asks first; the switch settles when it closes
             try { await Live.setVisible(false); toast('You are out of Explore'); } catch (e) { toast(e.message || 'That did not work.'); }
             refresh();
           }, 'Visible in Explore')),
+        ),
+      group('Safety and account',
         canVault() && h('button', { class: 'row', onclick: () => keySheet() },
           h('span', { class: 'row-ic', html: icon('lock', 18) }),
           h('span', { class: 'row-main' }, h('b', {}, hasVault() ? `Signed in as ${vaultId()}` : 'Lock this app with a password'), h('small', {}, hasVault() ? (S.account?.pending ? 'Locked on this phone. Your account is created when you are next online' : S.session ? 'Account active on the server. Locked with your password. Switch account here' : 'Locked with your password') : 'Get a sign-in ID, create your account and encrypt everything kept on this phone')),
