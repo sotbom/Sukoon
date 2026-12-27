@@ -47,30 +47,32 @@ const list = (...items) => `<ul class="sy-list">${items.map((i) => `<li>${i}</li
 const moral = (t) => `<p class="sy-moral">${t}</p>`;
 // The Arabic, its translation and its reference, as one framed block. Every passage must be checked
 // by a scholar before release (owner, 16 Dec 2026).
+// Qur'an text is copied exactly from the King Fahd Complex's own Hafs text, because the Mushaf font is made for that spelling
+// (D-112). Never retype it: tests/arabic.test.mjs compares every verse with tests/fixtures/mushaf-verses.json.
 export function passage({ ar, en, ref, kind = 'quran' }) {
   const tag = kind === 'hadith' ? 'Hadith' : 'Qur’an';
   return `<figure class="vr vr-${kind}"><span class="vr-tag">${tag}</span>`
     + `<p class="vr-ar" dir="rtl" lang="ar">${ar}</p><p class="vr-en">“${en}”</p><figcaption>${ref}</figcaption></figure>`;
 }
 const AYAH = {
-  fath1: { ar: 'إِنَّا فَتَحْنَا لَكَ فَتْحًا مُّبِينًا', en: 'Indeed, We have given you a clear victory.', ref: 'Al-Fath 48:1' },
-  hujurat13: { ar: 'يَا أَيُّهَا النَّاسُ إِنَّا خَلَقْنَاكُم مِّن ذَكَرٍ وَأُنثَىٰ وَجَعَلْنَاكُمْ شُعُوبًا وَقَبَائِلَ لِتَعَارَفُوا ۚ إِنَّ أَكْرَمَكُمْ عِندَ اللَّهِ أَتْقَاكُمْ', en: 'O people, We created you from a male and a female, and made you nations and tribes so that you may know one another. The most honoured of you with Allah is the one who is most mindful of Him.', ref: 'Al-Hujurat 49:13' },
+  fath1: { ar: 'إِنَّا فَتَحۡنَا لَكَ فَتۡحࣰا مُّبِينࣰا', en: 'Indeed, We have given you a clear victory.', ref: 'Al-Fath 48:1' },
+  hujurat13: { ar: 'يَٰٓأَيُّهَا ٱلنَّاسُ إِنَّا خَلَقۡنَٰكُم مِّن ذَكَرࣲ وَأُنثَىٰ وَجَعَلۡنَٰكُمۡ شُعُوبࣰا وَقَبَآئِلَ لِتَعَارَفُوٓاْۚ إِنَّ أَكۡرَمَكُمۡ عِندَ ٱللَّهِ أَتۡقَىٰكُمۡۚ', en: 'O people, We created you from a male and a female, and made you nations and tribes so that you may know one another. The most honoured of you with Allah is the one who is most mindful of Him.', ref: 'Al-Hujurat 49:13' },
   fourthings: { kind: 'hadith', ar: 'تُنْكَحُ الْمَرْأَةُ لِأَرْبَعٍ: لِمَالِهَا، وَلِحَسَبِهَا، وَلِجَمَالِهَا، وَلِدِينِهَا، فَاظْفَرْ بِذَاتِ الدِّينِ تَرِبَتْ يَدَاكَ', en: 'A woman is married for four things: her wealth, her family status, her beauty and her deen. Choose the one with deen, and you will succeed.', ref: 'Sahih al-Bukhari 5090' },
   proposes: { kind: 'hadith', ar: 'إِذَا خَطَبَ إِلَيْكُمْ مَنْ تَرْضَوْنَ دِينَهُ وَخُلُقَهُ فَزَوِّجُوهُ، إِلَّا تَفْعَلُوا تَكُنْ فِتْنَةٌ فِي الْأَرْضِ وَفَسَادٌ عَرِيضٌ', en: 'If someone whose deen and character you are pleased with proposes to you, then marry (your daughter) to him. If you do not, there will be trouble on earth and great harm.', ref: 'Jami‘ at-Tirmidhi 1084' },
-  rum21: { ar: 'وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً وَرَحْمَةً', en: 'And among His signs is that He created for you spouses from among yourselves, so that you may find tranquility in them, and He placed between you affection and mercy.', ref: 'Ar-Rum 30:21' },
-  nisa128: { ar: 'فَلَا جُنَاحَ عَلَيْهِمَا أَن يُصْلِحَا بَيْنَهُمَا صُلْحًا ۚ وَالصُّلْحُ خَيْرٌ', en: 'There is no blame on them if they make peace between themselves, and peace is best.', ref: 'An-Nisa 4:128' },
-  baqarah233: { ar: 'فَإِنْ أَرَادَا فِصَالًا عَن تَرَاضٍ مِّنْهُمَا وَتَشَاوُرٍ فَلَا جُنَاحَ عَلَيْهِمَا', en: 'If both parents wish to stop breastfeeding the child, by mutual consent and consultation, there is no blame on them.', ref: 'Al-Baqarah 2:233' },
-  baqarah187: { ar: 'هُنَّ لِبَاسٌ لَّكُمْ وَأَنتُمْ لِبَاسٌ لَّهُنَّ', en: 'They are a garment for you, and you are a garment for them.', ref: 'Al-Baqarah 2:187' },
-  nisa19: { ar: 'وَعَاشِرُوهُنَّ بِالْمَعْرُوفِ', en: 'And live with them in kindness.', ref: 'An-Nisa 4:19' },
-  taha94: { ar: 'يَبْنَؤُمَّ لَا تَأْخُذْ بِلِحْيَتِي وَلَا بِرَأْسِي', en: 'O son of my mother, do not seize me by my beard or my head. I feared you would say that I had divided the Children of Israel.', ref: 'Ta-Ha 20:94' },
-  araf151: { ar: 'رَبِّ اغْفِرْ لِي وَلِأَخِي', en: 'My Lord, forgive me and my brother.', ref: 'Al-A‘raf 7:151' },
+  rum21: { ar: 'وَمِنۡ ءَايَٰتِهِۦٓ أَنۡ خَلَقَ لَكُم مِّنۡ أَنفُسِكُمۡ أَزۡوَٰجࣰا لِّتَسۡكُنُوٓاْ إِلَيۡهَا وَجَعَلَ بَيۡنَكُم مَّوَدَّةࣰ وَرَحۡمَةًۚ', en: 'And among His signs is that He created for you spouses from among yourselves, so that you may find tranquility in them, and He placed between you affection and mercy.', ref: 'Ar-Rum 30:21' },
+  nisa128: { ar: 'فَلَا جُنَاحَ عَلَيۡهِمَآ أَن يُصۡلِحَا بَيۡنَهُمَا صُلۡحࣰاۚ وَٱلصُّلۡحُ خَيۡرࣱۗ', en: 'There is no blame on them if they make peace between themselves, and peace is best.', ref: 'An-Nisa 4:128' },
+  baqarah233: { ar: 'فَإِنۡ أَرَادَا فِصَالًا عَن تَرَاضࣲ مِّنۡهُمَا وَتَشَاوُرࣲ فَلَا جُنَاحَ عَلَيۡهِمَاۗ', en: 'If both parents wish to stop breastfeeding the child, by mutual consent and consultation, there is no blame on them.', ref: 'Al-Baqarah 2:233' },
+  baqarah187: { ar: 'هُنَّ لِبَاسࣱ لَّكُمۡ وَأَنتُمۡ لِبَاسࣱ لَّهُنَّۗ', en: 'They are a garment for you, and you are a garment for them.', ref: 'Al-Baqarah 2:187' },
+  nisa19: { ar: 'وَعَاشِرُوهُنَّ بِٱلۡمَعۡرُوفِۚ', en: 'And live with them in kindness.', ref: 'An-Nisa 4:19' },
+  taha94: { ar: 'يَبۡنَؤُمَّ لَا تَأۡخُذۡ بِلِحۡيَتِي وَلَا بِرَأۡسِيٓۖ إِنِّي خَشِيتُ أَن تَقُولَ فَرَّقۡتَ بَيۡنَ بَنِيٓ إِسۡرَٰٓءِيلَ', en: 'O son of my mother, do not seize me by my beard or my head. I feared you would say that I had divided the Children of Israel.', ref: 'Ta-Ha 20:94' },
+  araf151: { ar: 'رَبِّ ٱغۡفِرۡ لِي وَلِأَخِي', en: 'My Lord, forgive me and my brother.', ref: 'Al-A‘raf 7:151' },
   family: { kind: 'hadith', ar: 'خَيْرُكُمْ خَيْرُكُمْ لِأَهْلِهِ، وَأَنَا خَيْرُكُمْ لِأَهْلِي', en: 'The best of you are those who are best to their families, and I am the best of you to my family.', ref: 'Jami‘ at-Tirmidhi 3895, narrated by Aisha; also Ibn Majah 1977' },
   home: { kind: 'hadith', ar: 'كَانَ يَكُونُ فِي مِهْنَةِ أَهْلِهِ، فَإِذَا حَضَرَتِ الصَّلاَةُ خَرَجَ إِلَى الصَّلاَةِ', en: 'He used to be <em class="pk">busy serving his family</em>, and when the time for prayer came, he went out to pray.', ref: 'Sahih al-Bukhari 676' },
   // the married path, lights 4 to 7 (0.14.1, D-108). A scholar must check each before release.
-  nisa4: { ar: 'وَآتُوا النِّسَاءَ صَدُقَاتِهِنَّ نِحْلَةً', en: 'And give the women their mahr as a free gift.', ref: 'An-Nisa 4:4' },
+  nisa4: { ar: 'وَءَاتُواْ ٱلنِّسَآءَ صَدُقَٰتِهِنَّ نِحۡلَةࣰۚ', en: 'And give the women their mahr as a free gift.', ref: 'An-Nisa 4:4' },
   spend: { kind: 'hadith', ar: 'إِذَا أَنْفَقَ الرَّجُلُ عَلَى أَهْلِهِ يَحْتَسِبُهَا فَهُوَ لَهُ صَدَقَةٌ', en: 'When a man spends on his family, hoping for Allah’s reward, it is charity for him.', ref: 'Sahih al-Bukhari 55' },
-  shura: { ar: 'وَأَمْرُهُمْ شُورَىٰ بَيْنَهُمْ', en: '…and whose affairs are decided by consultation among themselves.', ref: 'Ash-Shura 42:38' },
-  isra23: { ar: 'وَقَضَىٰ رَبُّكَ أَلَّا تَعْبُدُوا إِلَّا إِيَّاهُ وَبِالْوَالِدَيْنِ إِحْسَانًا', en: 'Your Lord has commanded that you worship none but Him, and that you be good to your parents.', ref: 'Al-Isra 17:23' },
+  shura: { ar: 'وَأَمۡرُهُمۡ شُورَىٰ بَيۡنَهُمۡ', en: '…and whose affairs are decided by consultation among themselves.', ref: 'Ash-Shura 42:38' },
+  isra23: { ar: 'وَقَضَىٰ رَبُّكَ أَلَّا تَعۡبُدُوٓاْ إِلَّآ إِيَّاهُ وَبِٱلۡوَٰلِدَيۡنِ إِحۡسَٰنًاۚ', en: 'Your Lord has commanded that you worship none but Him, and that you be good to your parents.', ref: 'Al-Isra 17:23' },
   brother: { kind: 'hadith', ar: 'لَا يُؤْمِنُ أَحَدُكُمْ حَتَّى يُحِبَّ لِأَخِيهِ مَا يُحِبُّ لِنَفْسِهِ', en: 'None of you truly believes until he loves for his brother what he loves for himself.', ref: 'Sahih al-Bukhari 13' },
   notfarak: { kind: 'hadith', ar: 'لَا يَفْرَكْ مُؤْمِنٌ مُؤْمِنَةً، إِنْ كَرِهَ مِنْهَا خُلُقًا رَضِيَ مِنْهَا آخَرَ', en: 'A believing man should not hate a believing woman. If he dislikes one of her habits, he will be pleased with another.', ref: 'Sahih Muslim 1469' },
   secret: { kind: 'hadith', ar: 'إِنَّ مِنْ أَشَرِّ النَّاسِ عِنْدَ اللَّهِ مَنْزِلَةً يَوْمَ الْقِيَامَةِ الرَّجُلَ يُفْضِي إِلَى امْرَأَتِهِ وَتُفْضِي إِلَيْهِ ثُمَّ يَنْشُرُ سِرَّهَا', en: 'Among the worst people in Allah’s sight on the Day of Judgement is a man who is close with his wife, and she with him, and then he spreads her secret.', ref: 'Sahih Muslim 1437' },
@@ -79,7 +81,7 @@ const AYAH = {
   shepherd: { kind: 'hadith', ar: 'كُلُّكُمْ رَاعٍ، وَكُلُّكُمْ مَسْئُولٌ عَنْ رَعِيَّتِهِ', en: 'Each of you is a shepherd, and each of you is responsible for his flock.', ref: 'Sahih al-Bukhari 893' },
   mercyyoung: { kind: 'hadith', ar: 'لَيْسَ مِنَّا مَنْ لَمْ يَرْحَمْ صَغِيرَنَا وَيُوَقِّرْ كَبِيرَنَا', en: 'He is not one of us who does not show mercy to our young and respect to our elders.', ref: 'Jami‘ at-Tirmidhi 1919' },
   merciful: { kind: 'hadith', ar: 'مَنْ لَا يَرْحَمُ لَا يُرْحَمُ', en: 'Whoever does not show mercy will not be shown mercy.', ref: 'Sahih al-Bukhari 5997' },
-  tahrim6: { ar: 'يَا أَيُّهَا الَّذِينَ آمَنُوا قُوا أَنفُسَكُمْ وَأَهْلِيكُمْ نَارًا', en: 'O you who believe, protect yourselves and your families from a Fire.', ref: 'At-Tahrim 66:6' },
+  tahrim6: { ar: 'يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُواْ قُوٓاْ أَنفُسَكُمۡ وَأَهۡلِيكُمۡ نَارࣰا', en: 'O you who believe, protect yourselves and your families from a Fire.', ref: 'At-Tahrim 66:6' },
   ummsalamah: { kind: 'hadith', ar: 'يَا نَبِيَّ اللَّهِ، أَتُحِبُّ ذَلِكَ؟ اخْرُجْ ثُمَّ لَا تُكَلِّمْ أَحَدًا مِنْهُمْ كَلِمَةً حَتَّى تَنْحَرَ بُدْنَكَ وَتَدْعُوَ حَالِقَكَ فَيَحْلِقَكَ', en: 'O Prophet of Allah, do you want them to do it? Go out. Do not say a word to anyone. Sacrifice your animal, and call your barber to shave your head.', ref: 'Sahih al-Bukhari 2731' },
 };
 
