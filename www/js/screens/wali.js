@@ -22,6 +22,7 @@ import { quickSheet } from './quickui.js';
 import { waliEvents } from '../wali-events.js';
 import * as Privacy from '../privacy.js';
 import * as Update from '../update.js';
+import { helpSheet } from './help.js';
 
 const TABS = [['home', 'Events', 'star'], ['invite', 'Invite', 'plus'], ['notices', 'Notices', 'chat'], ['settings', 'Settings', 'me']];
 let tab = null;                 // kept while the app is open, so a redraw stays on the same tab
@@ -190,6 +191,7 @@ export function WaliHome(onSwitch, onBack) {
       hasVault() && row('refresh', 'Switch account', 'Keep this one locked here, and open another', () => switchAccount()),
       hasVault() && row('shield', 'Lock now', 'Ask for the password before anyone opens it', async () => { await settled(); location.reload(); }),
       hasVault() && row('door', 'Sign out of this phone', 'Your account stays on the server; sign in again any time', () => signOut()),
+      row('heart', 'If someone needs help', 'If a person is not safe at home, or is being forced into a marriage', () => helpSheet()),
       S.session && row('trash', 'Delete my account', 'Deleted for good after 14 days. The person you stand beside can invite someone else straight away', () => deleteAccount()),
       Update.available() && row('refresh', 'Check for updates', `Version ${BRAND.version}. See if a newer one is ready`, () => Update.check({ manual: true })),
       !hasVault() && canVault() && row('lock', 'Create my sign-in ID', 'An ID and a password; no email or phone number', () => { S.keyAsked = false; save(); onSwitch(); })),

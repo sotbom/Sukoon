@@ -14,6 +14,7 @@ import { taarufByKey, TAARUF } from '../content/taaruf.js';
 import { taarufCount, taarufLabel } from './taaruf.js';
 import { soundOn, setSound } from '../sound.js';
 import { waliSheet, noWaliSheet } from './together.js';
+import { helpSheet } from './help.js';
 import { canVault, hasVault, vaultId, removeVault, settled, lockNow } from '../vault.js';
 import { backupNow } from '../backup.js';
 import { changePassword } from '../password.js';
@@ -278,6 +279,10 @@ export function Me() {
         !learner() && S.wali && h('button', { class: 'row', onclick: () => waliSheet() },
           h('span', { class: 'row-ic', html: icon('shield', 18) }),
           h('span', { class: 'row-main' }, h('b', {}, 'My wali'), h('small', {}, `${S.wali.name}, ${S.wali.relation.toLowerCase()}. See, change or remove this contact`)),
+          h('span', { class: 'row-go', html: icon('next', 18) })),
+        h('button', { class: 'row', onclick: () => helpSheet() },
+          h('span', { class: 'row-ic', html: icon('heart', 18) }),
+          h('span', { class: 'row-main' }, h('b', {}, 'If you need help'), h('small', {}, 'If you are not safe at home, or are being forced into a marriage')),
           h('span', { class: 'row-go', html: icon('next', 18) })),
         h('button', { class: 'row', onclick: () => go('#about') },
           h('span', { class: 'row-ic', html: icon('info', 18) }),

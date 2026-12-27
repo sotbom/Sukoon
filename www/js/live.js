@@ -536,12 +536,12 @@ export async function endChat(p, reason, share) {
   await pullChat(p).catch(() => {});
   S.people[p.id] = 'ended'; save();
 }
+// Without a shared path (someone in Explore, 0.18.0, D-115) the server is told who the person is, not which path.
 export async function block(p) {
-  await Srv.blockPerson(p.pathId);
-  await pullChat(p).catch(() => {});
+  if (p.pathId) { await Srv.blockPerson(p.pathId); await pullChat(p).catch(() => {}); } else await Srv.blockProfile(p.uid);
   S.people[p.id] = 'ended'; save();
 }
-export const report = (p, category, note) => Srv.reportPerson(p.pathId, category, note);
+export const report = (p, category, note) => (p.pathId ? Srv.reportPerson(p.pathId, category, note) : Srv.reportCard(p.uid, category, note));
 // The messages on this phone that a report can share (D-91): readable, not deleted, oldest first.
 export const reportable = (p) => (P.path(p.id).lchat || []).filter((m) => m.id > 0 && !m.deleted && !m.locked && m.text);
 // A report with chosen messages. The server proves each one against the fingerprint it kept when it was sent.

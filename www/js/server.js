@@ -618,3 +618,15 @@ export const rishtaOutcome = (pathId) => rpc33('rishta_outcome', { p_path: pathI
 // answer: 'waiting' (still talking, ask me later), 'married' (both must say it) or 'ended'; reason only with 'ended'.
 export const tellRishta = (pathId, answer, reason) => rpc33('tell_rishta', { p_path: pathId, p_answer: answer, p_reason: reason || null });
 export const adminRishta = () => rpc33('admin_rishta').catch((e) => { if (e.kind === 'missing') return null; throw e; });
+
+// v0.18.0 (step 34, D-115): report or block someone in Explore, with whom there is no shared path yet.
+const rpc34 = async (name, body = {}) => {
+  const r = await rest('rpc/' + name, { method: 'POST', body });
+  if (!r.ok) {
+    if (r.status === 404) throw new ServerError('missing', 'This part of Sukoon is not ready on the server yet. Please tell the Sukoon team (step 34).');
+    throw said(r, 'That did not work (' + r.status + ').');
+  }
+  return r.json;
+};
+export const reportCard = (uid, category, note) => rpc34('report_card', { p_person: uid, p_category: category, p_note: note || null });
+export const blockProfile = (uid) => rpc34('block_profile', { p_person: uid });
