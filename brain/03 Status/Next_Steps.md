@@ -117,6 +117,8 @@ updated: 2026-12-21
 
 **v0.19.0: one family number each (D-116).** **Tested** (`supabase/tests/35_family_numbers.test.sql`, `tests/browser-family-numbers.mjs`). **Owner:** merge after 0.18.0; Supabase runs step 35 by itself. Then with two test accounts that both said yes to their families: each gives a number in the conversation; both open together.
 
+**v0.20.0: the living sky (D-117).** **Tested** (`tests/sky.test.mjs` and the browser walks). No SQL step, no new APK. **Owner:** merge after 0.19.0. On a phone, open the app at different hours; check that the clock at the top of the screen stays readable at night, and tap the sun or moon on the path to keep one time of day.
+
 **v0.12.0: the seven lights revised, with story and passage pages (D-98).** **Tested** (`tests/lessons.test.mjs`, `tests/browser-lessons.mjs`). **Owner:** merge, build the APK, and read through the lessons (Me › prototype controls › unlock all helps). Then have scholars check every Arabic passage, translation and reference, and the seerah stories. No SQL step. **Later task:** tags for scholars and speakers on the profile (needs a database change).
 
 **Backlog (owner idea, 12 Dec, not for now):** show in Explore only people whose non-negotiables are the same or similar to mine, so each person's Explore fits them (D-86). Needs a clear list of which answers count as non-negotiable, and the owner's yes on how strict "similar" is.

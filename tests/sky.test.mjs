@@ -1,4 +1,4 @@
-// The living sky (D-116): the sun of each Pakistani city, the eight times of day, a blend without jumps,
+// The living sky (D-117): the sun of each Pakistani city, the eight times of day, a blend without jumps,
 // and writing that can be read at every minute.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -82,4 +82,10 @@ test('writing can be read at every minute, on the sky, the page and the cards', 
   }
   for (const [a, b] of [['on', 'btn'], ['cream-ink', 'cream-2'], ['brass-deep', 'cream-3'], ['ok', 'ok-soft'], ['warm', 'warm-soft'], ['off-ink', 'off'], ['ap', 'ap-s'], ['ac', 'ac-s'], ['on', 'rose-deep']]) need(`${a} on ${b}`, night[a], night[b], 4.5);
   assert.deepEqual(Object.fromEntries(low), {});
+});
+
+test('no card or bar has a fixed white background: it would glare at night', () => {
+  const allowed = /switch::after|sc-range|sky-day|motes|tk-|pin-dot|j-lantern|\.rip/;   // knobs, sparks, the full-screen warning
+  const white = css.split('\n').filter((l) => /background(-color)?:\s*(#fff\b|white\b|rgba\(255, ?255, ?255)/i.test(l) && !allowed.test(l));
+  assert.deepEqual(white.map((l) => l.trim().slice(0, 60)), []);
 });

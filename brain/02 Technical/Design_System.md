@@ -76,6 +76,16 @@ Buttons `.btn`, `.btn-primary`, `.btn-quiet`, `.btn-danger`, `.btn-link` (min he
 - Every `@keyframes` name must be used once: a second one silently replaces the first (tested).
 - The names on the path sit under a pointed arch (`.j-arch`), like every other drawing.
 
+## 6a. The living sky (0.20.0, D-117)
+
+- `sun.js` works out the sun for the region in Me (no location permission; no region: the middle of Pakistan; "Outside Pakistan": usual hours on the phone's clock).
+- `sky.js` holds the colours (`LOOKS`) and sets them as CSS variables on `<html>` every minute, blended between two times of day. `html.dark` in `app.css` holds the other night colours. `data-sky` names the time of day.
+- Twice a day the writing changes between dark and light. That is one 4-second fade (a plain switch in Stillness).
+- **Rules for new styles:** no fixed white, cream or lilac. Cards `--paper`, see-through white `rgba(var(--w), x)`, warm notes `--cream…`, main button `--btn` with `--on`, words on any filled colour `--on`. In drawings, `PAL.dk` is the fixed dark shade; `PAL.soft` and `PAL.deep` change at night.
+- From noon to sunset no colour of the sky, writing or buttons may be blue (tested). The lights keep their own colours.
+- Text must reach 4.5:1 at every minute (the faintest 4:1), tested.
+- Setting `S.settings.sky`: `day`, or `twilight` … `midnight`, or `plain`. The last colours are kept in `localStorage` (`sukoon.sky`) so that opening at night does not flash white.
+
 ## 6b. Story and passage pages (0.12.0, D-98)
 
 - **Story** (`type: 'story'` in `journey.js`): pages turned one at a time. Each page can have a drawing (`spot` from `art.js`), a heading, text, a passage and labelled rows. "Next" turns the page, "Back a page" goes back; the last page shows the step's own button text.

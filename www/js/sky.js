@@ -1,4 +1,4 @@
-// The living sky (D-116): the app's colours follow the sun where the person lives.
+// The living sky (D-117): the app's colours follow the sun where the person lives.
 // Eight times of day, each with its own colours. Every minute the app moves a small step from one to the next.
 // Only twice a day is there a turn instead: after sunset and before dawn the writing changes between dark and
 // light. Halfway between them it could not be read, so there the whole screen fades once, slowly.
