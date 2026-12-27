@@ -6,6 +6,11 @@
 @font-face { font-family: "Lora"; src: url("../fonts/Lora-Italic-Variable.ttf") format("truetype"); font-weight: 400 700; font-style: italic; font-display: swap; }
 @font-face { font-family: "Poppins"; src: url("../fonts/Poppins-Regular.ttf") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
 @font-face { font-family: "Poppins"; src: url("../fonts/Poppins-Medium.ttf") format("truetype"); font-weight: 500 600; font-style: normal; font-display: swap; }
+/* Arabic and Urdu (D-112). "Mushaf" is the King Fahd Complex font that Quran.com uses; it is only for the Qur'an, whose text
+   must be in the Complex's own spelling (tests/arabic.test.mjs). Hadith need ordinary commas and dots, so they use Scheherazade New. */
+@font-face { font-family: "Mushaf"; src: url("../fonts/KFGQPC-Hafs-V30.ttf") format("truetype"); font-weight: 400; font-style: normal; font-display: block; }
+@font-face { font-family: "Scheherazade New"; src: url("../fonts/ScheherazadeNew-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Noto Nastaliq Urdu"; src: url("../fonts/NotoNastaliqUrdu-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
 
 :root {
   --mist: #F4F2FA; --mist-2: #ECE8F6; --paper: #fff;
@@ -1336,7 +1341,7 @@ html.still .takeover .tk-wash { clip-path: none; animation: none !important; }
 .adm-photo { display: block; max-width: 100%; height: auto; margin: 0 auto 10px; border-radius: 14px; }
 
 /* ───────── 0.12: stories, verses and coloured marks in the lessons (D-98) ───────── */
-:root { --arabic: "Noto Naskh Arabic", "Amiri", "Scheherazade New", "Geeza Pro", "Traditional Arabic", serif; --pink: #C23B7A; --pink-soft: #FCE4EF; }
+:root { --quran: "Mushaf", "Scheherazade New", "Noto Naskh Arabic", serif; --arabic: "Scheherazade New", "Noto Naskh Arabic", "Geeza Pro", serif; --pink: #C23B7A; --pink-soft: #FCE4EF; }
 .pk { color: var(--pink); font-weight: 600; font-style: normal; }
 .prose em.pk { color: var(--pink); }
 .hl-ap { background: #D9F1E1; color: #1F6B41; border-radius: 6px; padding: 1px 4px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
@@ -1348,7 +1353,8 @@ html.still .takeover .tk-wash { clip-path: none; animation: none !important; }
 .vr::before { left: 14px; } .vr::after { right: 14px; }
 .vr-tag { position: absolute; top: -11px; left: 50%; transform: translateX(-50%); padding: 3px 12px; border-radius: 12px; background: var(--deep); color: #fff; font: 500 11.5px/1.4 var(--sans); letter-spacing: .06em; text-transform: uppercase; }
 .vr-hadith .vr-tag { background: var(--brass-deep); }
-.prose .vr-ar { margin: 4px 0 12px; font: 400 25px/1.95 var(--arabic); color: var(--ink); direction: rtl; }
+.prose .vr-ar { margin: 4px 0 12px; font: 400 29px/2 var(--quran); color: var(--ink); direction: rtl; text-wrap: balance; }
+.prose .vr-hadith .vr-ar { font: 400 26px/1.95 var(--arabic); }
 .prose .vr-en { margin: 0 0 10px; font: italic 17px/1.55 var(--serif); color: var(--ink); }
 .vr figcaption { font: 500 12.5px/1.4 var(--sans); color: var(--brass-deep); letter-spacing: .02em; }
 .vr-orn { width: 64px; height: 64px; margin: 2px auto 10px; }

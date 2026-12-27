@@ -51,7 +51,8 @@ The path climbs from the bottom of the screen upward, one lantern per light, lit
 ## 3. Typography
 
 - **Lora** (serif, often italic): reading text, headings, the guide's voice. **Poppins** (sans): controls, labels. Both bundled (no network fonts in the app). Base 16 px, line-height 1.5.
-- **Urdu**: `.ur` class uses Noto Nastaliq Urdu / Jameel Noori Nastaleeq / Noto Naskh Arabic if present on the phone; full Urdu UI is not built (only the seven light names). Assumption: Nastaliq availability depends on the device. Claude did not test it on a phone.
+- **Urdu**: the `.ur` class uses Noto Nastaliq Urdu, bundled from 0.16.1. Full Urdu UI is not built (only the names of the lights).
+- **Arabic** (D-112): `--quran` (KFGQPC Hafs 3.0, the Quran.com style) is only for Qur'an verses, in the King Fahd Complex's own spelling: copy verses from its text, never retype them. `--arabic` (Scheherazade New) is for hadith and any other Arabic.
 
 ## 4. Layout
 
@@ -73,7 +74,7 @@ Buttons `.btn`, `.btn-primary`, `.btn-quiet`, `.btn-danger`, `.btn-link` (min he
 ## 6b. Story and passage pages (0.12.0, D-98)
 
 - **Story** (`type: 'story'` in `journey.js`): pages turned one at a time. Each page can have a drawing (`spot` from `art.js`), a heading, text, a passage and labelled rows. "Next" turns the page, "Back a page" goes back; the last page shows the step's own button text.
-- **Passage** (`type: 'verse'`, and `passage()` inside a read or a story page): a card with a tag (Qur'an, or Hadith in brass), the Arabic right to left in the `--arabic` font stack, the translation in italics and the reference. Every verse and hadith quoted must have all three.
+- **Passage** (`type: 'verse'`, and `passage()` inside a read or a story page): a card with a tag (Qur'an, or Hadith in brass), the Arabic right to left in the `--quran` font (or `--arabic` for a hadith), the translation in italics and the reference. Every verse and hadith quoted must have all three.
 - **Coloured marks:** `.pk` pink for Arabic terms and key phrases; `.hl-ap` green for an apology itself and `.hl-ac` blue for taking responsibility (`ap()` and `ac()` in `journey.js`).
 - Drawings keep the rule of no faces or figures, so prophets and companions are never drawn.
 
