@@ -6,7 +6,7 @@
 // (supabase/04_conversation.sql); the final question and the families step are not built yet for real people.
 
 import * as Srv from '../server.js';
-import { h, icon, toast, sheet, confirmSheet, go, back, refresh, haptic, fmtDate, genderMark, genderDot } from '../dom.js';
+import { h, icon, toast, sheet, confirmSheet, go, back, refresh, haptic, fmtDate, genderMark, genderSay, genderEdge } from '../dom.js';
 import { S, save, reflectionByKey, entryText } from '../store.js';
 import { lightById } from '../content/journey.js';
 import { personById, optionLabel } from '../content/people.js';
@@ -702,8 +702,8 @@ export function Chat({ id }) {
   const el = h('section', { class: 'screen chat' },
     h('header', { class: 'ch-top' },
       h('button', { class: 'icon-btn', 'aria-label': 'Back', onclick: () => back('#mutual-' + id), html: icon('back') }),
-      h('span', { class: 'ch-av', html: rosette(p.handle) }),
-      h('span', { class: 'ch-who' }, h('span', { class: 'gm-name' }, h('b', {}, p.handle), genderDot(p.g)), h('small', {}, basis(p, P.path(id)) + ' Sample replies.')),
+      h('span', { class: 'ch-av' + genderEdge(p.g), html: rosette(p.handle) }),
+      h('span', { class: 'ch-who' }, h('b', {}, p.handle, genderSay(p.g)), h('small', {}, basis(p, P.path(id)) + ' Sample replies.')),
       P.path(id).waliStatus === 'approved' && h('button', { class: 'icon-btn ch-share', 'aria-label': 'Send this conversation to my wali', onclick: async () => {
         if (!(await confirmSheet({ title: `Send this conversation to ${S.wali.name}?`, body: `${S.wali.name} cannot read your messages. This sends them a copy of everything written so far. ${p.handle} knows that either of you may do this.`, yes: 'Send a copy', no: 'Not now' }))) return;
         const n = P.shareTranscript(id);
@@ -1099,7 +1099,7 @@ function LiveChat(p) {
       h('button', { class: 'btn-link', onclick: () => { close(); helpSheet(); } }, 'If you are not safe, or being forced'))), { title: 'This conversation' });
 
   // Their shared photo is the profile photo here, and a switch shares mine (0.13.1, D-103)
-  const av = h('button', { class: 'ch-av', type: 'button', html: rosette(p.handle) });
+  const av = h('button', { class: 'ch-av' + genderEdge(p.g), type: 'button', html: rosette(p.handle) });
   const face = chatPhoto(p, av, {
     onNews: (text) => { list.append(h('div', { class: 'ch-sys new' }, text)); toBottom(true); },
     isOpen: () => P.liveChatOpen(id) });
@@ -1114,7 +1114,7 @@ function LiveChat(p) {
     h('header', { class: 'ch-top' },
       h('button', { class: 'icon-btn', 'aria-label': 'Back', onclick: () => back('#mutual-' + id), html: icon('back') }),
       av,
-      h('span', { class: 'ch-who' }, h('span', { class: 'gm-name' }, h('b', {}, p.handle), genderDot(p.g)), h('small', {}, 'Real conversation')),
+      h('span', { class: 'ch-who' }, h('b', {}, p.handle, genderSay(p.g)), h('small', {}, 'Real conversation')),
       h('button', { class: 'icon-btn ch-share', 'aria-label': 'Share with my wali, end, report or block', onclick: menu, html: icon('shield', 20) })),
     face.row,
     h('div', { class: 'ch-pinbar' },

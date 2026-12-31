@@ -95,9 +95,9 @@ Buttons `.btn`, `.btn-primary`, `.btn-quiet`, `.btn-danger`, `.btn-link` (min he
 
 **Me (0.22.0, D-120).** Me shows the person, not a list: the picture with the star of the name behind it, the lights, the own words in the serif face, two tiles, then at most a few rows. Before adding a row to Me, look for its place in Settings, in the inbox or on the picture. Red (`--rose-deep`) on the inbox and on the tab means only one thing: the Sukoon team has written.
 
-## 6c. Woman or man (0.21.1, D-119)
+## 6c. Woman or man (0.21.2, D-119)
 
-Pink `#E85D9C` for a woman, blue `#3F86E8` for a man, the same by day and night. `genderEdge(g)` colours the border of a name card, `genderDot(g)` is the dot beside a name, `genderMark(g)` is the dot with the word, for a screen about one person. Never use the colour without a word or a screen-reader label.
+Pink `#E85D9C` for a woman, blue `#3F86E8` for a man, the same by day and night. A border only, never a dot. `genderEdge(g)` colours the border of a name card or a round picture, `genderSay(g)` is the word for a screen reader, `genderMark(g)` is the word inside the same border, for a screen about one person. Never use the colour without a word or a screen-reader label.
 
 ## 6b. Story and passage pages (0.12.0, D-98)
 
