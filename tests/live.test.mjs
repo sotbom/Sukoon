@@ -292,7 +292,8 @@ test('a photo from the server is used only as a JPEG data URL, and only when rev
   assert.equal(safePhoto('javascript:alert(1)'), null);
   assert.equal(safePhoto('data:image/svg+xml;base64,PHN2Zz4='), null);
   assert.equal(safePhoto(ok + '"><img'), null);
-  assert.deepEqual(photoStateFrom({ has_mine: true, mine_agreed: true, revealed: false, their_photo: ok }), { hasMine: true, mineAgreed: true, revealed: false, theirPhoto: null });
+  assert.deepEqual(photoStateFrom({ has_mine: true, mine_agreed: true, revealed: false, their_photo: ok }), { hasMine: true, myCount: 1, mineAgreed: true, revealed: false, theirPhoto: null, theirPhotos: [] });
+  assert.deepEqual(photoStateFrom({ has_mine: false, my_count: 2, revealed: true, their_photo: ok, their_photos: [ok, 'javascript:1', ok + 'AAAA'] }).theirPhotos, [{ slot: 1, data: ok }, { slot: 3, data: ok + 'AAAA' }], 'each keeps its place, and anything that is not a JPEG is left out (D-120)');
   assert.equal(photoStateFrom({ revealed: true, their_photo: ok }).theirPhoto, ok);
   assert.equal(photoStateFrom({ revealed: true, their_photo: 'http://x/y.jpg' }).revealed, false);
   assert.equal(photoStateFrom(null), null);
@@ -323,4 +324,17 @@ test('an introduction the server no longer has is forgotten here too: no Chat ta
   assert.ok(S.shared[kept]); assert.equal(S.people[kept], 'mutual'); assert.ok(S.shared.w1);
   assert.equal(openChatId(), null);
   delete S.shared[kept]; delete S.people[kept]; delete S.shared.w1;
+});
+
+test('the inbox is red until it is opened, also for words already shown on the full screen (D-120)', async () => {
+  const { learnTeam, teamUnread, markTeamSeen } = await import('../www/js/notices.js');
+  globalThis.window ||= new EventTarget();
+  const { S } = await import('../www/js/store.js');
+  S.notices = { list: [], seenAt: 0, toasted: {} };
+  const old = { created_at: '2026-12-01T10:00:00Z', seen_at: '2026-12-01T10:05:00Z' }, fresh = { created_at: '2026-12-30T10:00:00Z', seen_at: null };
+  learnTeam([old]); assert.equal(teamUnread(), 0, 'what was read before this version stays quiet');
+  learnTeam([fresh, old]); assert.equal(teamUnread(), 1);
+  learnTeam([{ ...fresh, seen_at: '2026-12-30T10:01:00Z' }, old]); assert.equal(teamUnread(), 1, 'reading it on the full screen is not opening the inbox');
+  markTeamSeen([fresh, old]); learnTeam([fresh, old]); assert.equal(teamUnread(), 0);
+  learnTeam(null); assert.equal(teamUnread(), 0);
 });

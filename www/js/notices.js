@@ -45,6 +45,22 @@ export const list = () => N().list;
 export const unread = () => N().list.filter((n) => n.at > N().seenAt).length;
 export function markSeen() { N().seenAt = Date.now(); save(); }
 
+// Messages from the Sukoon team (D-120): the inbox on Me is red until the person has opened it, even when the words
+// were already shown on the full screen (standing.js). rows: my_warnings(), as the server gives them.
+export const teamUnread = () => N().team || 0;
+export function learnTeam(rows) {
+  const n = N(), all = (Array.isArray(rows) ? rows : []).map((r) => ({ at: Date.parse(r?.created_at) || 0, seen: !!r?.seen_at })).filter((r) => r.at);
+  // the first time on this phone: what was already read before stays quiet
+  if (n.teamSeenAt == null) n.teamSeenAt = Math.max(0, ...all.filter((r) => r.seen).map((r) => r.at));
+  const team = all.filter((r) => r.at > n.teamSeenAt).length;
+  if (team === (n.team || 0)) return;
+  n.team = team; save(); window.dispatchEvent(new Event('app:inbox'));
+}
+export function markTeamSeen(rows) {
+  const n = N();
+  n.teamSeenAt = Math.max(n.teamSeenAt || 0, ...(rows || []).map((r) => Date.parse(r?.created_at) || 0)); n.team = 0; save();
+}
+
 // Bring the list up to date. Resolves the notices not shown before (for a short toast).
 // The first time ever, old notices are kept quietly, so nobody gets a burst of toasts.
 export async function pull() {

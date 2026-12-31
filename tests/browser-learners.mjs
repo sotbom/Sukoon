@@ -76,7 +76,7 @@ try {
   await page.goto(origin + '/#me'); await page.waitForTimeout(700);
   const me = await page.locator('.screen.me').innerText();
   assert.ok(me.includes('Why you are here: to learn') && me.includes('of 7 lights lit') && me.includes('of 21 steps taken'));
-  for (const gone of ['My discovery card', 'Tell me about you', 'My photo', 'Notices']) assert.ok(!me.includes(gone), `no "${gone}" for a learner`);
+  for (const gone of ['My discovery card', 'Tell me about you', 'My photo', 'In my words']) assert.ok(!me.includes(gone), `no "${gone}" for a learner`);
   await shot(page, 'learn-5-me');
   await page.getByRole('button', { name: /Why you are here/ }).click(); await page.waitForTimeout(500);
   assert.equal(await page.getByRole('button', { name: 'Start looking for a match' }).count(), 0, 'a married learner is not offered matchmaking');

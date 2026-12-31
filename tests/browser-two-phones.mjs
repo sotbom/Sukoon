@@ -480,22 +480,25 @@ try {
   }, colour)).split(',')[1], 'base64');
   for (const [ph, colour] of [[A, '#c08'], [B, '#08c']]) {
     await nav(ph, '#photos', 1500);
-    await ph.page.locator('input[type=file]').setInputFiles({ name: 'me.jpg', mimeType: 'image/jpeg', buffer: await jpeg(ph, colour) });
-    await ph.wait(800);
-    await click(ph, 'Use this photo', ph.page.locator('.sheet')); await ph.wait(1500);
-    assert.equal(await ph.page.locator('.my-photo img').count(), 1, 'the photo is shown to its owner');
+    for (const [place, c] of [['Main photo', colour], ['From the side', colour + '4'], ['Another day', colour + '8']]) {   // three (D-120)
+      await ph.page.getByRole('button', { name: `Add: ${place}` }).click();
+      await ph.page.locator('input[type=file]').setInputFiles({ name: 'me.jpg', mimeType: 'image/jpeg', buffer: await jpeg(ph, c) });
+      await ph.wait(800);
+      await click(ph, 'Use this photo', ph.page.locator('.sheet')); await ph.wait(1200);
+    }
+    assert.equal(await ph.page.locator('.mp img').count(), 3, 'the photos are shown to their owner');
   }
   assert.equal(await sql('select count(*) from public.photos'), '2', 'both photos are on the server');
   await shot(A, '36e-my-photo');
   // 0.13.1 (D-103): asked once on the shared path, then a switch in the conversation; the face is the profile photo
   await nav(A, pathA, 2000);
   assert.equal(await A.page.locator('.photo-reveal img').count(), 0, 'no face before both agree');
-  assert.ok((await text(A, '.photo-reveal')).includes('Would you like to show your photo'), 'the one question, after the seven lights');
+  assert.ok((await text(A, '.photo-reveal')).includes('Would you like to show your photos'), 'the one question, after the seven lights');
   await A.page.locator('.photo-reveal').scrollIntoViewIfNeeded();
   await shot(A, '36e-photo-question');
   await click(A, 'Yes, if they agree too', A.page.locator('.photo-reveal')); await A.wait(400);
-  await click(A, 'Yes, show my photo', A.page.locator('.sheet')); await A.wait(1500);
-  assert.ok((await text(A, '.photo-reveal')).includes('appears here if they say yes too'));
+  await click(A, 'Yes, show my photos', A.page.locator('.sheet')); await A.wait(1500);
+  assert.ok((await text(A, '.photo-reveal')).includes('appear here if they say yes too'));
   assert.equal(await sql('select count(*) from public.photo_reveals'), '1', 'A said yes');
   await nav(B, pathB, 2000);
   assert.equal(await B.page.locator('.photo-reveal img').count(), 0, 'B sees no face yet');
@@ -508,20 +511,20 @@ try {
   await nav(B, chatB, 2000);
   assert.equal(await B.page.locator('.ch-av img').count(), 0, 'no profile photo yet in the conversation');
   assert.ok((await text(B, '.ch-photo')).includes('Off'));
-  await B.page.getByRole('checkbox', { name: `Show my photo to ${hA}` }).click(); await B.wait(400);
+  await B.page.getByRole('checkbox', { name: `Show my photos to ${hA}` }).click(); await B.wait(400);
   await shot(B, '36f-photo-switch-note');
-  await click(B, 'Yes, show my photo', B.page.locator('.sheet')); await B.wait(1500);
+  await click(B, 'Yes, show my photos', B.page.locator('.sheet')); await B.wait(1500);
   await B.page.locator('.ch-av img').waitFor({ timeout: 9000 });
   assert.ok((await text(B, '.ch-photo')).includes('You see each other'), 'the switch says both photos show');
   await waitFor(A, 'You can now see each other’s photos', 40000);
   await A.page.locator('.ch-av img').waitFor({ timeout: 9000 });
   await shot(A, '36f-faces-revealed');
   await A.page.locator('.ch-av').click(); await A.wait(600);
-  await A.page.locator('.sheet img.pv-img').waitFor({ timeout: 6000 });
+  await A.page.locator('.sheet img.pv-img').first().waitFor({ timeout: 6000 });
   assert.ok(await A.page.locator('.sheet').getByRole('button', { name: 'Report this picture' }).isVisible(), 'the large photo can be reported');
   await shot(A, '36g-photo-large');
   await A.page.locator('.sheet-wrap').click({ position: { x: 5, y: 5 } }); await A.wait(400);
-  await B.page.getByRole('checkbox', { name: `Show my photo to ${hA}` }).click(); await B.wait(400);
+  await B.page.getByRole('checkbox', { name: `Show my photos to ${hA}` }).click(); await B.wait(400);
   await click(B, 'Hide the photos', B.page.locator('.sheet')); await B.wait(1500);
   assert.equal(await B.page.locator('.ch-av img').count(), 0, 'one switch off hides both');
   await waitFor(A, 'The photos are hidden again.', 40000);

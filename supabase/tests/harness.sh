@@ -36,6 +36,7 @@ psql -q -v ON_ERROR_STOP=1 -d "$DB" -c "update public.pilot_settings set invite_
 # The older walks write plain messages (before 17_private_chat.sql): allow them here. 17_private_chat.test.sql turns it on again.
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -c "update public.chat_settings set sealed_only = false" >/dev/null
 # The older walks predate the steps of the lights (25_light_steps.sql): everyone counts as all seven here.
-# 25_light_steps.test.sql turns the steps on again.
-psql -q -v ON_ERROR_STOP=1 -d "$DB" -c "update public.light_settings set gate = false" >/dev/null
+# 25_light_steps.test.sql turns the steps on again. They also send interest without photos (step 36):
+# 36_three_photos.test.sql and browser-photos.mjs turn that on again.
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -c "update public.light_settings set gate = false, photos_first = false" >/dev/null
 echo "database $DB ready"

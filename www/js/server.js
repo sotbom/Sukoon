@@ -294,7 +294,15 @@ const rpc8 = async (name, body = {}) => {
   }
   return r.json;
 };
-export const setMyPhoto = (data) => rpc8('set_my_photo', { p_data: data });
+// v0.22.0 (step 36, D-120): slot 1 is the main photo, 2 and 3 are from other angles.
+const rpc36 = async (name, body) => {
+  const r = await rest('rpc/' + name, { method: 'POST', body });
+  if (r.status === 404) throw new ServerError('missing', 'Sukoon’s server is being updated. Try again in a few minutes.');
+  if (!r.ok) throw said(r, 'That did not work (' + r.status + ').');
+  return r.json;
+};
+export const setMyPhoto = (slot, data) => rpc36('set_my_photo_at', { p_slot: slot, p_data: data });
+export const makeMainPhoto = (slot) => rpc36('make_main_photo', { p_slot: slot });
 export const clearMyPhoto = () => rpc8('clear_my_photo', {});
 export const myPhoto = () => rpc8('my_photo', {});
 export const photoState = (pathId) => rpc8('photo_state', { p_path: pathId });
@@ -553,7 +561,7 @@ async function rpc25(name, body = {}) {
 // warningId: the warning replied to, or null for the suspension that lasts now.
 // messages: [{ path, id, text, fk, at, mine }] as kept on this phone (at most 30). The server proves each one it still has.
 export const sendAppeal = (warningId, text, messages) => rpc25('send_appeal', { p_warning: warningId || null, p_body: text, p_messages: messages || [] });
-export const reportPhoto = (pathId, category, note) => rpc25('report_photo', { p_path: pathId, p_category: category, p_note: note || null });
+export const reportPhoto = (pathId, category, note, slot = 1) => rpc25('report_photo', { p_path: pathId, p_category: category, p_note: note || null, p_slot: slot });
 export const reportAnswer = (pathId, light, category, note, end) =>
   rpc25('report_answer', { p_path: pathId, p_light: light, p_category: category, p_note: note || null, p_end: !!end });
 export const adminAppeals = (openOnly = true) => rpc25('admin_appeals', { p_open_only: !!openOnly }).then((x) => x || []);

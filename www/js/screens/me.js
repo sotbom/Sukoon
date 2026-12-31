@@ -1,21 +1,22 @@
-// Me: the pseudonym, private progress, the introduction and card, the wali, and the way to Settings (settings.js).
+// Me (0.22.0, D-120): my picture and name, my lights, my words, my card, my wali. The inbox and Settings are icons on top.
 
 import { h, icon, go, back, toast, refresh, sheet } from '../dom.js';
-import { S, save, litCount, lightLit, myCards, canAppear, exploreLights, learner, track, myLights, myLessons } from '../store.js';
+import { S, save, litCount, lightLit, myCards, canAppear, canExpress, exploreLights, learner, track, myLights, myLessons } from '../store.js';
 import { LIGHTS, scaleSay } from '../content/journey.js';
 import { TOPICS, optionLabel } from '../content/people.js';
 import { BRAND } from '../content/brand.js';
 import { chooseName } from '../components/name-picker.js';
 import { row, card, tile, toggle } from '../components/rows.js';
 import { narrativePreview } from './profile.js';
-import { PAL, rosette, lantern } from '../art.js';
+import { PAL, rosette, lantern, starColor } from '../art.js';
 import { taarufByKey, TAARUF } from '../content/taaruf.js';
 import { taarufCount, taarufLabel } from './taaruf.js';
 import { waliSheet, noWaliSheet } from './together.js';
 import { helpSheet } from './help.js';
 import { learnAdmin, signedIn, becomeSeeker, syncProfile } from '../server.js';
-import * as Notices from '../notices.js';
-import { messagesSheet } from './side.js';
+import { inboxButton } from './notices.js';
+import { discoveryData } from '../profile-data.js';
+import * as Photo from '../photo.js';
 import * as Live from '../live.js';
 import { visibleSheet, privacyList } from './explore.js';
 
@@ -60,7 +61,73 @@ function seekerSheet() {
   }, { title: 'Look for a match?' });
 }
 
+// ───────────── the pieces of Me (0.22.0, D-120) ─────────────
+// My picture: the star of my name and my main photo, on the two sides of one arch that turns by itself, back and
+// forth. A tap turns it at once. With less motion it only turns when tapped. Only I see the photo here.
+const TURN_EVERY = 5200;
+let photoSide = false;   // kept while the screen is redrawn, so that nothing jumps
+function myFace() {
+  const img = h('img', { alt: '' }), turn = h('span', { class: 'mf-turn' },
+    h('span', { class: 'mf-side p-arch', html: rosette(S.profile.handle) }), h('span', { class: 'mf-side mf-photo p-arch' }, img));
+  const face = h('button', { class: 'mf-face', onclick: () => { flip(!photoSide); start(); } }, turn);
+  let timer = null, has = false;
+  const flip = (to) => {
+    photoSide = has && to;
+    turn.classList.toggle('to-photo', photoSide);
+    face.setAttribute('aria-label', !has ? 'Your star' : photoSide ? 'Your photo. Tap to see your star' : 'Your star. Tap to see your photo');
+  };
+  const still = () => document.documentElement.classList.contains('still');
+  const stop = () => { clearInterval(timer); timer = null; };
+  const start = () => { stop(); if (has && !still()) timer = setInterval(() => { if (!face.isConnected) stop(); else if (!document.hidden) flip(!photoSide); }, TURN_EVERY); };
+  const paint = () => {
+    const main = Photo.mineNow()?.[0];
+    has = !!main; face.disabled = !has;
+    if (main) img.src = main; else img.removeAttribute('src');
+    flip(photoSide); start();
+  };
+  paint();
+  return { el: face, paint, stop };
+}
+
+// The three photos are asked for once a person can send interest (all seven lights); before that the camera is enough.
+const photosLeft = () => {
+  const n = Photo.myCount();
+  return Live.active() && canExpress() && n < 3 && h('button', { class: 'mh-photos', onclick: () => go('#photos') },
+    h('span', { class: 'mp-dots', 'aria-hidden': 'true' }, [0, 1, 2].map((i) => h('i', { class: i < n ? 'on' : '' }))), n ? `Add ${3 - n === 1 ? 'one more photo' : 'two more photos'}` : 'Add your three photos');
+};
+
+const ring = (part) => `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" class="r-bg"/><circle cx="24" cy="24" r="20" class="r-on" pathLength="100" stroke-dasharray="${Math.round(part * 100)} 100"/></svg>`;
+const tileBox = (cls, art, title, sub, to) => h('button', { class: 'mt ' + cls, onclick: to }, art, h('b', {}, title), h('small', {}, sub));
+const things = (n) => (n ? `${n} ${n === 1 ? 'thing' : 'things'} shown` : 'Nothing shown yet');
+
+// My own words, as large as they deserve; or the question that starts them.
+function myWords() {
+  const about = S.profile.about?.trim(), shown = S.share['profile:about'] === true;
+  return h('button', { class: 'mw' + (about ? '' : ' mw-none'), onclick: () => go('#profile') },
+    h('span', { class: 'mw-h' }, h('span', {}, 'In my words'), h('span', { class: 'mw-pen', html: icon('pen', 17) })),
+    h('span', { class: 'mw-text' }, about || 'What would you like someone to know about you first?'),
+    h('small', {}, h('span', { html: icon(about && shown ? 'eye' : 'lock', 13) }), about ? (shown ? 'On your card' : 'Only you can read this') : 'My introduction & requirements'));
+}
+
+// Whether I am in Explore: one line that says it, and the switch when there is a choice.
+function exploreLine() {
+  if (!Live.active()) return null;
+  // In a conversation the switch is not offered at all (D-73); the server refuses it too (script 04).
+  if (Live.openChatId()) return row(['compass', 'aqua'], 'Explore is paused', 'You are in a conversation. You can appear again when it ends.', () => go('#chat-' + Live.openChatId()));
+  const says = (sub, end, ic = 'compass') => h('div', { class: 'row' }, tile(ic, 'aqua'), h('span', { class: 'row-main' }, h('b', {}, 'Visible in Explore'), h('small', {}, sub)), end);
+  // Appearing in Explore opens after the third light (D-102); the server refuses it before then too.
+  if (!S.live.visible && !canAppear()) return says(`Opens after your third light. You have lit ${exploreLights()} of 7. Until then you can look around, and nobody sees you.`, null, 'lock');
+  return says(S.live.visible ? 'Others can read your card. Switch off to step out.' : Live.browsing() ? 'Off. You can look around, and nobody can see your card.' : 'Off. Nobody can see your card, and you see nobody.',
+    toggle(S.live.visible, async (v) => {
+      if (v) { visibleSheet(() => refresh()); refresh(); return; } // the sheet asks first; the switch settles when it closes
+      try { await Live.setVisible(false); toast('You are out of Explore'); } catch (e) { toast(e.message || 'That did not work.'); }
+      refresh();
+    }, 'Visible in Explore'));
+}
+
 export function Me() {
+  const seeker = !learner(), inbox = inboxButton(), face = myFace(), left = h('div', { class: 'mh-left' }, seeker && photosLeft());
+  const shownCard = seeker && discoveryData();
   const stats = [
     [myLessons().filter((l) => S.lessons[l.id]).length, `of ${myLessons().length} steps taken`],
     [S.journal.length, 'private reflections'],
@@ -68,61 +135,53 @@ export function Me() {
   ];
   const el = h('section', { class: 'screen set me' },
     h('header', { class: 'top me-top' }, h('h1', {}, 'Me'),
-      h('button', { class: 'icon-btn', 'aria-label': 'Open settings', onclick: () => go('#settings'), html: icon('gear', 24) })),
+      h('div', { class: 'me-acts' },
+        // Only the button is hidden here; every admin action is checked by the database (supabase/11_admin.sql).
+        S.admin && h('button', { class: 'icon-btn', 'aria-label': 'Admin controls', onclick: () => go('#admin'), html: icon('shield', 24) }),
+        inbox.el,
+        h('button', { class: 'icon-btn', 'aria-label': 'Open settings', onclick: () => go('#settings'), html: icon('gear', 24) }))),
     h('div', { class: 'scroll' },
-      h('div', { class: 'me-id' },
-        h('span', { class: 'p-arch', html: rosette(S.profile.handle) }),
-        h('div', {},
-          h('h2', {}, S.profile.handle),
-          h('p', { class: 'muted small' }, 'A made-up name. Nobody here sees your real name.'),
-          h('button', { class: 'btn-link', onclick: () => chooseName(S.profile.handle, name => { S.profile.handle = name; save(); refresh(); }) }, 'Choose another name'))),
-      h('div', { class: 'block' },
-        h('h2', { class: 'block-h' }, 'Your path, privately'),
+      h('div', { class: 'me-id', style: { '--h': starColor(S.profile.handle).c, '--hs': starColor(S.profile.handle).soft } },
+        h('span', { class: 'mh-star', 'aria-hidden': 'true', html: rosette(S.profile.handle) }),
+        h('div', { class: 'mf' }, face.el,
+          seeker && h('button', { class: 'mf-cam', 'aria-label': Photo.myCount() ? 'Change my photos' : 'Add my photos', onclick: () => go('#photos'), html: icon('camera', 19) })),
+        h('div', { class: 'mh-name' }, h('h2', {}, S.profile.handle),
+          h('button', { class: 'mh-pen', 'aria-label': 'Choose another name', onclick: () => chooseName(S.profile.handle, name => { S.profile.handle = name; save(); refresh(); }), html: icon('pen', 16) })),
+        seeker && [S.profile.age, S.profile.region].some(Boolean) && h('p', { class: 'mh-meta' }, [S.profile.age, S.profile.region].filter(Boolean).join(' · ')),
+        seeker && h('button', { class: 'btn-link mh-see', onclick: () => go('#preview') }, 'See my card as others see it'),
+        left),
+      h('div', { class: 'mj' },
         h('div', { class: 'me-lights' },
           h('span', { 'aria-hidden': 'true', html: myLights().map((l) => lantern(l.color, lightLit(l), lightLit(l) ? 'on' : '').replace('<svg ', `<svg style="--c:${PAL[l.color].c}" `)).join('') }),
           h('p', {}, h('b', {}, litCount()), ` of ${myLights().length} lights lit`)),
         h('div', { class: 'stats' }, stats.map(([n, l]) => h('div', {}, h('b', {}, n), h('span', {}, l)))),
-        h('p', { class: 'muted small' }, 'Only you see this. It counts effort, not worth.')),
-      card('',
-        // Only the row is hidden here; every admin action is checked by the database (supabase/11_admin.sql).
-        S.admin && row(['shield', 'lilac'], 'Admin controls', 'Overview, cases, people, admins, log and pilot', () => go('#admin')),
-        // A learner (D-104): which path, and the door to the matrimonial service
-        learner() && row(['lantern', 'honey'], 'Why you are here: to learn', track() === 'married' ? 'The path for married people. Change it here' : 'The path before marriage. Change it, or start looking for a match', () => pathSheet()),
-        !learner() && row(['bell', 'peri'], Notices.unread() ? `Notices (${Notices.unread()} new)` : 'Notices', 'Interest, replies, your wali and your daily review', () => go('#notices')),
-        // Warnings and notes from the team, with "Give my side" (0.11.0, D-96).
-        Live.active() && row(['chat', 'aqua'], 'Messages from Sukoon', 'Warnings and notes from the team; give your side', () => messagesSheet())),
-      !learner() && card('Your introduction',
-        row(['chat', 'sage'], S.taaruf.done ? 'Tell me about you, again' : 'Tell me about you', `${taarufCount()} of ${TAARUF.length} answered. A short conversation that writes your card.`, () => go('#taaruf')),
-        row(['pen', 'apricot'], 'My introduction & requirements', 'Write your own words and choose what to share', () => go('#profile')),
-        row(['eye', 'peri'], 'See my card as others see it', 'Exactly what another person can read', () => go('#preview')),
-        row(['photo', 'rose'], 'My photo', 'Your own photo; shown only when you and one person both agree', () => go('#photos')),
-        row(['cards', 'lilac'], 'My discovery card', 'What a stranger would see, and nothing more', () => go('#card')),
-        // In a conversation the switch is not offered at all (D-73); the server refuses it too (script 04).
-        Live.active() && Live.openChatId() && row(['compass', 'aqua'], 'Explore is paused', 'You are in a conversation. You can appear in Explore again when it ends.', () => go('#chat-' + Live.openChatId())),
-        // Appearing in Explore opens after the third light (D-102); the server refuses it before then too.
-        Live.active() && !Live.openChatId() && !S.live.visible && !canAppear() && h('div', { class: 'row' }, tile('lock', 'aqua'),
-          h('span', { class: 'row-main' }, h('b', {}, 'Visible in Explore'), h('small', {}, `Opens after your third light. You have lit ${exploreLights()} of 7. Until then you can look around Explore, and nobody sees you.`))),
-        Live.active() && !Live.openChatId() && (S.live.visible || canAppear()) && h('div', { class: 'row' }, tile('compass', 'aqua'),
-          h('span', { class: 'row-main' }, h('b', {}, 'Visible in Explore'), h('small', {}, S.live.visible ? 'Other people here can read your card. Switch off to step out.' : Live.browsing() ? 'Off. You can look around, and nobody can see your card.' : 'Off. Nobody can see your card, and you see nobody.')),
-          toggle(S.live.visible, async (v) => {
-            if (v) { visibleSheet(() => refresh()); refresh(); return; } // the sheet asks first; the switch settles when it closes
-            try { await Live.setVisible(false); toast('You are out of Explore'); } catch (e) { toast(e.message || 'That did not work.'); }
-            refresh();
-          }, 'Visible in Explore'))),
-      !learner() && card('Your wali',
-        S.noWali && row(['shield', 'honey'], 'Proceeding without a wali', 'Your reason and your pledges. Read them, change them or take them back', () => noWaliSheet()),
-        S.wali && row(['shield', 'sage'], 'My wali', `${S.wali.name}, ${S.wali.relation.toLowerCase()}. See, change or remove this contact`, () => waliSheet())),
-      card('',
-        // Help stays one tap from Me: someone who is not safe should not have to look for it (D-115).
-        row(['heart', 'rose'], 'If you need help', 'If you are not safe at home, or are being forced into a marriage', () => helpSheet()),
-        row(['gear', 'aqua'], 'Settings', 'Sound, display, your account and lock', () => go('#settings')))));
+        h('p', { class: 'mj-foot' }, 'Only you see this. It counts effort, not worth.')),
+      // A learner (D-104): which path, and the door to the matrimonial service
+      !seeker && card('', row(['lantern', 'honey'], 'Why you are here: to learn', track() === 'married' ? 'The path for married people. Change it here' : 'The path before marriage. Change it, or start looking for a match', () => pathSheet())),
+      seeker && myWords(),
+      seeker && h('div', { class: 'mt-grid' },
+        tileBox('mt-talk', h('span', { class: 'mt-ring', 'aria-hidden': 'true', html: ring(taarufCount() / TAARUF.length) }, h('i', {}, String(taarufCount()))),
+          S.taaruf.done ? 'Tell me about you, again' : 'Tell me about you', `${taarufCount()} of ${TAARUF.length} answered`, () => go('#taaruf')),
+        tileBox('mt-card', h('span', { class: 'mt-mini', 'aria-hidden': 'true' }, h('span', { html: rosette(S.profile.handle) }), h('i', {}), h('i', {}), h('i', {})),
+          'My discovery card', things(shownCard.narratives.length + shownCard.answers.length), () => go('#card'))),
+      seeker && card('',
+        exploreLine(),
+        S.noWali && row(['shield', 'honey'], 'Proceeding without a wali', 'Your reason and your pledges', () => noWaliSheet()),
+        S.wali && row(['shield', 'sage'], S.wali.name, `My wali, ${S.wali.relation.toLowerCase()}`, () => waliSheet())),
+      // Help stays one tap from Me: someone who is not safe should not have to look for it (D-115).
+      h('button', { class: 'me-help', onclick: () => helpSheet() }, h('span', { html: icon('heart', 17) }), 'If you need help')));
+  el.onInbox = inbox.paint;
+  el.onHide = face.stop;
   // Ask the server again each time Me opens, so a new admin (or a removed one) sees the change at once.
-  // My lights too (D-102): what Explore allows me, and whether I may "Unlock everything" (a tester).
+  // My lights too (D-102): what Explore allows me, and whether I may "Unlock everything" (a tester). And my photo.
   el.onShown = () => {
     if (!signedIn()) return;
     const was = !!S.admin, access = JSON.stringify(S.access);
     learnAdmin().then((now) => { if (now !== was) refresh(); }).catch(() => {});
     Live.syncLights().then(() => { if (JSON.stringify(S.access) !== access) refresh(); }).catch(() => {});
+    if (seeker && Live.active() && !Photo.mineNow()) {
+      Photo.mine().then(() => { if (!el.isConnected) return; face.paint(); left.replaceChildren(...[photosLeft()].filter(Boolean)); }).catch(() => {});
+    }
   };
   return el;
 }

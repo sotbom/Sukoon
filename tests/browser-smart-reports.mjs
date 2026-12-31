@@ -169,7 +169,7 @@ try {
   await push(C);
   await C.page.locator('.takeover.tk-warn').waitFor({ timeout: 9000 });
   await waitFor(C, 'You got a warning');
-  await waitFor(C, 'Your photo was removed');
+  await waitFor(C, 'Your photos were removed');
   const tk = await text(C, '.takeover');
   assert.ok(!tk.includes('Sana') && !tk.includes(idA), 'it names neither the reporter nor the admin');
   assert.equal(await C.page.locator('.takeover').getByRole('button', { name: 'Give my side' }).count(), 1, 'only the warning takes a side, not the note');
@@ -205,7 +205,7 @@ try {
   await shot(C, 'side-answered');
   await click(C, 'Thank you'); await C.wait(1000);
   await nav(C, '#me', 1200);
-  await C.page.getByRole('button', { name: /^Messages from Sukoon/ }).click(); await C.wait(1500);
+  await C.page.getByRole('button', { name: /^Inbox/ }).click(); await C.wait(1500);
   await waitFor(C, 'Warning, withdrawn');
   await shot(C, 'messages-from-sukoon');
   await C.page.keyboard.press('Escape'); await C.page.locator('.sheet-wrap').last().click({ position: { x: 10, y: 10 } }).catch(() => {}); await C.wait(500);
