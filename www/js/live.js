@@ -43,7 +43,7 @@ export function peerFrom({ uid, handle, gender, card, pathId = null, lights = nu
   return {
     id: idFor(uid), uid: String(uid), live: true, pathId,
     lights: Number.isInteger(lights) && lights >= 0 && lights <= 7 ? lights : null,   // lit lights, for the dots (D-102)
-    handle: line(handle, 40) || 'Someone', g: gender === 'man' ? 'man' : 'woman',
+    handle: line(handle, 40) || 'Someone', g: gender === 'man' || gender === 'woman' ? gender : null,
     age: line(c.age, 20), region: line(c.region, 40),
     stage: narr.stage || '', about: narr.about || '', hopes: narr.hopes || '', essentials: narr.essentials || '', flexible: narr.flexible || '',
     said, prefs, langs: prefs.languages || [], topics: prefs.topics || [], family: prefs.family_now || null,

@@ -6,7 +6,7 @@
 // (supabase/04_conversation.sql); the final question and the families step are not built yet for real people.
 
 import * as Srv from '../server.js';
-import { h, icon, toast, sheet, confirmSheet, go, back, refresh, haptic, fmtDate } from '../dom.js';
+import { h, icon, toast, sheet, confirmSheet, go, back, refresh, haptic, fmtDate, genderMark, genderDot } from '../dom.js';
 import { S, save, reflectionByKey, entryText } from '../store.js';
 import { lightById } from '../content/journey.js';
 import { personById, optionLabel } from '../content/people.js';
@@ -470,6 +470,7 @@ export function Mutual({ id }) {
       h('div', { class: 'mu-hero' },
         h('div', { class: 'mu-pair' + (stage === 'families' ? ' joined' : ''), html: rosette(S.profile.handle) + '<i></i>' + rosette(p.handle) }),
         h('h1', {}, `You and ${p.handle}`),
+        genderMark(p.g),
         h('p', { class: 'muted' }, P.stageLabel(id)),
         h('div', { class: 'tg-dots big' }, SECTIONS.map((s) => h('i', { class: P.litIds(id).includes(s.id) ? 'on' : '', style: { '--c': PAL[lightById(s.id).color].c } })))),
       stage === 'lights' && P.mySealedCount(id) === 0 && guide(GUIDE.start),
@@ -702,7 +703,7 @@ export function Chat({ id }) {
     h('header', { class: 'ch-top' },
       h('button', { class: 'icon-btn', 'aria-label': 'Back', onclick: () => back('#mutual-' + id), html: icon('back') }),
       h('span', { class: 'ch-av', html: rosette(p.handle) }),
-      h('span', { class: 'ch-who' }, h('b', {}, p.handle), h('small', {}, basis(p, P.path(id)) + ' Sample replies.')),
+      h('span', { class: 'ch-who' }, h('span', { class: 'gm-name' }, h('b', {}, p.handle), genderDot(p.g)), h('small', {}, basis(p, P.path(id)) + ' Sample replies.')),
       P.path(id).waliStatus === 'approved' && h('button', { class: 'icon-btn ch-share', 'aria-label': 'Send this conversation to my wali', onclick: async () => {
         if (!(await confirmSheet({ title: `Send this conversation to ${S.wali.name}?`, body: `${S.wali.name} cannot read your messages. This sends them a copy of everything written so far. ${p.handle} knows that either of you may do this.`, yes: 'Send a copy', no: 'Not now' }))) return;
         const n = P.shareTranscript(id);
@@ -1113,7 +1114,7 @@ function LiveChat(p) {
     h('header', { class: 'ch-top' },
       h('button', { class: 'icon-btn', 'aria-label': 'Back', onclick: () => back('#mutual-' + id), html: icon('back') }),
       av,
-      h('span', { class: 'ch-who' }, h('b', {}, p.handle), h('small', {}, 'Real conversation')),
+      h('span', { class: 'ch-who' }, h('span', { class: 'gm-name' }, h('b', {}, p.handle), genderDot(p.g)), h('small', {}, 'Real conversation')),
       h('button', { class: 'icon-btn ch-share', 'aria-label': 'Share with my wali, end, report or block', onclick: menu, html: icon('shield', 20) })),
     face.row,
     h('div', { class: 'ch-pinbar' },
