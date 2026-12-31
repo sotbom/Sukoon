@@ -1,5 +1,7 @@
 // Me (0.22.0, D-120): my picture and name, my lights, my words, my card, my wali. The inbox and Settings are icons on top.
 
+import { lightString } from '../light-string.js';
+import { watchRest } from '../rest.js';
 import { h, icon, go, back, toast, refresh, sheet, genderEdge } from '../dom.js';
 import { S, save, litCount, lightLit, myCards, canAppear, canExpress, exploreLights, learner, track, myLights, myLessons } from '../store.js';
 import { LIGHTS, scaleSay } from '../content/journey.js';
@@ -148,6 +150,7 @@ export function Me() {
         h('div', { class: 'mh-name' }, h('h2', {}, S.profile.handle),
           h('button', { class: 'mh-pen', 'aria-label': 'Choose another name', onclick: () => chooseName(S.profile.handle, name => { S.profile.handle = name; save(); refresh(); }), html: icon('pen', 16) })),
         h('p', { class: 'mh-meta' }, [{ woman: 'Woman', man: 'Man' }[S.profile.gender], ...(seeker ? [S.profile.age, S.profile.region] : [])].filter(Boolean).join(' · ')),
+        h('div', { class: 'mh-ring', 'aria-hidden': 'true' }, lightString(litCount(), { centre: true, of: myLights() })),   // the count in words is in the next card
         seeker && h('button', { class: 'btn-link mh-see', onclick: () => go('#preview') }, 'See my card as others see it'),
         left),
       h('div', { class: 'mj' },
@@ -170,6 +173,7 @@ export function Me() {
         S.wali && row(['shield', 'sage'], S.wali.name, `My wali, ${S.wali.relation.toLowerCase()}`, () => waliSheet())),
       // Help stays one tap from Me: someone who is not safe should not have to look for it (D-115).
       h('button', { class: 'me-help', onclick: () => helpSheet() }, h('span', { html: icon('heart', 17) }), 'If you need help')));
+  watchRest(el.querySelector('.scroll'), [el.querySelector('.me-id')]);
   el.onInbox = inbox.paint;
   el.onHide = face.stop;
   // Ask the server again each time Me opens, so a new admin (or a removed one) sees the change at once.

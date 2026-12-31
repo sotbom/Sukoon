@@ -110,6 +110,13 @@ Pink `#E85D9C` for a woman, blue `#3F86E8` for a man, the same by day and night.
 - `#light-<id>` (`screens/light.js`): the lantern and name at the top, then each lesson as a card with its picture on alternate sides, joined by a dotted thread in the light's colour. Every new lesson needs one line in `content/about.js` (a unit test checks).
 - `place.js` remembers the lesson or lantern last opened. A screen that lists lessons should open there, not at the newest lesson.
 
+## 6e. The ring of lights, and resting on a card (0.23.0, D-121)
+
+- `lightString(n, { centre })` in `light-string.js` draws the lights of a person. `play()` runs ring, string, beads, ring (7 seconds a turn); `settle()` closes it from wherever it is. Lit pieces have the colour of their light, the others `--unlit`.
+- `watchRest(scroller, cards)` in `rest.js` gives one card attention: `.is-rest` (screen still for 0.9 second), `.is-held` (finger on it for 0.34 second), `.is-open` (its `.pc-more` part is open). It plays the `.ld` inside the card.
+- The card on Me has the same ring without words, because the lanterns below it give the count.
+- With "Reduce motion" the beads show at once and do not move.
+
 ## 6b. Story and passage pages (0.12.0, D-98)
 
 - **Story** (`type: 'story'` in `journey.js`): pages turned one at a time. Each page can have a drawing (`spot` from `art.js`), a heading, text, a passage and labelled rows. "Next" turns the page, "Back a page" goes back; the last page shows the step's own button text.

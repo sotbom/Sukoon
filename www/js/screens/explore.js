@@ -17,6 +17,8 @@ import { sfx } from '../sound.js';
 import { rosette, sceneGate, letter } from '../art.js';
 import * as Photo from '../photo.js';
 import { PROMISES, PRIVACY, TERMS_VERSION } from '../content/privacy.js';
+import { lightString, lightsText } from '../light-string.js';
+import { watchRest } from '../rest.js';
 import * as Standing from '../standing.js';
 import { pausedLine } from '../standing-words.js';
 
@@ -32,14 +34,8 @@ function settleReplies() {
   return n;
 }
 
-// How far along the seven lights a person is (D-102): a lit dot for each light, and one glowing ring when all
-// seven are lit. Sample people have walked all seven. Unknown (an older server): nothing is shown.
-export function lightDots(n) {
-  if (!Number.isInteger(n) || n < 0) return null;
-  const label = n >= 7 ? 'All seven lights lit' : `${n} of 7 lights lit`;
-  if (n >= 7) return h('span', { class: 'ld ld-full', role: 'img', 'aria-label': label, title: label }, h('i'));
-  return h('span', { class: 'ld', role: 'img', 'aria-label': label, title: label }, Array.from({ length: 7 }, (_, i) => h('i', { class: i < n ? 'on' : '' })));
-}
+// How far along the seven lights a person is (D-102): the ring of lights in light-string.js (D-121).
+// Sample people have walked all seven. Unknown (an older server): nothing is shown.
 const lightsOf = (p) => (p?.live ? p.lights : 7);
 // Mutual, but one of us has not lit all seven: the shared path waits (D-102).
 const waiting = (p) => !!p?.live && (S.live.waiting || []).includes(p.id);
@@ -58,11 +54,29 @@ function personCard(p) {
     h('span', { class: 'pc-main' },
       glow && h('span', { class: 'pc-admires' }, 'Interested in you'),
       starred(p) && h('span', { class: 'pc-star', html: icon('star', 13) + '<span>Starred</span>' }),
-      h('span', { class: 'pc-name-row' }, h('b', { class: 'pc-name' }, p.handle, genderSay(p.g)), lightDots(lightsOf(p))),
+      h('span', { class: 'pc-name-row' }, h('b', { class: 'pc-name' }, p.handle, genderSay(p.g))),
       h('small', {}, meta(p)),
+      lightString(lightsOf(p)),
       about && h('span', { class: 'pc-about' }, about),
       c.align[0] && cmpLine('check', 15, c.align[0]),
-      c.discuss[0] && cmpLine('chat', 15, c.discuss[0], 'pc-line talk')));
+      c.discuss[0] && cmpLine('chat', 15, c.discuss[0], 'pc-line talk')),
+    cardMore(p));
+}
+// The folded part of a card (D-121), opened by resting on it or holding it. Only what this person chose to show on
+// their card: the same words as in their introduction, which a tap opens.
+function cardMore(p) {
+  const part = (title, text, cls = '') => text && h('span', { class: 'pc-part ' + cls }, h('b', {}, title), h('span', {}, text));
+  const qualities = (p.said || []).find((a) => a.key === 'qualities')?.text;
+  const parts = [
+    part('What matters most to them', p.essentials, 'pc-must'),
+    part('Qualities they hope for', qualities),
+    part('The life they hope for', p.hopes),
+    part('Where they are flexible', p.flexible)].filter(Boolean).slice(0, 3);
+  const tags = [...(p.langs || []).slice(0, 4), p.family && optionLabel('family_now', p.family)].filter(Boolean);
+  return h('span', { class: 'pc-more', 'aria-hidden': 'true' }, h('span', { class: 'pc-more-in' },
+    parts.length ? parts : h('span', { class: 'pc-part' }, h('span', {}, 'They have not shared more on their card yet.')),
+    tags.length > 0 && h('span', { class: 'tags pc-tags' }, tags.map((t) => h('span', { class: 'tag' }, t))),
+    h('span', { class: 'pc-tap' }, 'Tap to open their introduction')));
 }
 // Said once above the cards, not on every card: why none of them compares anything yet.
 const noCompareYet = (list) => list.every((p) => { const c = compare(S.answers, p); return !c.align.length && !c.discuss.length; })
@@ -300,6 +314,7 @@ export function Explore() {
         } }, 'Step out of Explore')),
       h('p', { class: 'fineprint' }, live ? (samples ? 'People under “Fictional samples” are made up. Everyone else here is a real person who chose to appear.' : 'Everyone here is a real person who chose to appear.') : 'Everyone shown here is a fictional sample profile for this prototype.')));
 
+  watchRest(el.querySelector('.scroll'), [...el.querySelectorAll('.pc')]);
   // Bring the real list up to date now, and again every half minute while this screen stays open.
   if (live) {
     let dead = false;
@@ -389,7 +404,7 @@ export function Person({ id }) {
     } }, label)];
 
   const prose = (title, text) => text && h('div', { class: 'block' }, h('h2', { class: 'block-h' }, title), h('p', { class: 'prose-s' }, text));
-  return h('section', { class: 'screen person' },
+  const el = h('section', { class: 'screen person' },
     h('header', { class: 'top top-bar' },
       h('button', { class: 'icon-btn', 'aria-label': 'Back', onclick: () => back('#explore'), html: icon('back') }),
       h('span', { class: 'top-title' }, 'Introduction'),
@@ -400,7 +415,7 @@ export function Person({ id }) {
         admires(p) && h('p', { class: 'p-admires' }, `${p.handle} is interested in you`),
         h('h1', {}, p.handle),
         genderMark(p.g),
-        h('div', { class: 'p-lights' }, lightDots(lightsOf(p)), Number.isInteger(lightsOf(p)) && h('small', {}, lightsOf(p) >= 7 ? 'All seven lights lit' : `${lightsOf(p)} of 7 lights lit`)),
+        h('div', { class: 'p-lights' }, lightString(lightsOf(p), { centre: true }), Number.isInteger(lightsOf(p)) && h('small', { 'aria-hidden': 'true' }, lightsText(lightsOf(p)))),
         !status && starButton(p),
         h('p', { class: 'p-meta' }, meta(p)),
         p.stage && h('p', { class: 'p-stage' }, p.stage),
@@ -408,7 +423,7 @@ export function Person({ id }) {
       admires(p) && guide(GUIDE.answerInterest),
       p.about && h('div', { class: 'block' }, h('h2', { class: 'block-h' }, 'In their words'), h('p', { class: 'quote' }, p.about)),
       prose('The life they hope for', p.hopes),
-      real && prose('What matters most to them', p.essentials),
+      prose('What matters most to them', p.essentials),
       real && prose('Where they are flexible', p.flexible),
       real && p.said.length > 0 && h('div', { class: 'block' },
         h('h2', { class: 'block-h' }, 'What they chose to share'),
@@ -427,4 +442,6 @@ export function Person({ id }) {
           h('li', { html: `<span class="held-ic round">${icon('photo', 22)}</span><span><b>Their photo.</b> ${real ? 'Hidden until you are both interested and both agree to reveal faces.' : 'Sample people have no photo.'}</span>` }),
           h('li', { html: `<span class="held-ic round">${icon('shield', 22)}</span><span><b>A conversation.</b> Opens only after the seven lights, and once both walis approve.</span>` })))),
     h('footer', { class: 'p-bar' }, bar));
+  watchRest(el.querySelector('.scroll'), [el.querySelector('.p-hero')]);
+  return el;
 }

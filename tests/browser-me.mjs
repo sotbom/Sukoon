@@ -46,6 +46,9 @@ try {
   assert.equal(await page.locator('.in-btn.red').count(), 0, 'red is only for the team');
   assert.ok(await page.locator('.mf-face').isDisabled(), 'without a photo there is nothing to turn');
   assert.ok(await page.locator('.me-id.ge-woman').isVisible(), 'the border says woman (D-119)');
+  assert.equal(await page.locator('.me-id .ls-seg.on').count(), 3, 'the ring of lights has three lit pieces (D-121)');
+  await page.locator('.me-id.is-rest').waitFor({ timeout: 4000 }); await wait(2600);
+  assert.ok(await page.locator('.me-id .ls-thread').evaluate((e) => e.getBBox().width) > 115, 'and opens into beads while the screen rests');
   await shot('me-top'); await end(); await wait(200); await shot('me-end');
   // every way out of Me leads somewhere, and back
   for (const [name, hash] of [['See my card as others see it', '#preview'], [/^In my words/, '#profile'], [/^Tell me about you/, '#taaruf'], [/^My discovery card/, '#card'], ['Add my photos', '#photos'], ['Admin controls', '#admin'], [/^Inbox/, '#notices']]) {
