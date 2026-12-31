@@ -220,6 +220,7 @@ async function initNative() {
   try {
     App.addListener('backButton', () => {
       if (closeTopSheet()) return;
+      if (current?.onBack?.()) return;   // a lesson goes one card back first (D-122)
       if (canGoBack()) return history.back();
       if (isTab(currentName) && currentName !== 'journey') return go('#journey', true);
       if (!isTab(currentName) && currentName !== 'welcome') return back('#journey');
