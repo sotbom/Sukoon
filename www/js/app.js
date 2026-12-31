@@ -21,6 +21,7 @@ import { Journal, Entry } from './screens/journal.js';
 import { Photos } from './screens/photos.js';
 import { Profile, ProspectPreview } from './screens/profile.js';
 import { Me, Card, About } from './screens/me.js';
+import { Settings, leftSettings } from './screens/settings.js';
 import { NoticesScreen } from './screens/notices.js';
 import { Admin } from './screens/admin.js';
 import * as Notices from './notices.js';
@@ -43,7 +44,7 @@ const TABS = [
   ['journal', 'Journal', 'journal'],
   ['me', 'Me', 'me'],
 ];
-const ROUTES = { journey: Journey, review: Review, explore: Explore, journal: Journal, me: Me, lesson: Lesson, person: Person, mutual: Mutual, entry: Entry, card: Card, about: About, taaruf: Taaruf, wali: Wali, chat: Chat, decide: Decide, profile: Profile, preview: ProspectPreview, photos: Photos, notices: NoticesScreen, admin: Admin };
+const ROUTES = { journey: Journey, review: Review, explore: Explore, journal: Journal, me: Me, lesson: Lesson, person: Person, mutual: Mutual, entry: Entry, card: Card, about: About, taaruf: Taaruf, wali: Wali, chat: Chat, decide: Decide, profile: Profile, preview: ProspectPreview, photos: Photos, notices: NoticesScreen, admin: Admin, settings: Settings };
 const isTab = (name) => TABS.some((t) => t[0] === name);
 // A learner (D-104) has no Explore, no card, no wali and no conversation: these screens send them to the path.
 const MATCHING = new Set(['explore', 'person', 'mutual', 'taaruf', 'wali', 'chat', 'decide', 'profile', 'preview', 'photos', 'card']);
@@ -133,8 +134,10 @@ function render({ soft = false } = {}) {
     name = r.name;
     el = ROUTES[name]({ id: r.id });
   }
+  const within = name === 'settings' && currentName === 'settings';   // from one settings page to another: they move by themselves
+  if (name !== 'settings') leftSettings();
   const depth = name === 'welcome' || isTab(name) ? 0 : 1;
-  if (!soft) el.classList.add(depth > lastDepth ? 'enter-push' : depth < lastDepth ? 'enter-pop' : 'enter-fade');
+  if (!soft && !within) el.classList.add(depth > lastDepth ? 'enter-push' : depth < lastDepth ? 'enter-pop' : 'enter-fade');
   lastDepth = depth;
   currentName = name;
   current = el;
@@ -164,7 +167,7 @@ function navigate() {
   noteRoute(location.hash);
   const light = isTab(currentName) && isTab(parse().name);   // from one tab to another: thinner, quicker mist
   const token = ++navToken;
-  if (still()) return render();
+  if (still() || (currentName === 'settings' && parse().name === 'settings')) return render();
   mist.classList.remove('roll');
   void mist.offsetWidth;
   mist.classList.toggle('light', light);

@@ -322,7 +322,7 @@ function stageCard(p, later) {
     const words = link && `Assalamu alaikum. I would like you to be my wali on Sukoon. Install the app, choose “I am a wali”, and enter this code: ${link.code}`;
     return card('wait',
       h('h2', {}, link?.status === 'accepted' ? `${S.wali.name} has joined` : `Invite ${S.wali.name}`),
-      !live && h('p', { class: 'muted' }, 'You have no account on the server yet (Me, then “Lock this app with a password”), so this step can only be played on this phone.'),
+      !live && h('p', { class: 'muted' }, 'You have no account on the server yet (Settings › Account and lock), so this step can only be played on this phone.'),
       live && !link && h('p', { class: 'muted' }, 'Creating your invitation…'),
       live && link?.status === 'invited' && [
         h('p', { class: 'prose-s' }, `Ask ${S.wali.name} to install Sukoon, choose “I am a wali”, and enter this code. It works once.`),

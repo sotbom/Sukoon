@@ -283,13 +283,14 @@ try {
   } else done.push('SKIPPED sound: this browser gave no audio context');
 
   // ── 9. Stillness, and a small phone ──
+  await route('#settings-display');
   await page.getByRole('checkbox', { name: 'Reduce motion' }).check(); await wait(200);
   assert.ok(await page.evaluate(() => document.documentElement.classList.contains('still')));
-  await page.locator('.tab').nth(0).click(); await wait(150);
+  await route('#me'); await page.locator('.tab').nth(0).click(); await wait(150);
   assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('mist')).display), 'none', 'no mist in Stillness');
   assert.equal(await hash(), '#journey');
   await page.setViewportSize({ width: 320, height: 640 });
-  for (const h of ['#taaruf-region', '#mutual-m1', '#me', '#card']) { await route(h); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), h + ' fits a 320px screen'); }
+  for (const h of ['#taaruf-region', '#mutual-m1', '#me', '#settings', '#settings-sound', '#settings-display', '#settings-account', '#settings-testing', '#card']) { await route(h); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), h + ' fits a 320px screen'); }
   done.push('Stillness and 320px layout');
 
   // The server, with Supabase's replies imitated (used from section 10 on: from 0.12.1 an account needs a connection
@@ -320,6 +321,7 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await route('#me');
   const handle = (await state()).profile.handle;
+  await route('#settings-account');
   await page.getByRole('button', { name: /Lock this app with a password/ }).click(); await wait(900);
   const signIn = (await page.locator('.key-id b').innerText()).trim();
   await page.getByLabel('Password', { exact: true }).fill('correct horse 42');
@@ -350,8 +352,8 @@ try {
   assert.equal(await page.locator('.gate-lock').count(), 0, 'the right password opens it');
   await route('#me');
   assert.ok((await page.locator('.me-id h2').innerText()).includes(handle), 'the same person is back');
-  await page.getByRole('button', { name: new RegExp('Signed in as ' + signIn) }).click(); await wait(500);
-  await button('Remove the password').click(); await wait(400); await button('Remove it').click(); await wait(900);
+  await route('#settings-account'); assert.ok((await page.locator('.key-id').innerText()).includes(signIn));
+  await page.getByRole('button', { name: /^Remove the password/ }).click(); await wait(400); await button('Remove it').click(); await wait(900);
   assert.ok((await state()).profile.handle === handle && (await page.evaluate(() => localStorage.getItem('sukoon.accounts'))) === '[]', 'removing the password restores plain storage');
   done.push('ID and password: encrypted on the phone, locked after restart, wrong password refused');
 
@@ -463,8 +465,8 @@ try {
   assert.ok(before.includes('a line only this phone knew') && after === before, 'and everything that lived only on the first phone came back with it');
   assert.ok((await p4.evaluate(() => localStorage.getItem('sukoon.vault.v1:SK-ABCD-2345'))).includes('SK-ABCD-2345'), 'and this phone is locked with the same password');
   // several accounts on one phone (D-70): switching locks this one and keeps it; the phone asks who is using it
-  await p4.getByRole('button', { name: /Signed in as SK-ABCD-2345/ }).click(); await p4.waitForTimeout(500);
-  await p4.getByRole('button', { name: 'Switch account', exact: true }).click(); await p4.waitForTimeout(2500);
+  await p4.goto(origin + '/#settings-account'); await p4.waitForTimeout(900);
+  await p4.getByRole('button', { name: /^Switch account/ }).click(); await p4.waitForTimeout(2500);
   assert.ok((await p4.locator('.gate').innerText()).includes('Who is using the app?'), 'switching shows who is using the app');
   assert.ok((await p4.locator('.gate').innerText()).includes('SK-ABCD-2345'), 'the account stays on this phone');
   if (process.env.SCREENSHOTS_DIR) await p4.screenshot({ path: resolve(process.env.SCREENSHOTS_DIR, '39-who-is-using.png') });

@@ -1,5 +1,5 @@
 // Updates inside the app, with patch notes (0.15.0, D-109): the sheet, its notes as text only, Later, Update now, and
-// Me › Check for updates. The plugins are a stand-in (window.__sukoonUpdate) and the server's answer is faked, so it
+// Settings › Check for updates. The plugins are a stand-in (window.__sukoonUpdate) and the server's answer is faked, so it
 // runs without Android and without a server. Run: node tests/browser-update.mjs
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -104,7 +104,7 @@ try {
   done.push('a required APK update cannot be put aside');
   await page.close();
 
-  // ── 5. Me › Check for updates ──
+  // ── 5. Settings › Check for updates ──
   let answer = null;
   ({ page } = await phone(() => answer));
   await page.waitForTimeout(2600);
@@ -116,14 +116,14 @@ try {
   await page.locator('.w-foot .btn-primary').click(); await page.waitForTimeout(800);
   const notNow = page.getByRole('button', { name: 'Not now', exact: true });
   if (await notNow.count()) { await notNow.click(); await page.waitForTimeout(900); }
-  await page.evaluate(() => { location.hash = '#me'; }); await page.waitForTimeout(900);
+  await page.evaluate(() => { location.hash = '#settings'; }); await page.waitForTimeout(900);
   const row = page.getByRole('button', { name: /Check for updates/ });
   assert.ok((await row.innerText()).includes('Version ' + APP));
   await row.click(); await page.waitForTimeout(500);
   assert.ok((await page.locator('#toast').innerText()).includes('up to date'));
   answer = offer();
   await row.click(); await page.waitForSelector('.sheet-title', { timeout: 3000 });
-  done.push('Me › Check for updates: up to date, then a new version');
+  done.push('Settings › Check for updates: up to date, then a new version');
   await page.close();
 
   assert.deepEqual(errors, [], 'no page errors');

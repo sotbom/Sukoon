@@ -77,7 +77,7 @@ async function seeker(ph, gender) {
   await ph.page.getByLabel('Password', { exact: true }).fill(PASSWORD); await ph.page.getByLabel('Repeat password').fill(PASSWORD);
   await ph.page.locator('.gate-key .pledge input').check();
   await click(ph, 'Lock my app');
-  await ph.page.waitForFunction(() => location.hash === '#journey', null, { timeout: 15000 });
+  await ph.page.waitForFunction(() => location.hash === '#journey' || document.querySelector('.pin-gate, .sheet'), null, { timeout: 15000 });
 }
 
 // The stand-in Keystore: the fingerprint check passes unless window.__fingerNo is set.
@@ -115,7 +115,8 @@ try {
   assert.ok(rec && rec.includes('"pin"'), 'the locked PIN record is kept on this phone');
   done.push('a new account must set a PIN at once; a change of screen does not skip it');
 
-  // 1. Me › Change your PIN: the password first, then the new PIN twice
+  // 1. Settings › Account and lock › Change your PIN: the password first, then the new PIN twice
+  await nav(A, '#settings-account');
   await A.page.getByRole('button', { name: /Change your PIN/ }).first().click(); await A.wait(600);
   await A.page.getByLabel('Password', { exact: true }).last().fill('wrong password');
   await click(A, 'Choose a new PIN'); await A.wait(1500);
@@ -129,7 +130,7 @@ try {
   await shot(A, 'quick-set');
   assert.equal(await A.page.getByText(/fingerprint/i).count(), 0, 'no fingerprint offered');
   await click(A, 'Done'); await A.wait(400);
-  done.push('the PIN is changed from Me, after the password; an easy PIN is refused');
+  done.push('the PIN is changed from Settings, after the password; an easy PIN is refused');
 
   // 2. reload: the PIN pad opens the app
   await A.page.reload(); await A.wait(1500);
@@ -157,7 +158,7 @@ try {
 
   // 4. changing the password turns the PIN off (it kept the old key), and a new one is required at once
   await nav(A, '#me');
-  await A.page.evaluate(async () => { const m = await import('/js/screens/me.js'); m.passwordSheet(); }); await A.wait(500);
+  await A.page.evaluate(async () => { const m = await import('/js/screens/account.js'); m.passwordSheet(); }); await A.wait(500);
   await A.page.getByLabel('Current password').fill(PASSWORD);
   await A.page.getByLabel('New password', { exact: true }).fill('a new horse 43');
   await A.page.getByLabel('Repeat new password').fill('a new horse 43');
@@ -196,7 +197,12 @@ try {
   await B.page.reload(); await B.wait(1200);
   await B.page.getByLabel('Password', { exact: true }).fill(PASSWORD); await click(B, 'Unlock'); await B.wait(2500);
   assert.equal(await B.page.getByText('Turn on notifications?').count(), 0, 'not asked again');
-  done.push('the Android app asks for notifications during setup, once');
+  await nav(B, '#settings', 1500);
+  assert.ok((await text(B, '[data-to="sound"]')).includes('notifications off'), 'Settings says notifications are off');
+  await B.page.locator('[data-to="sound"]').click(); await B.wait(800);
+  assert.equal(await B.page.getByRole('checkbox', { name: 'Notifications' }).isChecked(), false);
+  await shot(B, 'settings-notifications');
+  done.push('the Android app asks for notifications during setup, once; Settings shows them');
 
   assert.deepEqual(errors, []);
   console.log('PASS (quick unlock):\n - ' + done.join('\n - '));
