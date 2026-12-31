@@ -108,6 +108,22 @@ try {
   await shot(A, 'stars-explore');
   done.push('Explore shows C under "Starred by you", above everyone else');
 
+  // 2b. Woman or man (D-119): who I am here, and a mark on every person, on both sides
+  const marks = (ph, sel) => ph.page.locator(sel).allTextContents();
+  assert.match(await text(A, '.ex-me'), /here as a Woman Everyone you see is a man/);
+  assert.deepEqual(await A.page.locator('.pc.ge-man .gd-man[aria-label=Man]').count(), 2, 'both men have a blue card and a dot');
+  assert.equal(await A.page.locator('.ge-woman').count(), 0, 'no woman is shown to a woman');
+  await A.page.locator('.pc .gd').first().scrollIntoViewIfNeeded(); await shot(A, 'gender-explore-cards');
+  await nav(C, '#explore', 1800);
+  assert.deepEqual(await C.page.locator('.pc.ge').evaluateAll((l) => l.map((e) => e.classList.contains('ge-woman'))), [true], 'a man sees only the woman, in pink');
+  await shot(C, 'gender-explore-man');
+  await nav(C, '#preview'); assert.deepEqual(await marks(C, '.gm'), ['Man'], 'my own card says what I am');
+  // the same colour on the shared path and in the list, with a sample person
+  await C.page.evaluate(async () => { const { PEOPLE } = await import('/js/content/people.js'); const { S, save } = await import('/js/store.js'); const p = PEOPLE.find((x) => x.g === 'woman'); S.people[p.id] = 'mutual'; S.demo.samples = true; save(); location.hash = '#mutual-' + p.id; });
+  await C.wait(1200); assert.deepEqual(await marks(C, '.mu-hero .gm'), ['Woman']); await shot(C, 'gender-path');
+  await nav(C, '#explore', 1500); assert.equal(await C.page.locator('.row .gd-woman').count(), 1, 'a dot in the list'); await shot(C, 'gender-list');
+  done.push('everyone is marked Woman or Man, and Explore says who I am here as');
+
   // 3. C is told nothing
   await C.page.evaluate(async () => { await (await import('/js/live.js')).refresh({ force: true }); });
   await nav(C, '#explore', 1800);
