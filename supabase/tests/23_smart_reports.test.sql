@@ -91,7 +91,7 @@ begin
   perform t.as_admin();
   perform t.ok(not exists (select 1 from public.photos where user_id = B), 'the picture is gone');
   perform t.ok(not exists (select 1 from public.photo_reveals where user_id = B), 'and every agreement to show it');
-  perform t.ok((select count(*) from public.warnings where user_id = B and kind = 'note' and message like 'Your photo was removed%') = 1, 'the owner is told, in a note');
+  perform t.ok((select count(*) from public.warnings where user_id = B and kind = 'note' and message like 'Your photo%removed%') = 1, 'the owner is told, in a note');
   perform t.ok((select (public._history(B)->>'warnings')::int) = 0, 'a note is not a warning');
   perform t.ok((select proposed_by from public.admin_log where action = 'remove_photo' and target_id = B) = D, 'the log keeps who proposed it');
   perform t.as_user(O);

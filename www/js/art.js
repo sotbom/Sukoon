@@ -67,6 +67,8 @@ function hash(str) {
   for (let i = 0; i < str.length; i++) { x ^= str.charCodeAt(i); x = Math.imul(x, 16777619); }
   return x >>> 0;
 }
+// The first colour of a name's star: Me wears it.
+export const starColor = (seed) => PAL[PAL_KEYS[hash(String(seed)) % 7]];
 export function rosette(seed, cls = '') {
   const x = hash(String(seed));
   const ia = x % 7;

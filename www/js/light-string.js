@@ -36,11 +36,12 @@ export const lightsText = (n) => (n >= N ? 'All seven lights lit' : `${n} of 7 l
 
 // n: how many lights are lit. Unknown (an older server): nothing is shown.
 // centre: the ring sits in the middle and opens to both sides; otherwise it sits at the left, with words beside it.
-export function lightString(n, { centre = false } = {}) {
+// of: the lights themselves, when they are not the ones of the first path (the married path has its own).
+export function lightString(n, { centre = false, of = LIGHTS } = {}) {
   if (!Number.isInteger(n) || n < 0) return null;
   const lit = Math.min(n, N), W = 150, H = 32;
   const at = { r: 10, long: 124, x0: centre ? W / 2 : 14, x1: W / 2, y: H / 2 };
-  const colour = LIGHTS.slice(0, N).map((l) => PAL[l.color].c);
+  const colour = of.slice(0, N).map((l) => PAL[l.color].c);
   const each = (fn) => colour.map((c, i) => fn(c, i < lit)).join('');
   const el = h('span', { class: 'ld' + (lit === N ? ' ld-full' : '') + (centre ? ' ld-mid' : ''), role: 'img', 'aria-label': lightsText(lit) });
   el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" fill="none" stroke-linecap="round" aria-hidden="true">`

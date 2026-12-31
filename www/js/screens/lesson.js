@@ -74,9 +74,10 @@ const STEP = {
       else api.skip('');
       stage.closest?.('.l-body')?.scrollTo({ top: 0 });
     };
-    api.onCta(() => {
-      if (i < pages.length - 1) { i++; sfx.flip(); draw(1); } else api.advance();
-    });
+    let seen = 0;   // the furthest page read, so a swipe can go forward again up to it
+    const turn = (to, dir) => { i = to; seen = Math.max(seen, i); sfx.flip(); draw(dir); return true; };
+    api.onCta(() => { if (i < pages.length - 1) turn(i + 1, 1); else api.advance(); });
+    api.onSwipe({ back: () => i > 0 && turn(i - 1, -1), forward: () => i < seen && turn(i + 1, 1) });
     draw();
     return [
       s.kicker && h('p', { class: 'st-kicker' }, s.kicker),
@@ -117,7 +118,11 @@ const STEP = {
       api.cta(i === cards.length - 1 ? 'Continue' : 'Next card', seen.has(i));
     };
     const draw = () => { stage.replaceChildren(flashcard(cards[i], api.light, () => { seen.add(i); update(); })); update(); };
-    api.onCta(() => { if (i < cards.length - 1) { i++; draw(); } else api.advance(); });
+    let far = 0;
+    const turn = (to) => { i = to; far = Math.max(far, i); draw(); return true; };
+    api.onCta(() => { if (i < cards.length - 1) turn(i + 1); else api.advance(); });
+    api.onSwipe({ back: () => i > 0 && turn(i - 1), forward: () => i < far && turn(i + 1) });
+    api.need('Tap the card to turn it over', '.fc-front');
     draw();
     return [
       h('p', { class: 'st-kicker' }, cards.length > 1 ? `${cards.length} cards to keep` : 'A card to keep'),
@@ -138,6 +143,7 @@ const STEP = {
       api.feedback(ok, s.why);
     } }, h('span', { class: 'opt-dot' }), h('span', {}, text)));
     api.cta('Continue', false);
+    api.need('Choose an answer', '.opt');
     return [h('h2', { class: 'st-q' }, s.q), h('div', { class: 'opts' }, opts)];
   },
 
@@ -151,6 +157,7 @@ const STEP = {
       api.cta('Check', sel.size > 0);
     } }, h('span', { class: 'opt-box' }), h('span', {}, text)));
     api.cta('Check', false);
+    api.need('Choose your answers', '.opt');
     api.onCta(() => {
       done = true;
       let ok = true;
@@ -205,6 +212,7 @@ const STEP = {
       }, ok ? 800 : 1900);
     }
     api.cta('Continue', false);
+    api.need('Choose where each one belongs', '.so-bucket');
     draw();
     return [h('h2', { class: 'st-q' }, s.q), dots, card, note, h('div', { class: 'so-buckets' }, btns),
       s.key && h('p', { class: 'so-key', html: s.key })];
@@ -231,6 +239,7 @@ const STEP = {
       api.cta('Check', picked.length === rows.length);
     }
     api.cta('Check', false);
+    api.need('Tap them all in order', '.or-row:not(.picked)');
     api.onCta(() => {
       done = true;
       const ok = picked.every((it, n) => it.i === n);
@@ -279,6 +288,7 @@ const STEP = {
       api.cta('Check', !blanks.includes(null));
     }
     api.cta('Check', false);
+    api.need('Fill in the blanks', '.bu-chip:not(.used)');
     api.onCta(() => {
       done = true;
       let ok = true;
@@ -304,6 +314,7 @@ const STEP = {
         else return toast(`Choose up to ${many}`);
       } else { sel.clear(); sel.add(v); }
       haptic();
+      api.changed();
       paint();
     } }, h('span', { class: many ? 'opt-box' : 'opt-dot' }), h('span', {}, label)));
     function paint() {
@@ -316,6 +327,7 @@ const STEP = {
       api.advance();
     });
     api.skip(s.sensitive ? 'Keep this to myself' : 'Skip');
+    api.need('Choose an answer', '.opt');
     paint();
     return [
       h('h2', { class: 'st-q' }, s.q),
@@ -356,10 +368,11 @@ const STEP = {
       api.cta('Continue', touched);
       if (scenic) ambience.set(v / 100);
     };
-    input.addEventListener('input', () => { touched = true; paint(); });
+    input.addEventListener('input', () => { touched = true; api.changed(); paint(); });
     api.onCta(() => { if (s.save) setAnswer(s.save, +input.value); api.advance(); });
     api.skip('Skip');
-    if (scenic) { ambience.start(+input.value / 100); api.onLeave(() => ambience.stop()); }
+    api.need('Move the slider', '.sc-slide');
+    if (scenic) { api.onShow(() => ambience.start(+input.value / 100)); api.onLeave(() => ambience.stop()); }
     paint();
     return [
       h('h2', { class: 'st-q' }, s.q),
@@ -389,9 +402,10 @@ const STEP = {
         entry.labels = Object.fromEntries(s.chain.map(([k, label]) => [k, label]));
       } else entry.text = fields[0].ta.value.trim();
       upsertReflection(entry);
-      api.stats.reflections++;
+      api.stats.reflections.add(s.key);
     });
     api.skip('Skip for now');
+    api.need('Write a few lines and save them', 'textarea');
     paint();
     setTimeout(() => fields.forEach((f) => grow(f.ta)), 0);
     return [
@@ -412,15 +426,15 @@ export function Lesson({ id }) {
   if (!lesson || !lessonUnlocked(lesson)) { go('#journey', true); return h('section', { class: 'screen' }); }
   const light = lesson.light, pal = PAL[light.color];
   const wasLit = lightLit(light), exploreWas = exploreOpen(), appearWas = canAppear(), expressWas = canExpress();
-  const stats = { reflections: 0 };
-  let idx = 0, timers = [], onCta = null, onLeave = null, finished = false;
+  const stats = { reflections: new Set() };
+  // Each card is made once and kept, so going back shows it as the person left it (D-122).
+  // idx = the card on screen; far = the furthest card reached with the buttons.
+  const views = [];
+  let idx = 0, far = 0, view = null, finished = false;
 
   const beads = h('div', { class: 'l-beads', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': lesson.steps.length }, lesson.steps.map(() => h('i')));
   const body = h('div', { class: 'l-body' });
-  const fb = h('div', { class: 'l-fb', 'aria-live': 'polite' });
-  const cta = h('button', { class: 'btn btn-primary l-cta' }, 'Continue');
-  const skip = h('button', { class: 'btn-link', hidden: true });
-  const foot = h('footer', { class: 'l-foot' }, fb, h('div', { class: 'l-actions' }, cta, skip));
+  const foot = h('footer', { class: 'l-foot' });
   const dawn = h('div', { class: 'l-dawn', 'aria-hidden': 'true', html: sceneDawn(light.color) });
 
   const el = h('section', { class: 'screen lesson', style: palVars(pal) },
@@ -429,56 +443,170 @@ export function Lesson({ id }) {
       beads),
     dawn, body, foot);
 
-  const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
-  const runLeave = () => { if (onLeave) { const f = onLeave; onLeave = null; f(); } };
+  // One card: its content, its own buttons and feedback, and what it still needs from the person.
+  function makeView(n) {
+    const fb = h('div', { class: 'l-fb', 'aria-live': 'polite' });
+    const cta = h('button', { class: 'btn btn-primary l-cta' }, 'Continue');
+    const skip = h('button', { class: 'btn-link', hidden: true });
+    const v = { n, node: null, foot: [fb, h('div', { class: 'l-actions' }, cta, skip)], cta, skip, dirty: false, need: null, swipe: {}, timers: new Set() };
+    let onCta = null;
+    const run = (t) => { t.at = Date.now(); t.id = setTimeout(() => { v.timers.delete(t); t.fn(); }, t.left); };
+    const api = {
+      light, lesson, stats,
+      cta(label, enabled = true) { cta.textContent = label; cta.disabled = !enabled; },
+      onCta(fn) { onCta = fn; },
+      onShow(fn) { v.onShow = fn; },
+      onLeave(fn) { v.onLeave = fn; },
+      onSwipe(o) { v.swipe = o; },               // a card with pages of its own
+      need(say, sel) { v.need = { say, sel }; },  // what is missing while the main button is off
+      changed() { v.dirty = true; },              // a new choice that no button has kept yet
+      skip(label, fn) { skip.textContent = label; skip.hidden = !label; skip.onclick = fn || (() => { haptic(); advance(); }); },
+      later(fn, ms) { const t = { fn, left: ms }; v.timers.add(t); if (view === v) run(t); },
+      advance,
+      feedback(ok, text) {
+        fb.className = 'l-fb show ' + (ok ? 'ok' : 'soft');
+        fb.replaceChildren(
+          h('strong', { html: icon(ok ? 'check' : 'star', 17) + `<span>${ok ? ['That’s it', 'Yes', 'Exactly'][n % 3] : 'Not quite, and that is fine'}</span>` }),
+          h('p', {}, text));
+        haptic(ok ? 'success' : 'light');
+        (ok ? sfx.good : sfx.gentle)();
+        onCta = null;
+        skip.hidden = true;
+        api.cta('Continue', true);
+        setTimeout(() => { if (view === v) body.scrollTo({ top: body.scrollHeight, behavior: 'smooth' }); }, 120);
+      },
+    };
+    cta.onclick = () => { if (cta.disabled) return; haptic(); (onCta || advance)(); };
+    // Off the screen a card stands still: its timers wait, and go on when it is shown again.
+    v.enter = () => { v.timers.forEach(run); v.onShow?.(); };
+    v.leave = () => { v.timers.forEach((t) => { clearTimeout(t.id); t.left = Math.max(0, t.left - (Date.now() - t.at)); }); v.onLeave?.(); };
+    v.api = api;
+    return v;
+  }
 
-  const api = {
-    light, lesson, stats,
-    cta(label, enabled = true) { cta.textContent = label; cta.disabled = !enabled; },
-    onCta(fn) { onCta = fn; },
-    onLeave(fn) { onLeave = fn; },
-    skip(label, fn) { skip.textContent = label; skip.hidden = !label; skip.onclick = fn || (() => { haptic(); advance(); }); },
-    later(fn, ms) { timers.push(setTimeout(fn, ms)); },
-    advance,
-    feedback(ok, text) {
-      fb.className = 'l-fb show ' + (ok ? 'ok' : 'soft');
-      fb.replaceChildren(
-        h('strong', { html: icon(ok ? 'check' : 'star', 17) + `<span>${ok ? ['That’s it', 'Yes', 'Exactly'][idx % 3] : 'Not quite, and that is fine'}</span>` }),
-        h('p', {}, text));
-      haptic(ok ? 'success' : 'light');
-      (ok ? sfx.good : sfx.gentle)();
-      onCta = null;
-      skip.hidden = true;
-      api.cta('Continue', true);
-      setTimeout(() => { body.scrollTo({ top: body.scrollHeight, behavior: 'smooth' }); }, 120);
-    },
-  };
-
-  cta.onclick = () => { if (cta.disabled) return; haptic(); (onCta || advance)(); };
-
-  function show() {
-    onCta = null;
-    api.skip('');
-    fb.className = 'l-fb';
-    fb.replaceChildren();
-    api.cta('Continue', true);
-    [...beads.children].forEach((b, i) => { b.className = i < idx ? 'done' : i === idx ? 'now' : ''; });
-    beads.setAttribute('aria-valuenow', idx);
-    const step = lesson.steps[idx];
-    body.replaceChildren(h('div', { class: 'l-step st-' + step.t }, STEP[step.t](step, api)));
+  function put(v, dir) {
+    const focused = view && document.activeElement === view.cta;
+    calm();
+    view = v;
+    v.node.style.cssText = '';
+    v.node.classList.toggle('bck', dir < 0);
+    body.replaceChildren(v.node);
+    foot.replaceChildren(...v.foot);
     body.scrollTop = 0;
+    v.enter();
+    if (focused) v.cta.focus({ preventScroll: true });
+  }
+
+  function show(dir = 1) {
+    const step = lesson.steps[idx];
+    let v = views[idx];
+    if (!v) {
+      v = views[idx] = makeView(idx);
+      v.node = h('div', { class: 'l-step st-' + step.t }, STEP[step.t](step, v.api));
+    }
+    put(v, dir);
+    [...beads.children].forEach((b, i) => { b.className = i === idx ? 'now' : i <= far ? 'done' : ''; });
+    beads.setAttribute('aria-valuenow', idx);
     // The sun climbs with every step. It stays low behind long reading, and away where the step has its own scene.
     dawn.className = 'l-dawn' + (step.scene ? ' off' : ['read', 'verse', 'story', 'reflect'].includes(step.t) ? ' low' : '');
     dawn.style.setProperty('--p', (idx / lesson.steps.length).toFixed(3));
   }
 
   function advance() {
-    runLeave();
-    clearTimers();
+    view.dirty = false;
+    view.leave();
     idx++;
+    far = Math.max(far, idx);
     if (idx >= lesson.steps.length) return finish();
     show();
   }
+
+  // ── swiping (D-122): back to any earlier card, and forward again as far as the person has reached ──
+  const settle = () => {
+    const n = view.node;
+    n.style.transition = 'transform .38s cubic-bezier(.2, 1.3, .4, 1)';
+    n.style.transform = '';
+  };
+  function stepBack() {
+    if (finished) return false;
+    if (view.swipe.back?.()) { view.node.style.cssText = 'animation: none'; return true; }
+    if (idx === 0) return false;
+    view.leave();
+    idx--;
+    show(-1);
+    sfx.flip();
+    return true;
+  }
+  function stepForward() {
+    if (view.swipe.forward?.()) { view.node.style.cssText = 'animation: none'; return true; }
+    if (idx >= far || view.dirty) return false;
+    view.leave();
+    idx++;
+    show();
+    sfx.flip();
+    return true;
+  }
+  // At the furthest card only the buttons go on: say what to do, and let the right ones glow for a moment.
+  let glowing = [], glowTimer;
+  function calm() { clearTimeout(glowTimer); glowing.forEach((g) => g.classList.remove('l-glow')); glowing = []; }
+  function pointTheWay() {
+    calm();
+    const { cta, skip, need, node } = view, name = (b) => `“${b.textContent}”`;
+    if (!cta.disabled || !need) {
+      glowing = [cta];
+      toast(view.dirty && idx < far ? `Tap ${name(cta)} to keep your change.` : `Tap ${name(cta)} to go on.`);
+    } else {
+      const canSkip = !skip.hidden, writing = need.sel === 'textarea';
+      glowing = [...node.querySelectorAll(need.sel), writing && cta, canSkip && skip].filter(Boolean);
+      toast(canSkip ? `${need.say}, or tap ${name(skip)}.` : `${need.say} first.`);
+    }
+    void el.offsetWidth;   // so a second swipe starts the glow again
+    glowing.forEach((g) => g.classList.add('l-glow'));
+    glowTimer = setTimeout(calm, 2600);
+    haptic('medium');
+  }
+
+  let drag = null, swallow = false;
+  body.addEventListener('pointerdown', (e) => {
+    swallow = false;
+    if (!e.isPrimary) { if (drag?.on) settle(); drag = null; return; }
+    if (finished || e.pointerType === 'mouse') return;
+    // the slider, and a note being written, keep their own sideways movement
+    if (e.target.closest('.sc-slide') || (e.target.tagName === 'TEXTAREA' && e.target === document.activeElement)) return;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp, on: false };
+  });
+  body.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.on) {
+      if (Math.abs(dy) > 12 && Math.abs(dy) >= Math.abs(dx)) { drag = null; return; }
+      if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
+      drag.on = true;
+      view.node.style.cssText = 'animation: none';
+      try { body.setPointerCapture(e.pointerId); } catch { /* the finger is already up */ }
+    }
+    // The card follows the finger, and pulls like elastic where there is nowhere to go.
+    const free = dx > 0 ? idx > 0 : idx < far && !view.dirty;
+    view.node.style.transform = `translateX(${(free ? dx * .7 : Math.sign(dx) * 46 * (1 - Math.exp(-Math.abs(dx) / 110))).toFixed(1)}px)`;
+  });
+  // Our swipe is not a scroll. Without this, Chrome thinks the card is still gliding and may ignore the next tap.
+  body.addEventListener('touchmove', (e) => { if (drag?.on && e.cancelable) e.preventDefault(); }, { passive: false });
+  const drop = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const { on, x, at } = drag, dx = e.clientX - x;
+    drag = null;
+    if (!on) return;
+    swallow = true;   // a swipe that began on a button is not a press of it
+    const enough = Math.abs(dx) > 56 || (Math.abs(dx) > 28 && Math.abs(dx) / Math.max(1, e.timeStamp - at) > .5);
+    if (e.type === 'pointerup' && enough) {
+      if (dx > 0 ? stepBack() : stepForward()) return;
+      if (dx < 0) pointTheWay();
+    }
+    settle();
+  };
+  body.addEventListener('pointerup', drop);
+  body.addEventListener('pointercancel', drop);
+  body.addEventListener('click', (e) => { if (swallow) { swallow = false; e.stopPropagation(); e.preventDefault(); } }, true);
 
   function finish() {
     finished = true;
@@ -489,8 +617,6 @@ export function Lesson({ id }) {
     if (justLit) syncLights().catch(() => {});   // the server learns the new number of lights (D-102)
     const stepNo = light.lessons.indexOf(lesson) + 1;
     [...beads.children].forEach((b) => { b.className = 'done'; });
-    fb.className = 'l-fb';
-    fb.replaceChildren();
     el.classList.add('is-done');
     dawn.className = 'l-dawn';
     dawn.style.setProperty('--p', 1);
@@ -498,13 +624,14 @@ export function Lesson({ id }) {
     const rays = `<svg class="done-rays" viewBox="0 0 200 200" aria-hidden="true"><path d="${starPath(100, 100, 96, 70, 16)}" fill="${pal.soft}"/><path d="${starPath(100, 100, 74, 56, 8)}" fill="var(--snow)" opacity=".85"/></svg>`;
     const items = [
       added > 0 && [icon('cards', 18), `${added} card${added > 1 ? 's' : ''} added to Review`],
-      stats.reflections > 0 && [icon('lock', 18), `${stats.reflections} reflection${stats.reflections > 1 ? 's' : ''} saved in your private journal`],
+      stats.reflections.size > 0 && [icon('lock', 18), `${stats.reflections.size} reflection${stats.reflections.size > 1 ? 's' : ''} saved in your private journal`],
       openedExplore && [icon('compass', 18), 'Explore is now open: look around and star people'],
       openedAppear && !openedExpress && [icon('eye', 18), 'You can now appear in Explore, and answer interest'],
       openedExpress && [icon('heart', 18), 'All seven lights: you can now send interest'],
     ].filter(Boolean);
 
-    body.replaceChildren(h('div', { class: 'l-step done' + (justLit ? ' lit' : '') },
+    const end = makeView(lesson.steps.length), { api } = end;
+    end.node = h('div', { class: 'l-step done' + (justLit ? ' lit' : '') },
       justLit && h('div', { class: 'done-sparks' }, sparks(18)),
       h('div', { class: 'done-art', html: rays + (justLit
         ? `<span class="done-halo"></span>${lantern(light.color, true, 'done-lantern')}`
@@ -513,20 +640,21 @@ export function Lesson({ id }) {
       h('h2', { class: 'done-h' }, justLit ? `${light.name} is lit` : lesson.title),
       h('p', { class: 'done-line' }, justLit ? light.line : 'Done. Take what was useful and leave the rest.'),
       items.length > 0 && h('ul', { class: 'done-list' }, items.map(([i, t]) => h('li', { html: i + `<span>${t}</span>` }))),
-    ));
-    body.scrollTop = 0;
+    );
+    put(end, 1);
     haptic('success');
     (justLit ? sfx.light : sfx.good)();
     // After the very first step, the guide asks to get to know the person (taaruf).
     const invite = !learner() && !S.taaruf.done && !justLit && lesson === light.lessons[0] && light.n === 1;   // no card for a learner (D-104)
     api.cta(invite ? 'Continue' : justLit ? 'Continue on the path' : 'Back to the path', true);
-    onCta = () => (invite ? go('#taaruf', true) : back('#journey'));
+    api.onCta(() => (invite ? go('#taaruf', true) : back('#journey')));
     if (openedExplore) api.skip('See today’s introductions', () => go('#explore', true));
     else if (invite) api.skip('Later', () => back('#journey'));
     else api.skip('');
   }
 
-  el.onHide = () => { if (!finished) runLeave(); clearTimers(); };
+  el.onHide = () => { view.leave(); calm(); };
+  el.onBack = stepBack;   // the phone's own back gesture goes one card back; on the first card it leaves
   show();
   return el;
 }

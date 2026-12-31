@@ -93,14 +93,24 @@ Buttons `.btn`, `.btn-primary`, `.btn-quiet`, `.btn-danger`, `.btn-link` (min he
 - The second line of a row that opens a page says what is chosen now.
 - A new part of Settings is one entry in `PAGES` and one row on the first page, with the same name in `data-to`.
 
+**Me (0.22.0, D-120).** Me shows the person, not a list: the picture with the star of the name behind it, the lights, the own words in the serif face, two tiles, then at most a few rows. Before adding a row to Me, look for its place in Settings, in the inbox or on the picture. Red (`--rose-deep`) on the inbox and on the tab means only one thing: the Sukoon team has written.
+
 ## 6c. Woman or man (0.21.2, D-119)
 
 Pink `#E85D9C` for a woman, blue `#3F86E8` for a man, the same by day and night. A border only, never a dot. `genderEdge(g)` colours the border of a name card or a round picture, `genderSay(g)` is the word for a screen reader, `genderMark(g)` is the word inside the same border, for a screen about one person. Never use the colour without a word or a screen-reader label.
 
-## 6d. The ring of lights, and resting on a card (0.23.0, D-121)
+## 6d. Swiping between lesson cards (0.21.3, D-122)
+
+- `lesson.js` makes each card once and keeps it (`views`), so an earlier card comes back with its answers, feedback and text. `idx` is the card on screen, `far` the furthest card reached with the buttons. A card that is off the screen stands still: its timers and sounds wait.
+- Swipe right: back, first through a story's pages or a set of flashcards. Swipe left: forward, up to `far`. Beyond it the card pulls like elastic, a short message says what to do, and `.l-glow` marks the buttons for 2.6 seconds.
+- A new kind of step says what it needs with `api.need('Choose an answer', '.opt')`. A step with pages of its own gives `api.onSwipe({ back, forward })`. A step whose choice is kept only by the button calls `api.changed()`, so a swipe cannot lose the change quietly.
+- The slider, and a note being written, keep their own sideways movement.
+
+## 6e. The ring of lights, and resting on a card (0.23.0, D-121)
 
 - `lightString(n, { centre })` in `light-string.js` draws the lights of a person. `play()` runs ring, string, beads, ring (7 seconds a turn); `settle()` closes it from wherever it is. Lit pieces have the colour of their light, the others `--unlit`.
 - `watchRest(scroller, cards)` in `rest.js` gives one card attention: `.is-rest` (screen still for 0.9 second), `.is-held` (finger on it for 0.34 second), `.is-open` (its `.pc-more` part is open). It plays the `.ld` inside the card.
+- The card on Me has the same ring without words, because the lanterns below it give the count.
 - With "Reduce motion" the beads show at once and do not move.
 
 ## 6b. Story and passage pages (0.12.0, D-98)
