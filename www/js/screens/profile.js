@@ -1,4 +1,4 @@
-import { h, icon, back, go, toast, genderMark, genderDot, genderEdge } from '../dom.js';
+import { h, icon, back, go, toast, genderMark, genderSay, genderEdge } from '../dom.js';
 import { S, save } from '../store.js';
 import { rosette } from '../art.js';
 import { TOPICS } from '../content/people.js';
@@ -43,7 +43,7 @@ export function ProspectPreview() {
  const data=discoveryData(), about=data.narratives.find(x=>x.key==='about'), stage=data.narratives.find(x=>x.key==='stage');
  return h('section',{class:'screen card-screen'},h('header',{class:'top top-bar'},h('button',{class:'icon-btn','aria-label':'Back',onclick:()=>back('#me'),html:icon('back')}),h('span',{class:'top-title'},'How others see you')),
    h('div',{class:'scroll'},h('p',{class:'note-card'},'This is only a preview. It shows the parts you switched on, and nothing else.'),
-     h('h2',{class:'block-h'},'In the introductions list'),h('div',{class:'pc preview-mini'+genderEdge(S.profile.gender)},h('span',{class:'pc-arch',html:rosette(data.handle)}),h('span',{class:'pc-main'},h('span',{class:'pc-name-row'},h('b',{class:'pc-name'},data.handle),genderDot(S.profile.gender)),h('small',{},[data.age,data.region].filter(Boolean).join(', ')),h('span',{class:'pc-about'},about?.text||'No introduction yet.'))),
+     h('h2',{class:'block-h'},'In the introductions list'),h('div',{class:'pc preview-mini'+genderEdge(S.profile.gender)},h('span',{class:'pc-arch',html:rosette(data.handle)}),h('span',{class:'pc-main'},h('b',{class:'pc-name'},data.handle,genderSay(S.profile.gender)),h('small',{},[data.age,data.region].filter(Boolean).join(', ')),h('span',{class:'pc-about'},about?.text||'No introduction yet.'))),
      h('h2',{class:'block-h preview-heading'},'When they open your profile'),
      h('div',{class:'cd-preview prospect-public'},h('div',{class:'p-hero'},h('span',{class:'p-arch',html:rosette(data.handle)}),h('h2',{},data.handle),genderMark(S.profile.gender),h('p',{class:'p-meta'},[data.age,data.region].filter(Boolean).join(', ')),stage&&h('p',{class:'p-stage'},stage.text)),
        narrativePreview(false),data.answers.length>0&&h('dl',{class:'cd-lines'},data.answers.map(a=>[h('dt',{},a.label),h('dd',{},a.text)])),
