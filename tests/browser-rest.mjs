@@ -79,7 +79,9 @@ try {
   const top0 = (await page.locator('.pc').nth(other).boundingBox()).y;
   await touch('touchStart', x, y); await wait(1100);
   assert.deepEqual(await which('is-held'), [other]);
-  assert.ok(Math.abs((await page.locator('.pc').nth(other).boundingBox()).y - top0) < 10, 'the held card stays under the finger');
+  const held = await page.locator('.pc').nth(other).boundingBox(), tabs = await page.locator('#tabs').boundingBox();
+  assert.ok(held.y <= top0 + 10 && held.y < y && held.y + held.height > y, 'the held card stays under the finger');
+  assert.ok(held.y + held.height < tabs.y + 12, 'and all of it can be seen above the tabs');
   await wait(1800); await shot('3-held');
   await touch('touchEnd'); await wait(500);
   assert.deepEqual(await which('is-held'), []);

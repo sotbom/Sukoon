@@ -36,18 +36,23 @@ export function watchRest(scroller, cards) {
     lights(now)?.settle?.();
     now = null;
   };
-  // Opening one card closes the other. The chosen card must not move under the eye or the finger while that happens.
+  // Opening one card closes the other. The chosen card must not jump while that happens: it stays where it is, or
+  // slides up a little if its folded part would open below the edge of the screen.
   const unfold = (card) => {
-    if (open === card) return;
-    const before = card.offsetTop - scroller.scrollTop, until = performance.now() + 520;
+    if (open === card || !card.querySelector('.pc-more')) return;
+    const place = () => card.offsetTop - scroller.scrollTop;
+    const before = place(), skew = card.getBoundingClientRect().top - scroller.getBoundingClientRect().top - before;
+    const edge = scroller.clientHeight - parseFloat(getComputedStyle(scroller).paddingBottom) + 14;   // above the tabs
+    const until = performance.now() + 560;
     scroller.style.overflowAnchor = 'none';
     open?.classList.remove('is-open');
     card.classList.add('is-open'); open = card;
     const hold = () => {
-      const off = card.offsetTop - scroller.scrollTop - before;
+      const top = before + skew, below = top + card.offsetHeight - edge;
+      const off = place() - before + Math.max(0, Math.min(below, top - 12));
       if (Math.abs(off) >= 1) { deafUntil = performance.now() + 120; scroller.scrollTop += off; }
       if (open === card && now === card && performance.now() < until) requestAnimationFrame(hold);
-      else if (open === card) scroller.style.overflowAnchor = '';
+      else if (open === card) { deafUntil = performance.now() + 200; scroller.style.overflowAnchor = ''; }
     };
     requestAnimationFrame(hold);
   };
@@ -71,7 +76,8 @@ export function watchRest(scroller, cards) {
   }
 
   scroller.addEventListener('scroll', () => {
-    if (performance.now() < deafUntil) return;   // our own small correction, not the person
+    // Our own small correction, not the person. (A finger that starts to scroll ends its hold first: pointercancel.)
+    if (performance.now() < deafUntil || press?.held) return;
     clearTimeout(press?.timer); press = null;
     relax(); settleSoon();
   }, { passive: true });

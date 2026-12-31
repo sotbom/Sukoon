@@ -97,6 +97,12 @@ Buttons `.btn`, `.btn-primary`, `.btn-quiet`, `.btn-danger`, `.btn-link` (min he
 
 Pink `#E85D9C` for a woman, blue `#3F86E8` for a man, the same by day and night. `genderEdge(g)` colours the border of a name card, `genderDot(g)` is the dot beside a name, `genderMark(g)` is the dot with the word, for a screen about one person. Never use the colour without a word or a screen-reader label.
 
+## 6d. The ring of lights, and resting on a card (0.23.0, D-121)
+
+- `lightString(n, { centre })` in `light-string.js` draws the lights of a person. `play()` runs ring, string, beads, ring (7 seconds a turn); `settle()` closes it from wherever it is. Lit pieces have the colour of their light, the others `--unlit`.
+- `watchRest(scroller, cards)` in `rest.js` gives one card attention: `.is-rest` (screen still for 0.9 second), `.is-held` (finger on it for 0.34 second), `.is-open` (its `.pc-more` part is open). It plays the `.ld` inside the card.
+- With "Reduce motion" the beads show at once and do not move.
+
 ## 6b. Story and passage pages (0.12.0, D-98)
 
 - **Story** (`type: 'story'` in `journey.js`): pages turned one at a time. Each page can have a drawing (`spot` from `art.js`), a heading, text, a passage and labelled rows. "Next" turns the page, "Back a page" goes back; the last page shows the step's own button text.
