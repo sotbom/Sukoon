@@ -183,7 +183,7 @@ The rule "a wali cannot read the conversation" is a restriction, not a feature. 
 | One family number from each person, after both chose their families; both open together (D-116) | Tested | real people | 0.19.0: step 35 (`supabase/tests/35_family_numbers.test.sql`, 24 checks), `tests/family-numbers.test.mjs`, `tests/browser-family-numbers.mjs`. Not run on the real server yet. |
 | The living sky: eight times of day by the sun of the person's city, night colours, or one fixed time (D-117) | Tested | real people | 0.20.0: `tests/sky.test.mjs` |
 | Settings: a gear on Me, a short list, a page for each part (D-118) | Tested | all | 0.21.0: `tests/browser-settings.mjs` and every other browser walk |
-| Pink or blue border and dot for a woman or a man (D-119) | Tested | all | 0.21.1: `tests/browser-stars.mjs`, `tests/browser-two-phones.mjs` |
+| Pink or blue border for a woman or a man (D-119) | Tested | all | 0.21.1, border only from 0.21.2: `tests/browser-stars.mjs`, `tests/browser-two-phones.mjs` |
 | Seven-lights ring that opens into beads; resting on or holding a card enlarges it and shows more (D-121) | Tested | all | 0.23.0: `tests/light-string.test.mjs`, `tests/browser-rest.mjs` |
 | Push or live updates | Implemented | real people | 0.8.3: script 07 (22 SQL checks), Edge Function `push` (unit tests), app opt-in, daily review reminder (D-62). **Cannot be tested here**: needs Firebase, a real phone and the Actions build. |
 | Analytics | Planned | n/a | **Deliberately none.** Listed for completeness. This row is not a gap. |

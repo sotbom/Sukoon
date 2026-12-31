@@ -92,6 +92,8 @@ try {
   await page.touchscreen.tap(x, y);
   await page.locator('.person .p-hero.is-rest').waitFor({ timeout: 5000 });
   await wait(2600); await shot('4-introduction');
+  assert.ok(await page.locator('.p-hero .ld-mid .ls-thread').evaluate((e) => e.getBBox().width) > 115, 'the string is open here too');
+  assert.equal(await page.locator('.p-hero .gm').count(), 1, 'beside the word Woman or Man');
 
   // 5. less motion: the beads are there at once, without moving
   const calm = await phone(true);

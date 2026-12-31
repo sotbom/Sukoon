@@ -93,9 +93,9 @@ Buttons `.btn`, `.btn-primary`, `.btn-quiet`, `.btn-danger`, `.btn-link` (min he
 - The second line of a row that opens a page says what is chosen now.
 - A new part of Settings is one entry in `PAGES` and one row on the first page, with the same name in `data-to`.
 
-## 6c. Woman or man (0.21.1, D-119)
+## 6c. Woman or man (0.21.2, D-119)
 
-Pink `#E85D9C` for a woman, blue `#3F86E8` for a man, the same by day and night. `genderEdge(g)` colours the border of a name card, `genderDot(g)` is the dot beside a name, `genderMark(g)` is the dot with the word, for a screen about one person. Never use the colour without a word or a screen-reader label.
+Pink `#E85D9C` for a woman, blue `#3F86E8` for a man, the same by day and night. A border only, never a dot. `genderEdge(g)` colours the border of a name card or a round picture, `genderSay(g)` is the word for a screen reader, `genderMark(g)` is the word inside the same border, for a screen about one person. Never use the colour without a word or a screen-reader label.
 
 ## 6d. The ring of lights, and resting on a card (0.23.0, D-121)
 

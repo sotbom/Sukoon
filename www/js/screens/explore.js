@@ -1,7 +1,7 @@
 // Explore: meeting people through what they have said matters to them.
 // No photos, no names, no scores, and only a few introductions a day (blueprint 5C, 7).
 
-import { h, icon, toast, sheet, go, back, refresh, haptic, confirmSheet, genderMark, genderDot, genderEdge } from '../dom.js';
+import { h, icon, toast, sheet, go, back, refresh, haptic, confirmSheet, genderMark, genderSay, genderEdge } from '../dom.js';
 import { S, save, exploreOpen, lessonDone, today, exploreLights, canAppear, canExpress } from '../store.js';
 import { LIGHTS } from '../content/journey.js';
 import { PEOPLE, personById, todaysPeople, compare, optionLabel } from '../content/people.js';
@@ -53,7 +53,7 @@ function personCard(p) {
     h('span', { class: 'pc-main' },
       glow && h('span', { class: 'pc-admires' }, 'Interested in you'),
       starred(p) && h('span', { class: 'pc-star', html: icon('star', 13) + '<span>Starred</span>' }),
-      h('span', { class: 'pc-name-row' }, h('b', { class: 'pc-name' }, p.handle), genderDot(p.g)),
+      h('span', { class: 'pc-name-row' }, h('b', { class: 'pc-name' }, p.handle, genderSay(p.g))),
       h('small', {}, meta(p)),
       lightString(lightsOf(p)),
       about && h('span', { class: 'pc-about' }, about),
@@ -108,8 +108,8 @@ const whoAmI = () => { const g = S.profile.gender; return genderMark(g)
   && h('p', { class: 'ex-me' }, 'You are here as a ', genderMark(g), h('span', {}, ` Everyone you see is a ${g === 'woman' ? 'man' : 'woman'}.`)); };
 
 const personRow = (p, note, to) => h('button', { class: 'row', onclick: () => go(to + p.id) },
-  h('span', { class: 'row-av', html: rosette(p.handle) }),
-  h('span', { class: 'row-main' }, h('span', { class: 'gm-name' }, h('b', {}, p.handle), genderDot(p.g)), h('small', {}, note)),
+  h('span', { class: 'row-av' + genderEdge(p.g), html: rosette(p.handle) }),
+  h('span', { class: 'row-main' }, h('b', {}, p.handle, genderSay(p.g)), h('small', {}, note)),
   h('span', { class: 'row-go', html: icon('next', 18) }));
 
 // ───────────── appearing in Explore (a choice, and a reversible one) ─────────────
@@ -403,7 +403,8 @@ export function Person({ id }) {
         h('span', { class: 'p-arch', html: rosette(p.handle) }),
         admires(p) && h('p', { class: 'p-admires' }, `${p.handle} is interested in you`),
         h('h1', {}, p.handle),
-      h('span', { class: 'pc-name-row' }, h('b', { class: 'pc-name' }, p.handle), genderDot(p.g)),
+        genderMark(p.g),
+        h('div', { class: 'p-lights' }, lightString(lightsOf(p), { centre: true }), Number.isInteger(lightsOf(p)) && h('small', { 'aria-hidden': 'true' }, lightsText(lightsOf(p)))),
         !status && starButton(p),
         h('p', { class: 'p-meta' }, meta(p)),
         p.stage && h('p', { class: 'p-stage' }, p.stage),
