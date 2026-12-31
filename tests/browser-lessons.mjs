@@ -45,7 +45,9 @@ try {
   await page.reload();
   // both paths (D-104, D-108): the seven lights, then the married path's own lessons
   const J = await import('../www/js/content/journey.js');
-  const LESSONS = [...J.LESSONS, ...J.MARRIED_LIGHTS.flatMap((l) => l.lessons).filter((l) => !J.LESSONS.includes(l))];
+  const [part, parts] = (process.env.LESSONS_PART || '1/1').split('/').map(Number);   // LESSONS_PART=2/4: the second quarter only, to run quarters side by side
+  const LESSONS = [...J.LESSONS, ...J.MARRIED_LIGHTS.flatMap((l) => l.lessons).filter((l) => !J.LESSONS.includes(l))]
+    .filter((_, i) => i % parts === part - 1);
   let stories = 0, verses = 0;
   for (const lesson of LESSONS) {
     await page.goto(origin + '/#lesson-' + lesson.id); await wait(500);

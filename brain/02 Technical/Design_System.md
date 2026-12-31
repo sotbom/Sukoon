@@ -105,6 +105,10 @@ Pink `#E85D9C` for a woman, blue `#3F86E8` for a man, the same by day and night.
 - Swipe right: back, first through a story's pages or a set of flashcards. Swipe left: forward, up to `far`. Beyond it the card pulls like elastic, a short message says what to do, and `.l-glow` marks the buttons for 2.6 seconds.
 - A new kind of step says what it needs with `api.need('Choose an answer', '.opt')`. A step with pages of its own gives `api.onSwipe({ back, forward })`. A step whose choice is kept only by the button calls `api.changed()`, so a swipe cannot lose the change quietly.
 - The slider, and a note being written, keep their own sideways movement.
+## 6d. The page of a light (0.22.1, D-123)
+
+- `#light-<id>` (`screens/light.js`): the lantern and name at the top, then each lesson as a card with its picture on alternate sides, joined by a dotted thread in the light's colour. Every new lesson needs one line in `content/about.js` (a unit test checks).
+- `place.js` remembers the lesson or lantern last opened. A screen that lists lessons should open there, not at the newest lesson.
 
 ## 6e. The ring of lights, and resting on a card (0.23.0, D-121)
 
