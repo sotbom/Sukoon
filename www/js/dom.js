@@ -190,6 +190,7 @@ export function noteRoute(hash) {
   else if (stack[stack.length - 1] !== hash) stack.push(hash);
 }
 export const canGoBack = () => stack.length > 1;
+export const cameFrom = () => stack[stack.length - 2] || '';
 // Redraw the current screen in place (after a change of state), keeping the scroll position.
 export const refresh = () => window.dispatchEvent(new Event('app:refresh'));
 // The back arrow in the top corner of the first screens, where there is no history to go back through (0.8.5).

@@ -8,7 +8,8 @@ import { sceneGate } from '../art.js';
 import { flashcard } from './lesson.js';
 import { sfx } from '../sound.js';
 
-export function Review() {
+// `id`: only the cards of one light, asked for on the page of that light (D-123).
+export function Review({ id } = {}) {
   const main = h('div', { class: 'scroll rv-main' });
   const sub = h('p', { class: 'top-sub' });
   const el = h('section', { class: 'screen review' },
@@ -61,7 +62,8 @@ export function Review() {
       h('button', { class: 'btn btn-quiet', onclick: () => start(myCards()) }, `Go through all ${all.length} cards`)));
   }
 
-  const due = dueCards();
+  const ofLight = id ? all.filter((c) => c.light === id) : [];
+  const due = ofLight.length ? ofLight : dueCards();
   due.length ? start(due) : finish();
   return el;
 }

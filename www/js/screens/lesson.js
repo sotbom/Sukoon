@@ -1,13 +1,14 @@
 // The lesson player: short interactive steps, one idea at a time.
 // Wrong answers cost nothing: no hearts, no lives, no streak to lose (blueprint, Pillar A).
 
-import { h, icon, haptic, toast, back, go, ordinal } from '../dom.js';
-import { S, completeLesson, lightLit, lessonUnlocked, setAnswer, upsertReflection, reflectionByKey, exploreOpen, canAppear, canExpress, lightNo, learner } from '../store.js';
+import { h, icon, haptic, toast, back, go, cameFrom, ordinal } from '../dom.js';
+import { S, completeLesson, lightLit, lessonDone, lessonUnlocked, setAnswer, upsertReflection, reflectionByKey, exploreOpen, canAppear, canExpress, lightNo, learner } from '../store.js';
 import { syncLights } from '../live.js';
 import { lessonById, cardById, scaleBand, scaleSay, passage } from '../content/journey.js';
 import { PAL, spot, lantern, starPath, sceneWeekend, sceneDawn, weekendKnob } from '../art.js';
 import { sfx, ambience } from '../sound.js';
 import { sparks } from '../guide.js';
+import { atLesson, noPlace } from '../place.js';
 
 const palVars = (pal) => ({ '--c': pal.c, '--soft': pal.soft, '--deep': pal.deep });
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -426,6 +427,8 @@ export function Lesson({ id }) {
   if (!lesson || !lessonUnlocked(lesson)) { go('#journey', true); return h('section', { class: 'screen' }); }
   const light = lesson.light, pal = PAL[light.color];
   const wasLit = lightLit(light), exploreWas = exploreOpen(), appearWas = canAppear(), expressWas = canExpress();
+  const again = lessonDone(lesson.id);   // a lesson being repeated: the path stays here afterwards (D-123)
+  atLesson(lesson.id);
   const stats = { reflections: new Set() };
   // Each card is made once and kept, so going back shows it as the person left it (D-122).
   // idx = the card on screen; far = the furthest card reached with the buttons.
@@ -610,6 +613,7 @@ export function Lesson({ id }) {
 
   function finish() {
     finished = true;
+    if (!again) noPlace();
     const { added } = completeLesson(lesson);
     const justLit = !wasLit && lightLit(light);
     const openedExplore = !exploreWas && exploreOpen();
@@ -646,10 +650,14 @@ export function Lesson({ id }) {
     (justLit ? sfx.light : sfx.good)();
     // After the very first step, the guide asks to get to know the person (taaruf).
     const invite = !learner() && !S.taaruf.done && !justLit && lesson === light.lessons[0] && light.n === 1;   // no card for a learner (D-104)
-    api.cta(invite ? 'Continue' : justLit ? 'Continue on the path' : 'Back to the path', true);
+    // From the page of its light, or repeated: the lesson after this one is one tap away.
+    const fromLight = cameFrom() === '#light-' + light.id;
+    const after = (again || fromLight) && light.lessons[stepNo];
+    api.cta(invite ? 'Continue' : fromLight ? `Back to ${light.name}` : justLit ? 'Continue on the path' : 'Back to the path', true);
     api.onCta(() => (invite ? go('#taaruf', true) : back('#journey')));
     if (openedExplore) api.skip('See today’s introductions', () => go('#explore', true));
     else if (invite) api.skip('Later', () => back('#journey'));
+    else if (after) api.skip(`Next lesson: ${after.title}`, () => go('#lesson-' + after.id, true));
     else api.skip('');
   }
 
