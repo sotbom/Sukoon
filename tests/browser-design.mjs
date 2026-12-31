@@ -44,7 +44,7 @@ try {
     await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x, y + dy / 2); await wait(250);
     await page.mouse.move(x, y + dy); await page.mouse.up(); await wait(600);
   };
-  await page.locator('.j-lantern').first().click({ force: true }); await wait(600);
+  await page.locator('.j-orb').click(); await wait(600);   // the sky sheet (a lantern now opens a page, D-123)
   await pull(40); assert.equal(await page.locator('.sheet').count(), 1, 'a small pull keeps the sheet');
   await pull(200); assert.equal(await page.locator('.sheet').count(), 0, 'a long pull closes it');
 

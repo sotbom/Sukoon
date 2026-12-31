@@ -324,9 +324,6 @@ textarea:focus { border-color: var(--c); box-shadow: 0 0 0 4px var(--soft); }
 .ls-head em { font: italic 14px var(--serif); color: var(--deep); }
 .ls-head h3 { font: 500 28px/1.15 var(--serif); font-style: normal; }
 .ls-head .ur { font-size: 18px; color: var(--ink-2); }
-.ls-list { list-style: none; margin: 0; padding: 0; background: var(--paper); border-radius: 22px; overflow: hidden; }
-.ls-list li + li { border-top: 1px solid var(--mist-2); }
-.ls-list .row { border-bottom: 0; }
 
 /* ───── lesson player ───── */
 /* the sunrise at the foot of a lesson: the sun climbs a little with every step (--p from 0 to 1) */
@@ -1659,3 +1656,64 @@ html .me-top .icon-btn, html .set-top .icon-btn { background: none; box-shadow: 
 .gsay { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .p-hero .gm, .mu-hero .gm { margin-top: 6px; }
 .ex-me { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; margin-top: 8px; font-size: 13px; color: var(--ink-2); }
+
+/* ── The page of a light (D-123): its lessons as a series; and the path keeps your place ── */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.lp-back { position: absolute; z-index: 4; left: 10px; top: calc(var(--sat) + 8px); background: rgba(var(--w), .85); }
+.light-page .scroll { padding: 0 0 calc(34px + var(--sab)); }
+.lp-hero { position: relative; display: grid; justify-items: center; padding: calc(var(--sat) + 22px) 24px 34px; text-align: center; background: linear-gradient(to bottom, var(--soft) 35%, transparent); }
+.lp-hero::before { content: ""; position: absolute; inset: 0; background-image: var(--tile); opacity: .55; -webkit-mask: linear-gradient(#000 40%, transparent); mask: linear-gradient(#000 40%, transparent); }
+html.dark .lp-hero::before { opacity: .07; }
+.lp-hero > * { position: relative; }
+.lp-lantern { width: 78px; }
+.lp-hero.lit .lp-lantern::before { content: ""; position: absolute; inset: -34px -70px; border-radius: 50%; background: radial-gradient(closest-side, var(--c), transparent); opacity: .5; }
+.lp-lantern svg { position: relative; width: 100%; height: auto; }
+.lp-hero em { margin-top: 6px; font: italic 15px var(--serif); color: var(--deep); }
+.lp-hero h1 { font: 500 38px/1.2 var(--serif); letter-spacing: -.01em; }
+.lp-hero .ur { margin-left: 6px; font-size: 22px; color: var(--ink-2); }
+.lp-hero p { margin-top: 4px; font: 16px/1.5 var(--serif); color: var(--ink-2); text-wrap: balance; }
+.lp-prog { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 7px 14px; border-radius: 99px; background: rgba(var(--w), .85); font-size: 12.5px; white-space: nowrap; color: var(--ink-2); }
+.lp-beads { display: flex; gap: 5px; }
+.lp-beads i { width: 9px; height: 9px; border-radius: 50%; background: var(--unlit); }
+.lp-beads i.on { background: var(--c); }
+.lp-list { list-style: none; margin: 0; padding: 4px 18px 0; display: grid; gap: 30px; }
+.lp-item { position: relative; }
+/* the thread of the path runs on from one lesson to the next */
+.lp-item + .lp-item::before { content: ""; position: absolute; left: 50%; top: -30px; height: 30px; border-left: 3px dotted var(--c); margin-left: -1.5px; opacity: .8; }
+.lp-card { position: relative; display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px; border: 0; border-radius: 26px; background: var(--paper); box-shadow: var(--shadow); text-align: left; transition: transform .2s var(--ease); }
+.lp-card:active { transform: scale(.985); }
+.flip .lp-card { flex-direction: row-reverse; }
+.lp-art { position: relative; flex: none; width: min(108px, 29vw); }
+.lp-art .spot { width: 100%; height: auto; }
+.lp-seal { position: absolute; right: -4px; bottom: -6px; width: 30px; height: 30px; color: var(--deep); }
+.flip .lp-seal { right: auto; left: -4px; }
+.lp-seal.off { display: grid; place-items: center; border-radius: 50%; background: var(--mist-2); color: var(--ink-3); }
+.lp-text { flex: 1; min-width: 0; }
+.lp-text em { display: block; font: italic 13.5px var(--serif); color: var(--deep); }
+.lp-text b { display: block; font: 500 19px/1.25 var(--serif); text-wrap: balance; }
+.lp-about { display: block; margin-top: 4px; font-size: 13.5px; line-height: 1.45; color: var(--ink-2); }
+@media (max-width: 350px) { .lp-card { gap: 10px; padding: 12px; } }
+.lp-text small { display: block; margin-top: 7px; font-size: 12px; line-height: 1.4; color: var(--ink-3); }
+.lp-card.is-off .lp-art > :first-child { opacity: .4; filter: grayscale(.7); }
+.lp-card.is-off b { color: var(--ink-3); }
+.lp-card.is-here { box-shadow: 0 0 0 2.5px var(--c), var(--shadow); }
+.lp-cue { position: absolute; left: 50%; top: 0; padding: 4px 12px; border-radius: 99px; background: var(--btn); color: var(--on); font-size: 12px; font-weight: 500; white-space: nowrap; transform: translate(-50%, -55%); }
+.lp-note { margin: 22px 30px 0; text-align: center; text-wrap: balance; }
+.lp-review { width: calc(100% - 36px); margin: 16px 18px 0; }
+.lp-steps { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 22px 18px 0; }
+.lp-step { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 10px 14px; border: 0; border-radius: 20px; background: var(--soft); text-align: left; }
+.lp-step.next { flex-direction: row-reverse; text-align: right; }
+.lp-step > :last-child { flex: 1; min-width: 0; }
+.lp-step small { display: block; font-size: 12px; color: var(--deep); }
+.lp-step b { font: 500 17px/1.2 var(--serif); }
+.lp-mini { flex: none; width: 26px; }
+.lp-mini svg { width: 100%; height: auto; }
+.j-node.here .j-bead { box-shadow: 0 0 0 5px var(--paper), 0 0 0 8px var(--c); }
+.j-node.here .j-cue { background: var(--paper); color: var(--ink); box-shadow: var(--shadow); animation: none; }
+.j-node.here .j-cue::after { border-top-color: var(--paper); }
+.j-now { position: absolute; z-index: 7; left: 50%; bottom: calc(96px + var(--sab)); display: flex; align-items: center; gap: 8px; max-width: calc(100% - 40px); min-height: 44px; padding: 8px 18px 8px 12px; border: 0; border-radius: 99px; background: var(--btn); color: var(--on); box-shadow: var(--shadow); font-size: 13.5px; white-space: nowrap; transform: translateX(-50%); }
+.j-now.up { bottom: calc(180px + var(--sab)); }
+.j-now > :last-child { overflow: hidden; text-overflow: ellipsis; }
+.j-now b { font-weight: 500; }
+.j-now-ic { flex: none; transform: rotate(90deg); }
+.j-now.down .j-now-ic { transform: rotate(-90deg); }
