@@ -1560,6 +1560,7 @@ html .me-top .in-btn.red { color: var(--rose-deep); }
 .mh-name h2 { font: italic 500 min(29px, 7.8vw)/1.15 var(--serif); overflow-wrap: anywhere; }
 .mh-pen { position: absolute; top: 50%; right: -8px; display: grid; place-items: center; width: 44px; height: 44px; margin-top: -21px; border: 0; background: none; color: var(--ink-3); }
 .mh-meta { position: relative; margin-top: 3px; font-size: 14px; color: var(--ink-2); }
+.mh-meta:empty { display: none; }
 .me-id .mh-see { position: relative; min-height: 40px; padding: 8px 10px; font-size: 13.5px; }
 .mh-photos { position: relative; display: inline-flex; align-items: center; gap: 9px; min-height: 40px; margin: 4px 0 6px; padding: 8px 16px; border: 0; border-radius: 99px; background: var(--hs); font-size: 13.5px; font-weight: 500; color: var(--ink); }
 .mp-dots { display: inline-flex; gap: 5px; }
@@ -1639,3 +1640,13 @@ html .me-top .icon-btn, html .set-top .icon-btn { background: none; box-shadow: 
 .set-leaving { background: none; pointer-events: none; animation: none; }
 .set-leaving::before { display: none; }
 .set-leaving .icon-btn, .set-leaving .set-top::after { visibility: hidden; }
+
+/* ── Woman or man (D-119): a pink or a blue dot beside a name, and the same colour around a name card ── */
+.gd { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--g); }
+.gd-woman, .ge-woman { --g: #E85D9C; }
+.gd-man, .ge-man { --g: #3F86E8; }
+.pc.ge, .me-id.ge { border: 2px solid var(--g); }
+.gm { display: inline-flex; align-items: center; gap: 6px; font: 500 13px/1.5 var(--sans); color: var(--ink); }
+.gm-name { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.p-hero .gm, .mu-hero .gm { margin-top: 6px; }
+.ex-me { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; margin-top: 8px; font-size: 13px; color: var(--ink-2); }

@@ -561,7 +561,7 @@ async function rpc25(name, body = {}) {
 // warningId: the warning replied to, or null for the suspension that lasts now.
 // messages: [{ path, id, text, fk, at, mine }] as kept on this phone (at most 30). The server proves each one it still has.
 export const sendAppeal = (warningId, text, messages) => rpc25('send_appeal', { p_warning: warningId || null, p_body: text, p_messages: messages || [] });
-export const reportPhoto = (pathId, category, note, slot = 1) => rpc25('report_photo', { p_path: pathId, p_category: category, p_note: note || null, p_slot: slot });
+export const reportPhoto = (pathId, category, note, slot = 1) => rpc36('report_photo_at', { p_path: pathId, p_slot: slot, p_category: category, p_note: note || null });
 export const reportAnswer = (pathId, light, category, note, end) =>
   rpc25('report_answer', { p_path: pathId, p_light: light, p_category: category, p_note: note || null, p_end: !!end });
 export const adminAppeals = (openOnly = true) => rpc25('admin_appeals', { p_open_only: !!openOnly }).then((x) => x || []);

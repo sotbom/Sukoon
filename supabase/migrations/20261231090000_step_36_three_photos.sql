@@ -7,7 +7,7 @@
 --   * photo_angles              the second and third photo. The main one stays in public.photos (step 8).
 --   * set_my_photo_at(slot, d)  set or change photo 1 (main), 2 or 3. set_my_photo(d) stays, for older apps: it is slot 1.
 --   * make_main_photo(slot)     photo 2 or 3 changes places with the main one.
---   * my_photo, photo_state, photo_brief, report_photo and the admins' two functions now know all three.
+--   * my_photo, photo_state, photo_brief, report_photo_at and the admins' two functions now know all three.
 -- Rules enforced here:
 --   * a new "yes, show my photos" needs all three. Agreements given before this step are kept.
 --   * sending interest needs all three, once all seven lights are lit (section 5).
@@ -204,9 +204,8 @@ revoke all on function public.reveal_photo(uuid, boolean) from public, anon;
 grant execute on function public.reveal_photo(uuid, boolean) to authenticated;
 
 -- ───────────── 3. reporting one of the pictures ─────────────
--- Step 25's report_photo, with which of the three it is about (1 when an older app does not say).
-drop function if exists public.report_photo(uuid, text, text);
-create or replace function public.report_photo(p_path uuid, p_category text, p_note text default null, p_slot int default 1) returns uuid
+-- Step 25's report_photo, with which of the three it is about. report_photo stays, for older apps: the main one.
+create or replace function public.report_photo_at(p_path uuid, p_slot int, p_category text, p_note text default null) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare me uuid := (select auth.uid()); pth public.paths; peer uuid; pic text; note text := nullif(btrim(coalesce(p_note, '')), ''); rid uuid;
 begin
@@ -228,8 +227,12 @@ begin
   delete from public.photo_reveals r where r.path_id = p_path and r.user_id = me;   -- hides both faces here, at once
   return rid;
 end $$;
-revoke all on function public.report_photo(uuid, text, text, int) from public, anon;
-grant execute on function public.report_photo(uuid, text, text, int) to authenticated;
+revoke all on function public.report_photo_at(uuid, int, text, text) from public, anon;
+grant execute on function public.report_photo_at(uuid, int, text, text) to authenticated;
+create or replace function public.report_photo(p_path uuid, p_category text, p_note text default null) returns uuid
+language sql security definer set search_path = '' as $$ select public.report_photo_at(p_path, 1, p_category, p_note) $$;
+revoke all on function public.report_photo(uuid, text, text) from public, anon;
+grant execute on function public.report_photo(uuid, text, text) to authenticated;
 
 -- ───────────── 4. admins ─────────────
 create or replace function public.admin_report_evidence(p_report uuid) returns jsonb

@@ -1,7 +1,7 @@
 // Explore: meeting people through what they have said matters to them.
 // No photos, no names, no scores, and only a few introductions a day (blueprint 5C, 7).
 
-import { h, icon, toast, sheet, go, back, refresh, haptic, confirmSheet } from '../dom.js';
+import { h, icon, toast, sheet, go, back, refresh, haptic, confirmSheet, genderMark, genderDot, genderEdge } from '../dom.js';
 import { S, save, exploreOpen, lessonDone, today, exploreLights, canAppear, canExpress } from '../store.js';
 import { LIGHTS } from '../content/journey.js';
 import { PEOPLE, personById, todaysPeople, compare, optionLabel } from '../content/people.js';
@@ -53,12 +53,12 @@ function personCard(p) {
   const c = compare(S.answers, p);
   const about = p.about || p.stage || p.said?.[0]?.text || '';
   const glow = admires(p);
-  return h('button', { class: 'pc' + (glow ? ' pc-glow' : ''), onclick: () => go('#person-' + p.id) },
+  return h('button', { class: 'pc' + genderEdge(p.g) + (glow ? ' pc-glow' : ''), onclick: () => go('#person-' + p.id) },
     h('span', { class: 'pc-arch', html: rosette(p.handle) }),
     h('span', { class: 'pc-main' },
       glow && h('span', { class: 'pc-admires' }, 'Interested in you'),
       starred(p) && h('span', { class: 'pc-star', html: icon('star', 13) + '<span>Starred</span>' }),
-      h('span', { class: 'pc-name-row' }, h('b', { class: 'pc-name' }, p.handle), lightDots(lightsOf(p))),
+      h('span', { class: 'pc-name-row' }, h('b', { class: 'pc-name' }, p.handle), genderDot(p.g), lightDots(lightsOf(p))),
       h('small', {}, meta(p)),
       about && h('span', { class: 'pc-about' }, about),
       c.align[0] && cmpLine('check', 15, c.align[0]),
@@ -90,9 +90,13 @@ function waitingSheet(p) {
     h('button', { class: 'btn btn-quiet', onclick: () => { close(); refresh(); } }, 'Later')));
 }
 
+// Which side of Explore I am on (D-119). The database only ever shows the other gender.
+const whoAmI = () => { const g = S.profile.gender; return genderMark(g)
+  && h('p', { class: 'ex-me' }, 'You are here as a ', genderMark(g), h('span', {}, ` Everyone you see is a ${g === 'woman' ? 'man' : 'woman'}.`)); };
+
 const personRow = (p, note, to) => h('button', { class: 'row', onclick: () => go(to + p.id) },
   h('span', { class: 'row-av', html: rosette(p.handle) }),
-  h('span', { class: 'row-main' }, h('b', {}, p.handle), h('small', {}, note)),
+  h('span', { class: 'row-main' }, h('span', { class: 'gm-name' }, h('b', {}, p.handle), genderDot(p.g)), h('small', {}, note)),
   h('span', { class: 'row-go', html: icon('next', 18) }));
 
 // ───────────── appearing in Explore (a choice, and a reversible one) ─────────────
@@ -220,7 +224,8 @@ export function Explore() {
   const el = h('section', { class: 'screen explore' },
     h('header', { class: 'top' },
       h('h1', {}, 'Explore'),
-      h('p', { class: 'top-sub' }, 'A few introductions a day. Values first; no photos yet.')),
+      h('p', { class: 'top-sub' }, 'A few introductions a day. Values first; no photos yet.'),
+      whoAmI()),
     h('div', { class: 'scroll' },
       stateLine,
       !S.taaruf.done && h('button', { class: 'invite', onclick: () => go('#taaruf') },
@@ -394,6 +399,7 @@ export function Person({ id }) {
         h('span', { class: 'p-arch', html: rosette(p.handle) }),
         admires(p) && h('p', { class: 'p-admires' }, `${p.handle} is interested in you`),
         h('h1', {}, p.handle),
+        genderMark(p.g),
         h('div', { class: 'p-lights' }, lightDots(lightsOf(p)), Number.isInteger(lightsOf(p)) && h('small', {}, lightsOf(p) >= 7 ? 'All seven lights lit' : `${lightsOf(p)} of 7 lights lit`)),
         !status && starButton(p),
         h('p', { class: 'p-meta' }, meta(p)),

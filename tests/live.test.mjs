@@ -16,6 +16,12 @@ const { SECTIONS, wardLabel, OTHER_PERSON } = await import('../www/js/content/to
 
 const UID = '11111111-2222-3333-4444-555555555555';
 
+test('woman or man is taken as given, and never guessed (D-119)', () => {
+  for (const [gender, g] of [['woman', 'woman'], ['man', 'man'], [undefined, null], ['<b>', null]]) {
+    assert.equal(peerFrom({ uid: '00000000-0000-4000-8000-000000000001', handle: 'Calm Lake', gender, card: {} }).g, g);
+  }
+});
+
 test('a real person gets an id that cannot be mistaken for a sample, and is found by the screens', () => {
   const p = peerFrom({ uid: UID, handle: 'Graceful Lemon', gender: 'man', card: {} });
   assert.equal(p.id, 'u-' + UID);
@@ -43,7 +49,7 @@ test('another person’s card is cleaned: control characters, size, and shape', 
     },
   });
   assert.equal(p.handle, 'Name with breaks');
-  assert.equal(p.g, 'woman', 'any unknown gender falls back, never passes through');
+  assert.equal(p.g, null, 'any unknown gender is left out, never passes through');
   assert.equal(p.age, '25–29');
   assert.equal(p.region.length, 40);
   assert.equal(p.about.length, 900);

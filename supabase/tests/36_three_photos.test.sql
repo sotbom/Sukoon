@@ -12,7 +12,6 @@ declare
   pid uuid; s jsonb; at1 bigint; rid uuid; l text;
 begin
   perform t.ok((select count(*) from public.schema_steps where step = 36) = 1, 'step 36 is recorded once');
-  update public.light_settings set photos_first = true;
   insert into auth.users (id, email) select u, u::text from unnest(array[A, B, ADM, W]) u;
   insert into public.profiles (id, role, handle, gender, visible) values
     (A, 'seeker', 'Photo Amber', 'woman', true), (B, 'seeker', 'Photo Basil', 'man', true), (ADM, 'seeker', 'Photo Admin', 'man', false);
@@ -36,7 +35,7 @@ begin
   -- ── all three before a yes ──
   pid := t.ready_pair(A, B);
   -- ready_pair may skip the answers of the lights: a yes needs all seven from both
-  perform t.as_admin();
+  perform t.as_admin(); update public.light_settings set photos_first = true;
   foreach l in array array['niyyah','aaina','guftagu','sulh','ghar','deen','ufuq'] loop
     insert into public.light_answers (path_id, author_id, light, body) values (pid, A, l, 'x'), (pid, B, l, 'x') on conflict do nothing;
   end loop;
@@ -73,8 +72,8 @@ begin
   perform t.as_user(A); perform t.ok((public.reveal_photo(pid, true)->>'mine_agreed')::boolean, 'and saying yes again does not fail');
 
   -- ── a report about the second picture ──
-  perform t.err(format('select public.report_photo(%L, ''not_them'', null, 0)', pid), 'shown to you', 'there is no picture 0');
-  rid := public.report_photo(pid, 'not_them', null, 2);
+  perform t.err(format('select public.report_photo_at(%L, 0, ''not_them'')', pid), 'shown to you', 'there is no picture 0');
+  rid := public.report_photo_at(pid, 2, 'not_them');
   perform t.ok((public.photo_state(pid)->>'mine_agreed')::boolean = false, 'reporting hides both faces');
   perform t.as_admin(); perform t.ok((select evidence from public.reports where id = rid) = p || 'DDDD', 'the report keeps the picture it is about');
   perform t.as_user(ADM);

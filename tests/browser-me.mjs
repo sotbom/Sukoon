@@ -41,10 +41,11 @@ try {
     profile: { handle: 'Quiet Jasmine', gender: 'woman', age: '25–29', region: 'Lahore', about: 'I teach maths and I am looking for a home where people speak gently.' }, share: { 'profile:about': true }, lights: 3 });
   const text = await page.locator('.screen.me').innerText();
   for (const gone of ['Messages from Sukoon', 'Notices', 'My photo\n', 'Sound']) assert.ok(!text.includes(gone), `no row "${gone}"`);
-  for (const there of ['Quiet Jasmine', '25–29 · Lahore', 'See my card as others see it', '3 of 7 lights lit', 'people speak gently', 'On your card', '1 thing shown', 'Abbu', 'My wali, father']) assert.ok(text.includes(there), there);
+  for (const there of ['Quiet Jasmine', 'Woman · 25–29 · Lahore', 'See my card as others see it', '3 of 7 lights lit', 'people speak gently', 'On your card', '1 thing shown', 'Abbu', 'My wali, father']) assert.ok(text.includes(there), there);
   assert.equal(await page.locator('.in-btn .in-dot').count(), 1, 'ordinary news is a calm dot');
   assert.equal(await page.locator('.in-btn.red').count(), 0, 'red is only for the team');
   assert.ok(await page.locator('.mf-face').isDisabled(), 'without a photo there is nothing to turn');
+  assert.ok(await page.locator('.me-id.ge-woman').isVisible(), 'the border says woman (D-119)');
   await shot('me-top'); await end(); await wait(200); await shot('me-end');
   // every way out of Me leads somewhere, and back
   for (const [name, hash] of [['See my card as others see it', '#preview'], [/^In my words/, '#profile'], [/^Tell me about you/, '#taaruf'], [/^My discovery card/, '#card'], ['Add my photos', '#photos'], ['Admin controls', '#admin'], [/^Inbox/, '#notices']]) {

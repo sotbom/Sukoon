@@ -1,6 +1,6 @@
 // Me (0.22.0, D-120): my picture and name, my lights, my words, my card, my wali. The inbox and Settings are icons on top.
 
-import { h, icon, go, back, toast, refresh, sheet } from '../dom.js';
+import { h, icon, go, back, toast, refresh, sheet, genderEdge } from '../dom.js';
 import { S, save, litCount, lightLit, myCards, canAppear, canExpress, exploreLights, learner, track, myLights, myLessons } from '../store.js';
 import { LIGHTS, scaleSay } from '../content/journey.js';
 import { TOPICS, optionLabel } from '../content/people.js';
@@ -141,13 +141,13 @@ export function Me() {
         inbox.el,
         h('button', { class: 'icon-btn', 'aria-label': 'Open settings', onclick: () => go('#settings'), html: icon('gear', 24) }))),
     h('div', { class: 'scroll' },
-      h('div', { class: 'me-id', style: { '--h': starColor(S.profile.handle).c, '--hs': starColor(S.profile.handle).soft } },
+      h('div', { class: 'me-id' + genderEdge(S.profile.gender), style: { '--h': starColor(S.profile.handle).c, '--hs': starColor(S.profile.handle).soft } },
         h('span', { class: 'mh-star', 'aria-hidden': 'true', html: rosette(S.profile.handle) }),
         h('div', { class: 'mf' }, face.el,
           seeker && h('button', { class: 'mf-cam', 'aria-label': Photo.myCount() ? 'Change my photos' : 'Add my photos', onclick: () => go('#photos'), html: icon('camera', 19) })),
         h('div', { class: 'mh-name' }, h('h2', {}, S.profile.handle),
           h('button', { class: 'mh-pen', 'aria-label': 'Choose another name', onclick: () => chooseName(S.profile.handle, name => { S.profile.handle = name; save(); refresh(); }), html: icon('pen', 16) })),
-        seeker && [S.profile.age, S.profile.region].some(Boolean) && h('p', { class: 'mh-meta' }, [S.profile.age, S.profile.region].filter(Boolean).join(' · ')),
+        h('p', { class: 'mh-meta' }, [{ woman: 'Woman', man: 'Man' }[S.profile.gender], ...(seeker ? [S.profile.age, S.profile.region] : [])].filter(Boolean).join(' · ')),
         seeker && h('button', { class: 'btn-link mh-see', onclick: () => go('#preview') }, 'See my card as others see it'),
         left),
       h('div', { class: 'mj' },

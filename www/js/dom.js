@@ -80,6 +80,14 @@ export function withEye(input) {
 }
 export const ic = (name, size, cls) => h('span', { class: 'ic-wrap', html: icon(name, size, cls) });
 
+// Woman or man (D-119): pink or blue. A dot beside a name (its word is read aloud by a screen reader); genderMark
+// adds the word where one person is open; genderEdge is the coloured border of a name card.
+// Anything else (not given, an older server) shows nothing: the app never guesses.
+const GENDER = { woman: 'Woman', man: 'Man' };
+export const genderDot = (g) => (GENDER[g] ? h('span', { class: 'gd gd-' + g, role: 'img', 'aria-label': GENDER[g], title: GENDER[g] }) : null);
+export const genderMark = (g) => (GENDER[g] ? h('span', { class: 'gm' }, h('i', { class: 'gd gd-' + g }), GENDER[g]) : null);
+export const genderEdge = (g) => (GENDER[g] ? ' ge ge-' + g : '');
+
 // ---------- haptics ----------
 let nativeHaptics = null;
 export function setNativeHaptics(fn) { nativeHaptics = fn; }
