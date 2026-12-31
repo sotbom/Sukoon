@@ -57,7 +57,9 @@ function personCard(p) {
       h('span', { class: 'pc-name-row' }, h('b', { class: 'pc-name' }, p.handle, genderSay(p.g))),
       h('small', {}, meta(p)),
       lightString(lightsOf(p)),
-      about && h('span', { class: 'pc-about' }, about),
+      about && h('span', { class: 'pc-about' }, about)),
+    // under the picture, over the whole width: an open card must fit between the title and the tabs (D-124)
+    (c.align[0] || c.discuss[0]) && h('span', { class: 'pc-lines' },
       c.align[0] && cmpLine('check', 15, c.align[0]),
       c.discuss[0] && cmpLine('chat', 15, c.discuss[0], 'pc-line talk')),
     cardMore(p));
@@ -103,10 +105,6 @@ function waitingSheet(p) {
     h('button', { class: 'btn btn-primary', onclick: () => { close(); go('#journey', true); } }, 'Go to my lessons'),
     h('button', { class: 'btn btn-quiet', onclick: () => { close(); refresh(); } }, 'Later')));
 }
-
-// Which side of Explore I am on (D-119). The database only ever shows the other gender.
-const whoAmI = () => { const g = S.profile.gender; return genderMark(g)
-  && h('p', { class: 'ex-me' }, 'You are here as a ', genderMark(g), h('span', {}, ` Everyone you see is a ${g === 'woman' ? 'man' : 'woman'}.`)); };
 
 const personRow = (p, note, to) => h('button', { class: 'row', onclick: () => go(to + p.id) },
   h('span', { class: 'row-av' + genderEdge(p.g), html: rosette(p.handle) }),
@@ -236,10 +234,9 @@ export function Explore() {
   }
 
   const el = h('section', { class: 'screen explore' },
-    h('header', { class: 'top' },
+    h('header', { class: 'top ex-top' },
       h('h1', {}, 'Explore'),
-      h('p', { class: 'top-sub' }, 'A few introductions a day. Values first; no photos yet.'),
-      whoAmI()),
+      h('p', { class: 'top-sub' }, 'A few introductions a day. Values first; no photos yet.')),
     h('div', { class: 'scroll' },
       stateLine,
       !S.taaruf.done && h('button', { class: 'invite', onclick: () => go('#taaruf') },

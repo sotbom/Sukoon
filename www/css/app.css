@@ -1675,7 +1675,10 @@ html .me-top .icon-btn, html .set-top .icon-btn { background: none; box-shadow: 
 .gm { display: inline-block; padding: 1px 10px; border: 1.5px solid var(--g); border-radius: 999px; font: 500 12.5px/1.5 var(--sans); color: var(--ink); }
 .gsay { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .p-hero .gm, .mu-hero .gm { margin-top: 6px; }
-.ex-me { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; margin-top: 8px; font-size: 13px; color: var(--ink-2); }
+
+/* The top of Explore (D-124): the note stands beside the title, so that an open card has the room */
+.ex-top { display: flex; align-items: center; gap: 16px; padding: calc(var(--sat) + 12px) 22px 8px; }
+.ex-top .top-sub { flex: 1; min-width: 0; margin: 4px 0 0; font-size: 12.5px; line-height: 1.4; }
 
 /* ── The page of a light (D-123): its lessons as a series; and the path keeps your place ── */
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -1737,3 +1740,14 @@ html.dark .lp-hero::before { opacity: .07; }
 .j-now b { font-weight: 500; }
 .j-now-ic { flex: none; transform: rotate(90deg); }
 .j-now.down .j-now-ic { transform: rotate(-90deg); }
+
+/* A card in Explore, compact enough to be seen whole when it opens (D-124) */
+.pc-lines { flex: 0 0 100%; padding-top: 4px; }
+.pc:has(.pc-more) { padding: 14px 16px; }
+.pc:has(.pc-more) .pc-about { margin: 4px 0; line-height: 1.4; }
+.pc-more-in::before { margin-top: 10px; }
+.pc-part { padding-top: 8px; }
+.pc-part > span { line-height: 1.4; }
+.pc-tags { gap: 5px; margin-top: 10px; }
+.pc-tags .tag { padding: 3px 8px; font-size: 11.5px; }
+.pc-tap { margin-top: 7px; font-size: 12px; }

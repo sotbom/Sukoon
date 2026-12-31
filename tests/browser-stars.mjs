@@ -110,7 +110,7 @@ try {
 
   // 2b. Woman or man (D-119): who I am here, and a mark on every person, on both sides
   const marks = (ph, sel) => ph.page.locator(sel).allTextContents();
-  assert.match(await text(A, '.ex-me'), /here as a Woman Everyone you see is a man/);
+  assert.ok(!(await text(A, '.explore')).includes('You are here as'), 'the lines are gone (D-124)');
   assert.deepEqual(await A.page.locator('.pc.ge-man .gsay').allTextContents(), [' (Man)', ' (Man)'], 'both men have a blue border, and the word for a screen reader');
   assert.equal(await A.page.locator('.pc.ge-woman').count(), 0, 'no woman is shown to a woman');
   await A.page.locator('.pc.ge').first().scrollIntoViewIfNeeded(); await shot(A, 'gender-explore-cards');
