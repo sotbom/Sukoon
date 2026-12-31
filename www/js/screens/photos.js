@@ -37,7 +37,7 @@ export function Photos() {
     h('div', { class: 'scroll' },
       h('h1', { class: 'profile-title' }, 'A face, when you both choose.'),
       h('p', { class: 'lead' }, 'Add a clear, recent photo of yourself. It never appears in Explore. It is shown to one person only when you have both agreed, inside your shared path.'),
-      live ? [box, file] : h('p', { class: 'note-card' }, 'Photos are for real introductions. Create your ID and password first (Me › Your ID), then add your photo.'),
+      live ? [box, file] : h('p', { class: 'note-card' }, 'Photos are for real introductions. Create your ID and password first (Settings › Account and lock), then add your photo.'),
       h('p', { class: 'fineprint' }, 'Kept as a small picture on the server, and shown to nobody until you both agree. Remember: a person who has seen your photo may remember it, or may have kept a copy.')));
   el.onShown = async () => {
     if (!live) return;

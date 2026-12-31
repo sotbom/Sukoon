@@ -86,6 +86,13 @@ Buttons `.btn`, `.btn-primary`, `.btn-quiet`, `.btn-danger`, `.btn-link` (min he
 - Text must reach 4.5:1 at every minute (the faintest 4:1), tested.
 - Setting `S.settings.sky`: `day`, or `twilight` … `midnight`, or `plain`. The last colours are kept in `localStorage` (`sukoon.sky`) so that opening at night does not flash white.
 
+## 6b. Rows, Me and Settings (0.21.0, D-118)
+
+- A screen with the class `set` uses the rows of `components/rows.js`: `row` (goes somewhere or does something), `switchRow`, `card` (a group with an optional title) and `foot` (a line under a card).
+- A tile is a rounded square of 38 px with a white icon on the dark tone (`dk`) of one of the seven light colours. Tiles belong to lists of places; rows inside a page have none.
+- The second line of a row that opens a page says what is chosen now.
+- A new part of Settings is one entry in `PAGES` and one row on the first page, with the same name in `data-to`.
+
 ## 6b. Story and passage pages (0.12.0, D-98)
 
 - **Story** (`type: 'story'` in `journey.js`): pages turned one at a time. Each page can have a drawing (`spot` from `art.js`), a heading, text, a passage and labelled rows. "Next" turns the page, "Back a page" goes back; the last page shows the step's own button text.

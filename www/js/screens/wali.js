@@ -16,7 +16,8 @@ import { guide, clouds } from '../guide.js';
 import { sfx } from '../sound.js';
 import { canVault, hasVault, vaultId, settled } from '../vault.js';
 import { reconnect, syncProfile, ServerError, signedIn, acceptInvite, myWards, waliRequests, answerRequest, wardNews } from '../server.js';
-import { switchAccount, passwordSheet, signOut, deleteAccount } from './me.js';
+import { switchAccount, passwordSheet, signOut, deleteAccount } from './account.js';
+import { row, card } from '../components/rows.js';
 import * as Quick from '../quick.js';
 import { quickSheet } from './quickui.js';
 import { waliEvents } from '../wali-events.js';
@@ -177,24 +178,25 @@ export function WaliHome(onSwitch, onBack) {
     } }, 'Tell me on this phone when there is news'));
 
   // ── Settings ──
-  const row = (ic, title, sub, onclick) => h('button', { class: 'row wl-row', onclick },
-    h('span', { class: 'row-ic', html: icon(ic, 20) }), h('span', { class: 'row-main' }, h('b', {}, title), sub && h('small', {}, sub)), h('span', { class: 'row-go', html: icon('next', 18) }));
-  const settings = h('div', { class: 'wl-panel', 'data-tab': 'settings' },
+  const settings = h('div', { class: 'wl-panel set', 'data-tab': 'settings' },
     h('div', { class: 'wl-head' }, h('em', {}, 'Settings'), h('h2', {}, 'Your account')),
     hasVault()
       ? h('div', { class: 'key-id' }, h('small', {}, 'Your sign-in ID'), h('b', {}, vaultId() || ''), h('span', {}, live ? 'Signed in. Write it down: you need it on a new phone.' : 'Not signed in to the server now.'))
       : h('p', { class: 'muted small' }, 'You have no sign-in ID yet. You need one to accept an invitation.'),
-    h('div', { class: 'rows wl-rows' },
-      hasVault() && row('lock', 'Change password', 'Signs you in, and opens this app on this phone', () => passwordSheet()),
+    // The same rows as Settings for a seeker (0.21.0, D-118).
+    hasVault() ? card('',
+      row(['lock', 'aqua'], 'Change password', 'Signs you in, and opens this app on this phone', () => passwordSheet()),
       // The PIN (D-95, 0.10.5): required, so it can be set or changed here, not turned off.
-      hasVault() && Quick.availableNow() && row('lock', Quick.status(vaultId()).pin ? 'Change your PIN' : 'Set your PIN', '4 digits open Sukoon on this phone instead of your password', () => quickSheet()),
-      hasVault() && row('refresh', 'Switch account', 'Keep this one locked here, and open another', () => switchAccount()),
-      hasVault() && row('shield', 'Lock now', 'Ask for the password before anyone opens it', async () => { await settled(); location.reload(); }),
-      hasVault() && row('door', 'Sign out of this phone', 'Your account stays on the server; sign in again any time', () => signOut()),
-      row('heart', 'If someone needs help', 'If a person is not safe at home, or is being forced into a marriage', () => helpSheet()),
-      S.session && row('trash', 'Delete my account', 'Deleted for good after 14 days. The person you stand beside can invite someone else straight away', () => deleteAccount()),
-      Update.available() && row('refresh', 'Check for updates', `Version ${BRAND.version}. See if a newer one is ready`, () => Update.check({ manual: true })),
-      !hasVault() && canVault() && row('lock', 'Create my sign-in ID', 'An ID and a password; no email or phone number', () => { S.keyAsked = false; save(); onSwitch(); })),
+      Quick.availableNow() && row(['finger', 'peri'], Quick.status(vaultId()).pin ? 'Change your PIN' : 'Set your PIN', '4 digits open Sukoon on this phone instead of your password', () => quickSheet()),
+      row(['shield', 'sage'], 'Lock now', 'Ask for the password before anyone opens it', async () => { await settled(); location.reload(); }))
+      : canVault() && card('', row(['lock', 'aqua'], 'Create my sign-in ID', 'An ID and a password; no email or phone number', () => { S.keyAsked = false; save(); onSwitch(); })),
+    card('',
+      row(['heart', 'rose'], 'If someone needs help', 'If a person is not safe at home, or is being forced into a marriage', () => helpSheet()),
+      Update.available() && row(['refresh', 'apricot'], 'Check for updates', `Version ${BRAND.version}. See if a newer one is ready`, () => Update.check({ manual: true }))),
+    hasVault() && card('',
+      row(['me', 'honey'], 'Switch account', 'Keep this one locked here, and open another', () => switchAccount()),
+      row(['door', 'lilac'], 'Sign out of this phone', 'Your account stays on the server; sign in again any time', () => signOut()),
+      S.session && row(['trash', 'rose'], 'Delete my account', 'Deleted for good after 14 days. The person you stand beside can invite someone else straight away', () => deleteAccount(), { cls: 'danger' })),
     !S.account && h('button', { class: 'btn-link', onclick: () => { S.role = 'seeker'; save(); onSwitch(); } }, 'I am here to look for a match instead'),
     h('p', { class: 'fineprint' }, `${BRAND.name} for families, version ${BRAND.version}. You never see names, and you read a conversation only if they share it with you.`));
 

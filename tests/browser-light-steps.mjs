@@ -126,7 +126,8 @@ try {
   await shot(A, 'steps-1-person');
   await nav(A, '#me', 1000);
   assert.ok((await text(A, '.scroll')).includes('Opens after your third light'), 'Me: appearing opens after light 3');
-  assert.ok(!(await text(A, '.scroll')).includes('Unlock everything'), 'Me: no "Unlock everything" for a normal person');
+  await nav(A, '#settings-testing', 1000);
+  assert.ok(!(await text(A, '.scroll')).includes('Unlock everything'), 'Settings: no "Unlock everything" for a normal person');
   done.push('light 1: A looks around without being visible, sees C’s full ring, stars him, cannot send interest');
 
   // ── 2. light 3: A appears; C sends interest; A answers: mutual, waiting ──
@@ -171,7 +172,7 @@ try {
   done.push('light 7: the shared path opens by itself');
 
   // ── 4. "Unlock everything": B only after an admin makes him a tester ──
-  await nav(B, '#me', 1000);
+  await nav(B, '#me', 1000); await nav(B, '#settings-testing', 1000);
   assert.ok(!(await text(B, '.scroll')).includes('Unlock everything'), 'B does not see Unlock everything');
   await sql(`select public.make_admin('${sid.A}')`);
   await A.page.evaluate(async () => { await (await import('/js/server.js')).learnAdmin(); });
@@ -184,7 +185,7 @@ try {
   assert.equal(await sql(`select count(*) from public.testers where user_id = '${uid.B}'`), '1', 'B is a tester');
   await shot(A, 'steps-4-admin-tester');
   await B.page.evaluate(async () => { await (await import('/js/live.js')).syncLights(); });
-  await nav(B, '#journey', 600); await nav(B, '#me', 1000);
+  await nav(B, '#journey', 600); await nav(B, '#me', 1000); await nav(B, '#settings-testing', 1000);
   assert.ok((await text(B, '.scroll')).includes('You are a tester'), 'B now sees Unlock everything');
   await B.page.getByLabel('Unlock everything').check(); await B.wait(1500);
   assert.equal(await sql(`select unlock_all from public.profiles where id = '${uid.B}'`), 't', 'the server knows B unlocked everything');

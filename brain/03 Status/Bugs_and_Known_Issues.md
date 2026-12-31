@@ -74,7 +74,7 @@ Severity: **S1** must fix before any outside tester · **S2** fix before a wider
 | V-06 | **Device lock** (password vault) not reviewed by a security specialist. |
 | V-07 | Not tested with screen readers; English only. |
 | V-10 | **Anyone can create an account** (16 Dec security review; **closed by 0.12.1 once the owner switches Supabase's own sign-up off**: new accounts then need the Turnstile check, D-99): the invite-only pilot gates Explore, not sign-up. 0.11.1 limits what such accounts can store; a Turnstile check on sign-up is the planned fix. Photos and Shared Path answers are stored readable (protected by database rules only). The APK is signed with the public debug key. |
-| V-11 | `tests/browser-quick.mjs` fails at its first step on main: it expects the journey after an account is made, but the PIN is required since 0.10.5. |
+| V-11 | `tests/browser-quick.mjs` fails at its first step on main: it expects the journey after an account is made, but the PIN is required since 0.10.5. **Fixed in 0.21.0** (31 Dec): the test waits for the PIN screen. |
 | V-12 | An account made **offline** before 0.12.1 (shown in Me as "Your account is created when you are next online") can no longer be created on the server, because a new account needs the Turnstile check, which only the create-account screen has. Such a phone keeps working offline; to get onto the server, remove the account from the phone (Me) and create a new one. Very unlikely in the pilot. |
 | V-13 | `tests/browser-update.mjs` fails on main since 0.16.0: it expects the app to be version 0.15.0. The app itself is fine. |
 | V-08 | Test coverage of scripts 01 and 02 exists only as earlier local runs; not stored in the folder. |

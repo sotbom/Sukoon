@@ -24,7 +24,8 @@ export function skyOrb() {
   return el;
 }
 
-export function skySheet(onDone) {
+// What the sheet and Settings › Display show. end() puts the chosen colours back after looking through the day.
+export function skyPanel() {
   const region = Sky.here(), sun = sunDay(Date.now(), region), start = sun.noon - 12 * HOUR;
   const face = h('span'), name = h('b'), line = h('small');
   const day = Array.from({ length: 49 }, (_, i) => { const v = Sky.skyAt(start + i * HOUR / 2, region); return `${v.dark ? v.colours.low : v.colours.sky} ${(i / 48 * 100).toFixed(1)}%`; });
@@ -47,20 +48,16 @@ export function skySheet(onDone) {
   }));
   const mark = () => [follow, ...tiles.children].forEach((b) => { const on = b.dataset.mode === Sky.mode(); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
   Sky.endPreview(); mark(); toNow();
-  return sheet(() => h('div', { class: 'sheet-body sky-sheet' },
+  return { end: () => Sky.endPreview(), el: h('div', { class: 'sheet-body sky-sheet' },
     h('div', { class: 'sky-now' }, face, h('div', {}, name, line)),
     h('div', { class: 'sky-day' }, slider),
     h('div', { class: 'sky-hours', 'aria-hidden': 'true' }, [['Sunrise', sun.sunrise], ['Noon', sun.noon], ['Sunset', sun.sunset]].map(([t, ms]) => h('span', { style: { '--at': `${((ms - start) / 864000).toFixed(1)}%` } }, h('b', {}, t), clock(ms)))),
     follow,
     h('p', { class: 'sky-or' }, 'Or keep one time of day'),
     tiles,
-  ), { onDismiss: () => { Sky.endPreview(); onDone?.(); } });
+  ) };
 }
-
-// The row in Me › How it feels.
-export function skyRow() {
-  const small = h('small', {}, modeName());
-  return h('button', { class: 'row', onclick: () => skySheet(() => { small.textContent = modeName(); }) },
-    h('span', { class: 'row-main' }, h('b', {}, 'The sky'), small),
-    h('span', { class: 'row-go', html: icon('next', 18) }));
+export function skySheet() {
+  const p = skyPanel();
+  return sheet(() => p.el, { onDismiss: p.end });
 }

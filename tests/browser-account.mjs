@@ -110,11 +110,10 @@ try {
   assert.ok(await A.page.evaluate(async () => (await import('/js/live.js')).openChatId()), 'A is in a conversation');
   done.push('two people are in a conversation');
 
-  // 1. B deletes their account from Me
-  await nav(B, '#me');
-  await B.page.getByRole('button', { name: /^Signed in as/ }).click(); await B.wait(500);
+  // 1. B deletes their account from Settings › Account and lock
+  await nav(B, '#settings-account');
   await shot(B, 'account-key-sheet');
-  await click(B, 'Delete my account'); await B.wait(500);
+  await B.page.getByRole('button', { name: /^Delete my account/ }).click(); await B.wait(500);
   await shot(B, 'account-delete-confirm');
   await B.page.locator('.sheet').last().getByRole('button', { name: 'Delete my account' }).click();
   await B.page.getByText('Why are you here?').waitFor({ timeout: 15000 });
@@ -147,9 +146,8 @@ try {
   done.push('B signs in within 14 days and keeps the account: progress comes back (undo)');
 
   // 3. A signs out of the phone, then signs in again
-  await nav(A, '#me');
-  await A.page.getByRole('button', { name: /^Signed in as/ }).click(); await A.wait(500);
-  await click(A, 'Sign out of this phone'); await A.wait(2000);
+  await nav(A, '#settings-account');
+  await A.page.getByRole('button', { name: /^Sign out of this phone/ }).click(); await A.wait(2000);
   await A.page.locator('.sheet').last().getByRole('button', { name: 'Sign out' }).click();
   await A.page.getByText('Why are you here?').waitFor({ timeout: 15000 });
   done.push('A signs out: the account leaves the phone');

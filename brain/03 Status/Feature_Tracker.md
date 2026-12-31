@@ -182,6 +182,7 @@ The rule "a wali cannot read the conversation" is a restriction, not a feature. 
 | Report or block a person before any conversation (Explore and the shared path), and “If you need help” with helpline numbers (D-115) | Tested | real people | 0.18.0: step 34 (`supabase/tests/34_report_block_explore.test.sql`, 36 checks), `tests/browser-safety.mjs`. Not run on the real server yet. The helpline numbers were read from their sources, not called. |
 | One family number from each person, after both chose their families; both open together (D-116) | Tested | real people | 0.19.0: step 35 (`supabase/tests/35_family_numbers.test.sql`, 24 checks), `tests/family-numbers.test.mjs`, `tests/browser-family-numbers.mjs`. Not run on the real server yet. |
 | The living sky: eight times of day by the sun of the person's city, night colours, or one fixed time (D-117) | Tested | real people | 0.20.0: `tests/sky.test.mjs` |
+| Settings: a gear on Me, a short list, a page for each part (D-118) | Tested | all | 0.21.0: `tests/browser-settings.mjs` and every other browser walk |
 | Push or live updates | Implemented | real people | 0.8.3: script 07 (22 SQL checks), Edge Function `push` (unit tests), app opt-in, daily review reminder (D-62). **Cannot be tested here**: needs Firebase, a real phone and the Actions build. |
 | Analytics | Planned | n/a | **Deliberately none.** Listed for completeness. This row is not a gap. |
 | Play Store listing, private release signing key | Planned | n/a | The debug key is public. |
