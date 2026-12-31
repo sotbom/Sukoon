@@ -119,6 +119,7 @@ updated: 2026-12-31
 
 **v0.20.0: the living sky (D-117).** **Tested** (`tests/sky.test.mjs` and the browser walks). No SQL step, no new APK. **Owner:** merge after 0.19.0. On a phone, open the app at different hours; check that the clock at the top of the screen stays readable at night, and tap the sun or moon on the path to keep one time of day.
 **v0.21.0: Settings like Struct (D-118).** **Tested** (`tests/browser-settings.mjs` and every other browser walk). No SQL step, no new APK. **Owner:** merge; the phone offers the update by itself. Then tap the gear on Me, open each part, and go back with the phone's own back button.
+**v0.21.1: pink or blue for a woman or a man (D-119).** **Tested** (`tests/browser-stars.mjs`, `tests/browser-two-phones.mjs`). No SQL step, no new APK. **Owner:** on two phones, one woman and one man, open Explore and a conversation and check the colours. The mark on the profile card in Me comes with 0.22.0.
 
 **v0.12.0: the seven lights revised, with story and passage pages (D-98).** **Tested** (`tests/lessons.test.mjs`, `tests/browser-lessons.mjs`). **Owner:** merge, build the APK, and read through the lessons (Me › prototype controls › unlock all helps). Then have scholars check every Arabic passage, translation and reference, and the seerah stories. No SQL step. **Later task:** tags for scholars and speakers on the profile (needs a database change).
 

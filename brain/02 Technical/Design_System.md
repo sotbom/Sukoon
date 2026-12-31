@@ -93,6 +93,10 @@ Buttons `.btn`, `.btn-primary`, `.btn-quiet`, `.btn-danger`, `.btn-link` (min he
 - The second line of a row that opens a page says what is chosen now.
 - A new part of Settings is one entry in `PAGES` and one row on the first page, with the same name in `data-to`.
 
+## 6c. Woman or man (0.21.1, D-119)
+
+Pink `#E85D9C` for a woman, blue `#3F86E8` for a man, the same by day and night. `genderEdge(g)` colours the border of a name card, `genderDot(g)` is the dot beside a name, `genderMark(g)` is the dot with the word, for a screen about one person. Never use the colour without a word or a screen-reader label.
+
 ## 6b. Story and passage pages (0.12.0, D-98)
 
 - **Story** (`type: 'story'` in `journey.js`): pages turned one at a time. Each page can have a drawing (`spot` from `art.js`), a heading, text, a passage and labelled rows. "Next" turns the page, "Back a page" goes back; the last page shows the step's own button text.

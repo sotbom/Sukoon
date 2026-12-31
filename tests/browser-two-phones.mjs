@@ -331,6 +331,8 @@ try {
   await click(A, 'Open the conversation'); await A.wait(500);
   await click(A, 'Open the conversation', A.page.locator('.sheet')); await A.wait(1800);
   assert.match(await A.page.evaluate(() => location.hash), /^#chat-u-/, 'A is in the conversation');
+  assert.deepEqual([await A.page.locator('.ch-top .gd').getAttribute('aria-label'), await B.page.locator('.mu-hero .gm').textContent()], ['Man', 'Woman'], 'a dot in the conversation, the word on the shared path (D-119)');
+  if (process.env.SCREENSHOTS_DIR) await A.page.screenshot({ path: process.env.SCREENSHOTS_DIR + '/gender-chat.png' });
   assert.equal(await sql('select count(*) from public.conversations where ended_at is null'), '1');
   assert.equal(await sql("select count(*) from public.profiles where role = 'seeker' and visible"), '0', 'exclusive mode: both are out of Explore');
   const hello = 'Assalamu alaikum. <b onmouseover="window.__pwned=1">Where</b> would you like to begin?';
