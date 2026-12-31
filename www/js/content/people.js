@@ -17,6 +17,7 @@ export const PEOPLE = [
   W({ id: 'w1', family: 'nuclear', handle: 'Quiet River', age: '25–29', region: 'Lahore', langs: ['Urdu', 'Punjabi', 'English'], stage: 'Teaches secondary-school science',
     about: 'I like slow mornings, strong chai and students who argue back. I am looking for someone who can disagree with me kindly and laugh soon after.',
     hopes: 'A small home full of books, near enough to both families to drop in for dinner.',
+    essentials: 'That we can disagree without shouting, and that my teaching is respected.',
     prefs: { living: 'near', relocate: 'within', children: 'later', work: 'both', money: 'mixed', chores: 'free', photos: 'close', family_role: 'alongside', practice: 'room', pace: 30, social: 40, repair_style: 'alone' },
     topics: ['books', 'faith', 'food', 'poetry'], likesBack: true,
     answers: {
@@ -31,6 +32,7 @@ export const PEOPLE = [
   W({ id: 'w2', family: 'joint', handle: 'Morning Jasmine', age: '22–25', region: 'Multan', langs: ['Saraiki', 'Urdu'], stage: 'Final-year pharmacy student',
     about: 'I am the first in my family to reach university. I want a home where learning does not stop after the wedding.',
     hopes: 'Living with family at first, working at a hospital pharmacy, and teaching my younger cousins on weekends.',
+    essentials: 'That I finish my degree and may work in a hospital afterwards.',
     prefs: { living: 'joint', relocate: 'depends', children: 'later', work: 'both', money: 'shared', chores: 'roles', photos: 'offline', family_role: 'lead', practice: 'woven', pace: 70, social: 65, repair_style: 'now' },
     topics: ['family', 'faith', 'food', 'news'], likesBack: false,
     answers: {
@@ -45,6 +47,7 @@ export const PEOPLE = [
   W({ id: 'w3', family: 'nuclear', handle: 'Amber Chinar', age: '28–32', region: 'Islamabad', langs: ['Urdu', 'English', 'Pashto'], stage: 'Works in public health',
     about: 'Fieldwork taught me patience and my nieces taught me negotiation. I value honesty more than smoothness.',
     hopes: 'Work that matters, possibly abroad for a few years, and a marriage where plans are made by two people.',
+    essentials: 'Honesty, even when it is uncomfortable. Big decisions are made by both of us.',
     prefs: { living: 'own', relocate: 'abroad', children: 'unsure', work: 'both', money: 'mixed', chores: 'free', photos: 'close', family_role: 'after', practice: 'room', pace: 25, social: 35, repair_style: 'alone' },
     topics: ['work', 'news', 'travel', 'books'], likesBack: true,
     answers: {
@@ -59,6 +62,7 @@ export const PEOPLE = [
   W({ id: 'w4', family: 'close', handle: 'Gentle Monsoon', age: '24–28', region: 'Karachi', langs: ['Urdu', 'Sindhi', 'English'], stage: 'Runs a small home bakery',
     about: 'I show care through food and by remembering small things. I would like a husband who is close to his family and can still stand beside me.',
     hopes: 'Growing the bakery slowly, children fairly early if Allah wills, and Sunday lunches that last all afternoon.',
+    essentials: 'That he is kind to my family, and that my bakery stays mine to run.',
     prefs: { living: 'near', relocate: 'stay', children: 'soon', work: 'stages', money: 'shared', chores: 'roles', photos: 'close', family_role: 'alongside', practice: 'woven', pace: 60, social: 75, repair_style: 'gesture' },
     topics: ['food', 'family', 'cricket', 'faith'], likesBack: true,
     answers: {
@@ -73,6 +77,7 @@ export const PEOPLE = [
   W({ id: 'w5', family: 'joint', handle: 'Still Deodar', age: '30–34', region: 'Peshawar', langs: ['Pashto', 'Urdu'], stage: 'Teaches Qur’an to children',
     about: 'I am quiet by nature. I am looking for steadiness and good manners more than big plans.',
     hopes: 'A calm joint home, teaching in the mornings, and a husband who talks to me before deciding.',
+    essentials: 'That we pray together, and that he talks to me before he decides.',
     prefs: { living: 'joint', relocate: 'within', children: 'soon', work: 'home', money: 'shared', chores: 'roles', photos: 'offline', family_role: 'lead', practice: 'woven', pace: 20, social: 20, repair_style: 'write' },
     topics: ['faith', 'family', 'poetry'], likesBack: false,
     answers: {
@@ -87,6 +92,7 @@ export const PEOPLE = [
   W({ id: 'w6', family: 'nuclear', handle: 'Bright Kinnow', age: '26–30', region: 'Faisalabad', langs: ['Punjabi', 'Urdu', 'English'], stage: 'Software tester, working remotely',
     about: 'Loud laugh, soft heart. I ask a lot of questions because I would rather know now than be surprised later.',
     hopes: 'Our own place, both of us working, travel when we can afford it.',
+    essentials: 'No secrets about money. We both work, and we both do the housework.',
     prefs: { living: 'own', relocate: 'within', children: 'later', work: 'both', money: 'separate', chores: 'free', photos: 'open', family_role: 'after', practice: 'personal', pace: 80, social: 70, repair_style: 'now' },
     topics: ['tech', 'cricket', 'travel', 'books'], likesBack: true,
     answers: {
@@ -102,6 +108,7 @@ export const PEOPLE = [
   M({ id: 'm1', family: 'close', handle: 'Steady Cedar', age: '27–31', region: 'Lahore', langs: ['Urdu', 'Punjabi', 'English'], stage: 'Civil engineer on site projects',
     about: 'I am the eldest of four and still learning to ask for help. I am looking for a partner, not for someone to look after me.',
     hopes: 'A home of our own near my parents, both of us working, and Fridays kept free.',
+    essentials: 'That we talk before we decide, and that my parents are always welcome.',
     prefs: { living: 'near', relocate: 'within', children: 'later', work: 'both', money: 'mixed', chores: 'free', photos: 'close', family_role: 'alongside', practice: 'room', pace: 35, social: 45, repair_style: 'alone' },
     topics: ['cricket', 'books', 'work', 'family'], likesBack: true,
     answers: {
@@ -116,6 +123,7 @@ export const PEOPLE = [
   M({ id: 'm2', family: 'joint', handle: 'Patient Indus', age: '29–33', region: 'Hyderabad', langs: ['Sindhi', 'Urdu'], stage: 'Runs the family cloth shop',
     about: 'Simple life, early mornings. I want a home where my mother is respected and my wife is heard. I know that takes work from me.',
     hopes: 'A joint home with clear boundaries, children if Allah wills, and the shop passed on in better shape than I found it.',
+    essentials: 'That my mother is respected in our home, and my wife is too.',
     prefs: { living: 'joint', relocate: 'stay', children: 'soon', work: 'stages', money: 'shared', chores: 'roles', photos: 'offline', family_role: 'lead', practice: 'woven', pace: 55, social: 60, repair_style: 'gesture' },
     topics: ['family', 'faith', 'food', 'news'], likesBack: true,
     answers: {
@@ -130,6 +138,7 @@ export const PEOPLE = [
   M({ id: 'm3', family: 'nuclear', handle: 'Open Margalla', age: '26–30', region: 'Islamabad', langs: ['Urdu', 'English'], stage: 'Junior doctor',
     about: 'Long shifts taught me that kindness is mostly being tired and still gentle. I would like to marry someone with her own direction.',
     hopes: 'Specialist training, possibly abroad, and a marriage that survives two busy careers.',
+    essentials: 'That she has her own goals, and can live with my long hospital shifts for a few years.',
     prefs: { living: 'own', relocate: 'abroad', children: 'unsure', work: 'both', money: 'mixed', chores: 'help', photos: 'close', family_role: 'after', practice: 'room', pace: 30, social: 30, repair_style: 'alone' },
     topics: ['books', 'work', 'travel', 'tech'], likesBack: false,
     answers: {
@@ -144,6 +153,7 @@ export const PEOPLE = [
   M({ id: 'm4', family: 'close', handle: 'Warm Shaheen', age: '24–28', region: 'Rawalpindi', langs: ['Punjabi', 'Urdu', 'Pashto'], stage: 'Electrician, studying for a diploma at night',
     about: 'I did not grow up with much and I am proud of what I have built. I am looking for honesty and a good sense of humour.',
     hopes: 'My own workshop one day, a wife who studies or works if she wants to, and a loud, happy house.',
+    essentials: 'Honesty about money from the first day, and prayer in our home.',
     prefs: { living: 'near', relocate: 'within', children: 'soon', work: 'both', money: 'shared', chores: 'free', photos: 'close', family_role: 'alongside', practice: 'woven', pace: 75, social: 70, repair_style: 'now' },
     topics: ['cricket', 'family', 'food', 'tech'], likesBack: true,
     answers: {
@@ -158,6 +168,7 @@ export const PEOPLE = [
   M({ id: 'm5', family: 'spread', handle: 'Calm Karakoram', age: '31–35', region: 'Gilgit', langs: ['Urdu', 'English', 'Shina'], stage: 'College lecturer; guides treks in summer',
     about: 'I like silence, mountains and long letters. I am slow to speak when upset, and I have learned to say so.',
     hopes: 'A quiet life with room for two people’s solitude, and summers outdoors.',
+    essentials: 'Room for quiet, and a wife who tells me plainly when something is wrong.',
     prefs: { living: 'own', relocate: 'depends', children: 'later', work: 'stages', money: 'separate', chores: 'free', photos: 'offline', family_role: 'after', practice: 'personal', pace: 15, social: 25, repair_style: 'write' },
     topics: ['travel', 'poetry', 'books', 'faith'], likesBack: true,
     answers: {
@@ -172,6 +183,7 @@ export const PEOPLE = [
   M({ id: 'm6', family: 'joint', handle: 'Kind Orchard', age: '28–32', region: 'Quetta', langs: ['Balochi', 'Urdu', 'Pashto'], stage: 'Accountant',
     about: 'Careful with money, generous with time. I want to build something steady, and I would like to be asked the hard questions early.',
     hopes: 'A joint home to begin with, savings before spending, and a wife who tells me when I am wrong.',
+    essentials: 'No debt for show, not even for the wedding. We plan our money together.',
     prefs: { living: 'joint', relocate: 'within', children: 'later', work: 'stages', money: 'shared', chores: 'roles', photos: 'close', family_role: 'lead', practice: 'room', pace: 50, social: 50, repair_style: 'write' },
     topics: ['news', 'work', 'family', 'cricket'], likesBack: false,
     answers: {

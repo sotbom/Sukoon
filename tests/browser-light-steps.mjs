@@ -139,8 +139,8 @@ try {
   assert.equal(await sql(`select visible from public.profiles where id = '${uid.A}'`), 't', 'A appears after light 3');
   await C.page.evaluate(async () => { await (await import('/js/live.js')).refresh({ force: true }); });
   await nav(C, '#explore', 1500);
-  assert.equal(await C.page.locator('.pc .ld i.on').count(), 3, 'C sees A with three lit dots');
-  assert.equal(await C.page.locator('.pc .ld i:not(.on)').count(), 4, 'and four grey ones');
+  assert.equal(await C.page.locator('.pc .ld .ls-seg.on').count(), 3, 'C sees A with three lit lights');
+  assert.equal(await C.page.locator('.pc .ld .ls-seg:not(.on)').count(), 4, 'and four grey ones');
   await shot(C, 'steps-2-dots');
   await nav(C, '#person-u-' + uid.A, 1200);
   await click(C, 'Express interest'); await C.wait(1500);
