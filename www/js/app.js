@@ -65,7 +65,7 @@ function parse() {
 function paintTabs(name) {
   const chatId = Live.openChatId();
   tabs.replaceChildren(...myTabs().map(([id, label, ic]) => {
-    const due = id === 'review' ? dueCards().length : 0, fresh = id === 'me' ? Notices.unread() : 0;
+    const due = id === 'review' ? dueCards().length : 0, fresh = id === 'me' ? Notices.unread() : 0, team = id === 'me' ? Notices.teamUnread() : 0;
     // In a conversation (0.8.8, D-73) Explore is paused, so its place becomes the conversation itself, with the unread count.
     if (id === 'explore' && chatId && !Standing.suspended()) {
       const n = Live.unreadCount(chatId);
@@ -82,7 +82,8 @@ function paintTabs(name) {
       h('span', { class: 'tab-l' }, label),
       id === 'explore' && (!exploreOpen() || Standing.suspended()) && h('span', { class: 'tab-lock', html: icon('lock', 10) }),
       due > 0 && id !== name && h('span', { class: 'tab-dot', 'aria-label': `${due} cards to review` }),
-      fresh > 0 && h('span', { class: 'tab-dot', 'aria-label': `${fresh} new notices` }));
+      team > 0 ? h('span', { class: 'tab-dot red', 'aria-label': 'A message from Sukoon' })
+        : fresh > 0 && h('span', { class: 'tab-dot', 'aria-label': `${fresh} new notices` }));
   }));
 }
 
@@ -267,9 +268,12 @@ async function checkNotices() {
   if (p?.live && location.hash !== '#chat-' + chatId) await Live.pullChat(p).catch(() => {});
   const here = location.hash;
   const show = fresh.filter((n) => n.href !== here && currentName !== 'notices');
-  if (show.length) toast(show.length > 1 ? `${show.length} new notices. See Me › Notices.` : show[0].text, 4200);
-  if (!tabs.hidden) paintTabs(currentName);
+  if (show.length) toast(show.length > 1 ? `${show.length} new notices. See your inbox, at the top of Me.` : show[0].text, 4200);
+  showInbox();
 }
+// The inbox on Me and the dot on its tab, whenever something new has come (D-120).
+const showInbox = () => { if (!tabs.hidden) paintTabs(currentName); current?.onInbox?.(); };
+window.addEventListener('app:inbox', showInbox);
 setInterval(checkNotices, 60000);
 // Warnings and suspensions take the whole screen (D-92, www/js/standing.js): checked on opening, after a sign-in,
 // every minute while open, when a notification arrives, and on coming back to the app.

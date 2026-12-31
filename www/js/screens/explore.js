@@ -15,6 +15,7 @@ import { guide } from '../guide.js';
 import { GUIDE } from '../content/together.js';
 import { sfx } from '../sound.js';
 import { rosette, sceneGate, letter } from '../art.js';
+import * as Photo from '../photo.js';
 import { PROMISES, PRIVACY, TERMS_VERSION } from '../content/privacy.js';
 import * as Standing from '../standing.js';
 import { pausedLine } from '../standing-words.js';
@@ -322,6 +323,16 @@ function starButton(p) {
     } });
 }
 
+// The database asks for the three photos when a person with all seven lights sends interest (step 36, D-120).
+const needsPhotos = (err) => /^Add your three photos first/.test(err?.message || '');
+function photosFirst() {
+  sheet((close) => h('div', { class: 'sheet-body' },
+    h('p', {}, 'You have lit all seven lights, so you can send interest now. Before the first one, add three recent photos of yourself, from different angles.'),
+    h('p', { class: 'muted small' }, 'They never appear in Explore. Someone sees them only when you have both agreed.'),
+    h('button', { class: 'btn btn-primary', onclick: () => { close(); go('#photos'); } }, Photo.myCount() ? 'Finish my photos' : 'Add my photos'),
+    h('button', { class: 'btn btn-quiet', onclick: () => close() }, 'Not now')), { title: 'Your photos first' });
+}
+
 // ───────────── one person ─────────────
 export function Person({ id }) {
   const p = personById(id);
@@ -362,7 +373,7 @@ export function Person({ id }) {
           const r = await Live.interest(p);
           haptic('success'); sfx.good();
           if (r.waiting) { refresh(); waitingSheet(p); } else if (r.mutual) { refresh(); mutualSheet(p); } else { toast('Interest sent privately'); refresh(); }
-        } catch (err) { btn.disabled = false; btn.textContent = label; toast(err.message || 'That did not work. Try again.', 4500); }
+        } catch (err) { btn.disabled = false; btn.textContent = label; if (needsPhotos(err)) return photosFirst(); toast(err.message || 'That did not work. Try again.', 4500); }
         return;
       }
       haptic('success'); sfx.good();

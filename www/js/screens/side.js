@@ -71,24 +71,22 @@ export function sideSheet(about) {
   });
 }
 
-// Me › Messages from Sukoon: every warning and note, newest first, with "Give my side" where it is still possible.
-export async function messagesSheet() {
-  let list = [], standing = null;
-  try { [list, standing] = await Promise.all([Srv.myWarnings(), Srv.myStanding().catch(() => null)]); }
-  catch (e) { return toast(e.message || 'Could not reach the server.', 4500); }
-  const items = list.map(warningFrom).filter(Boolean);
-  sheet((close) => h('div', { class: 'sheet-body side-list' },
+// The inbox's upper part: every warning and note from the team, newest first, with "Give my side" where it is still
+// possible. rows: my_warnings(). after(): draw the inbox again once a side was sent.
+export function teamMessages(rows, standing, newerThan, after) {
+  const side = async (about) => { if (await sideSheet(about)) after(); };
+  const items = rows.map(warningFrom).filter(Boolean).sort((a, b) => b.at - a.at);
+  return [
     standing?.suspended === true && h('article', { class: 'tk-msg side-item ban' },
       h('small', {}, 'Your suspension'),
       h('p', {}, 'Explore and conversations are closed for now.'),
       standing.appeal ? h('p', { class: 'muted small' }, standing.appeal === 'answered' ? 'Your side was answered.' : 'Your side was sent. The team will answer you here.')
-        : h('button', { class: 'btn btn-quiet', onclick: async () => { close(); await sideSheet({ suspension: true }); } }, 'Give my side')),
-    items.length ? items.map((w) => h('article', { class: 'tk-msg side-item' + (w.kind === 'note' ? ' note' : '') },
+        : h('button', { class: 'btn btn-quiet', onclick: () => side({ suspension: true }) }, 'Give my side')),
+    ...items.map((w) => h('article', { class: 'tk-msg side-item' + (w.kind === 'note' ? ' note' : '') + (w.at > newerThan ? ' fresh' : '') },
       h('small', {}, `${w.kind === 'note' ? 'Message' : w.withdrawn ? 'Warning, withdrawn' : 'Warning'} · ${new Date(w.at).toLocaleDateString([], { dateStyle: 'medium' })}`),
       h('p', {}, w.message),
       w.kind === 'warning' && (w.canReply
-        ? h('button', { class: 'btn btn-quiet', onclick: async () => { close(); await sideSheet({ warning: w }); } }, 'Give my side')
-        : h('p', { class: 'muted small' }, w.withdrawn ? 'This warning no longer counts.' : w.appeal === 'answered' ? 'Your side was answered.' : 'Your side was sent. The team will answer you here.'))))
-      : !standing?.suspended && h('p', { class: 'muted' }, 'Nothing here. Messages from the Sukoon team would appear here.')),
-  { title: 'Messages from Sukoon' });
+        ? h('button', { class: 'btn btn-quiet', onclick: () => side({ warning: w }) }, 'Give my side')
+        : h('p', { class: 'muted small' }, w.withdrawn ? 'This warning no longer counts.' : w.appeal === 'answered' ? 'Your side was answered.' : 'Your side was sent. The team will answer you here.')))),
+  ].filter(Boolean);
 }

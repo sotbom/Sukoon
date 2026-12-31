@@ -93,6 +93,8 @@ Buttons `.btn`, `.btn-primary`, `.btn-quiet`, `.btn-danger`, `.btn-link` (min he
 - The second line of a row that opens a page says what is chosen now.
 - A new part of Settings is one entry in `PAGES` and one row on the first page, with the same name in `data-to`.
 
+**Me (0.22.0, D-120).** Me shows the person, not a list: the picture with the star of the name behind it, the lights, the own words in the serif face, two tiles, then at most a few rows. Before adding a row to Me, look for its place in Settings, in the inbox or on the picture. Red (`--rose-deep`) on the inbox and on the tab means only one thing: the Sukoon team has written.
+
 ## 6c. Woman or man (0.21.2, D-119)
 
 Pink `#E85D9C` for a woman, blue `#3F86E8` for a man, the same by day and night. A border only, never a dot. `genderEdge(g)` colours the border of a name card or a round picture, `genderSay(g)` is the word for a screen reader, `genderMark(g)` is the word inside the same border, for a screen about one person. Never use the colour without a word or a screen-reader label.

@@ -17,6 +17,7 @@ Nobody pastes it into the SQL Editor.
 | `20261221140000_step_33_rishta_outcome.sql` | Step 33: after the families meet, each person tells Sukoon how the rishta went (married on both sides moves both to the married path; D-111) |
 | `20261227040000_step_34_report_block_explore.sql` | Step 34: a person can be reported or blocked from Explore, before any introduction (D-115) |
 | `20261227060000_step_35_family_numbers.sql` | Step 35: after both choose their families, each can share one family number (D-116) |
+| `20261231090000_step_36_three_photos.sql` | Step 36: three photos, needed to send interest and to show photos (D-120) |
 
 The numbered scripts `01` to `25` stay where they are. Supabase never runs them: they are not in this folder.
 

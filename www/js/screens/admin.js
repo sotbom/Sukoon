@@ -254,17 +254,17 @@ export function Admin() {
     { title: r.subject === 'photo' ? 'The reported picture' : r.subject === 'card' ? 'The reported card' : 'The reported answer' });
   }
   function removePhotoSheet(r) {
-    if (proposes()) return proposeSheet('remove_photo', r.reported, { report: r.id }, reload, 'The picture is deleted from their account. ');
+    if (proposes()) return proposeSheet('remove_photo', r.reported, { report: r.id }, reload, 'All three of their photos are deleted from their account. ');
     const note = h('textarea', { rows: 2, maxlength: 500, placeholder: 'Optional: a line they will read', 'aria-label': 'A line they will read' });
     sheet((close) => {
       const go = h('button', { class: 'btn btn-danger' }, 'Remove the picture');
       go.onclick = async () => {
         go.disabled = true;
-        try { await Srv.adminRemovePhoto(r.id, note.value); haptic('success'); toast('Removed. They are told, and asked to add a photo of themselves.', 4200); close(); reload(); }
+        try { await Srv.adminRemovePhoto(r.id, note.value); haptic('success'); toast('Removed. They are told, and asked to add photos of themselves.', 4200); close(); reload(); }
         catch (e) { go.disabled = false; toast(e.message || 'That did not work.', 4500); }
       };
       return h('div', { class: 'sheet-body wali-form' },
-        h('p', { class: 'muted small' }, `The picture is deleted from ${who(r.reported)}’s account, and every agreement to show it is withdrawn. They read “Your photo was removed…”, and are asked to add a photo of themselves. They are not told who reported it.`),
+        h('p', { class: 'muted small' }, `All three photos are deleted from ${who(r.reported)}’s account, and every agreement to show them is withdrawn. They read “Your photos were removed…”, and are asked to add three of themselves. They are not told who reported it.`),
         h('label', {}, h('span', {}, 'A line they will read (optional)'), note), go);
     }, { title: 'Remove this picture?' });
   }
