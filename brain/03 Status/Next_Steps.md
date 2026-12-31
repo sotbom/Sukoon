@@ -126,6 +126,7 @@ updated: 2026-12-31
 **Backlog (owner idea, 31 Dec, not for now):** a verified person: one photo taken inside the app with a liveness check, compared on the phone with the other photos (see also the research on unique people).
 **v0.22.1: a page for each light (D-123).** **Tested** (`tests/browser-light.mjs`). No SQL step, no new APK. **Owner:** on the path, scroll down and tap a lit lantern, repeat a lesson, and check that you come back to that lesson.
 **v0.23.0: the ring of lights comes alive (D-121).** **Tested** (`tests/light-string.test.mjs`, `tests/browser-rest.mjs`). No SQL step, no new APK. **Owner:** in Explore, stop on a card for a second, then hold another with your thumb; check that the movement is smooth on your phone. **Open question:** the "musts" ticked in the lessons are not on the card, so a card shows only what the person wrote under "What matters most to me".
+**v0.23.1: shorter top of Explore (D-124).** **Tested** (`tests/browser-rest.mjs`). No SQL step, no new APK. **Owner:** hold a card in Explore and check that all of it can be seen.
 
 **v0.12.0: the seven lights revised, with story and passage pages (D-98).** **Tested** (`tests/lessons.test.mjs`, `tests/browser-lessons.mjs`). **Owner:** merge, build the APK, and read through the lessons (Me › prototype controls › unlock all helps). Then have scholars check every Arabic passage, translation and reference, and the seerah stories. No SQL step. **Later task:** tags for scholars and speakers on the profile (needs a database change).
 

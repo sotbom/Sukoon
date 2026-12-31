@@ -95,6 +95,17 @@ try {
   assert.ok(await page.locator('.p-hero .ld-mid .ls-thread').evaluate((e) => e.getBBox().width) > 115, 'the string is open here too');
   assert.equal(await page.locator('.p-hero .gm').count(), 1, 'beside the word Woman or Man');
 
+  // 4b. a smaller phone, with a comparison of each kind: the whole open card fits between the title and the tabs (D-124)
+  await page.setViewportSize({ width: 360, height: 732 });
+  await page.evaluate(async () => { const { S, save, flushSave } = await import('/js/store.js'); Object.assign(S.answers, { living: 'near', relocate: 'abroad' }); save(); flushSave(); document.documentElement.style.setProperty('--safe-area-inset-top', '24px'); location.hash = '#explore'; });
+  await page.locator('.explore .pc').first().waitFor(); await wait(600);
+  await page.locator('.pc').first().evaluate((e) => e.scrollIntoView({ block: 'center' })); await wait(150);
+  [x, y] = await spot(0); await touch('touchStart', x, y); await wait(1300);
+  const whole = await page.locator('.pc').first().boundingBox(), title = await page.locator('.ex-top').boundingBox(), bar = await page.locator('#tabs').boundingBox();
+  assert.equal(await page.locator('.pc').first().locator('.pc-line').count(), 2);
+  assert.ok(whole.y >= title.y + title.height - 1 && whole.y + whole.height <= bar.y, `the open card fits: ${JSON.stringify([title, whole, bar])}`);
+  await touch('touchEnd');
+
   // 5. less motion: the beads are there at once, without moving
   const calm = await phone(true);
   await calm.page.locator('.pc.is-rest').waitFor({ timeout: 4000 });

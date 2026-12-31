@@ -184,6 +184,7 @@ The rule "a wali cannot read the conversation" is a restriction, not a feature. 
 | The living sky: eight times of day by the sun of the person's city, night colours, or one fixed time (D-117) | Tested | real people | 0.20.0: `tests/sky.test.mjs` |
 | Settings: a gear on Me, a short list, a page for each part (D-118) | Tested | all | 0.21.0: `tests/browser-settings.mjs` and every other browser walk |
 | Pink or blue border for a woman or a man (D-119) | Tested | all | 0.21.1, border only from 0.21.2: `tests/browser-stars.mjs`, `tests/browser-two-phones.mjs` |
+| Short top of Explore; an open card fits the screen (D-124) | Tested | real people | 0.23.1: `tests/browser-rest.mjs` |
 | Swipe between the cards of a lesson, with a stop and glowing buttons at the furthest card (D-122) | Tested | all | 0.21.3: `tests/browser-lesson-swipe.mjs`, `tests/browser-lessons.mjs` |
 | Me about the person: picture and star, inbox that turns red for the team, own words, card and wali (D-120) | Tested | all | 0.22.0: `tests/browser-me.mjs`, `tests/browser-photos.mjs` |
 | Three photos (main, from the side, another day), asked for when a person can send interest (D-120) | Tested | real people | 0.22.0: step 36 (`supabase/tests/36_three_photos.test.sql`), `tests/browser-photos.mjs`. Not run on the real server yet. |
