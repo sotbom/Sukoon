@@ -1,19 +1,20 @@
 // Builds the card test: ONE file that reads a CNIC in any browser with the internet off (D-125). Not part of the app.
 //   cd tools/card-test && npm install && node build.mjs <where to write card-test.html>
 import { readFileSync, writeFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
-const text = (p) => readFileSync(here('node_modules/' + p), 'utf8');
-const b64 = (p) => readFileSync(here('node_modules/' + p)).toString('base64');
-const script = (s) => s.replace(/<\/script/gi, '<\\/script').replace(/\/\/# sourceMappingURL=.*$/m, '');
+const pack = (p) => gzipSync(readFileSync(here('node_modules/' + p)), { level: 9 }).toString('base64');
+const module = (p) => readFileSync(here(p), 'utf8').replace(/^export /gm, '');
 const parts = {
-  TESSERACT: script(text('tesseract.js/dist/tesseract.min.js')),
-  ZXING: script(text('zxing-wasm/dist/iife/reader/index.js')),
-  CNIC: readFileSync(here('../../www/js/cnic.js'), 'utf8').replace(/^export /gm, ''),
-  WORKER: b64('tesseract.js/dist/worker.min.js'),
-  CORE: b64('tesseract.js-core/tesseract-core-lstm.wasm.js'),
-  ENG: b64('@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz'),
-  ZXWASM: b64('zxing-wasm/dist/reader/zxing_reader.wasm'),
+  ZXING: readFileSync(here('node_modules/zxing-wasm/dist/iife/reader/index.js'), 'utf8').replace(/<\/script/gi, '<\\/script').replace(/\/\/# sourceMappingURL=.*$/m, ''),
+  CNIC: module('../../www/js/cnic.js'),
+  READER: module('reader.js'),
+  ORT: pack('onnxruntime-web/dist/ort.wasm.bundle.min.mjs'),
+  ORTWASM: pack('onnxruntime-web/dist/ort-wasm-simd-threaded.wasm'),
+  FIND: pack('paddle-ocr-onnx-models/models/ch_PP-OCRv4_det_infer.onnx'),
+  READ: pack('paddle-ocr-onnx-models/models/en_PP-OCRv4_rec.onnx'),
+  ZXWASM: pack('zxing-wasm/dist/reader/zxing_reader.wasm'),
 };
 let page = readFileSync(here('page.html'), 'utf8');
 for (const [k, v] of Object.entries(parts)) {

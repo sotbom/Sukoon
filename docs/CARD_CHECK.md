@@ -1,7 +1,7 @@
 # The CNIC check on the phone (design)
 
-Status: **In Progress** (D-125). The reading rules are written and tested on made-up cards. Nothing is in the app yet,
-and nothing has been tried on a real card. Research and sources: https://claude.ai/artifact/Dk9Dd9JoKiMXCRiX2tD54v
+Status: **In Progress** (D-125, D-126). The reading rules are written and tested on made-up cards. Nothing is in the app yet.
+One real card was tried with the first test page, which could not read it (section 3). Research and sources: https://claude.ai/artifact/Dk9Dd9JoKiMXCRiX2tD54v
 
 ## 1. What the owner decided (1 Jan 2027)
 
@@ -9,6 +9,7 @@ and nothing has been tried on a real card. Research and sources: https://claude.
 - An expired card is refused, with a request to renew it.
 - The server receives only "ok" and a mark (a keyed hash) of the CNIC number. Never the number, a picture, a name or a date.
 - The mark exists for one reason: to notice a repeat offender who makes a new account on any phone.
+- In the app, the pictures must come from the live camera, never from the gallery. The test page may use gallery pictures.
 - **Later, each needing its own work:** the live selfie, and checking a wali.
 
 ## 2. The steps
@@ -31,14 +32,23 @@ Rules: `www/js/cnic.js`. Each step answers `ok`, `no` or `unread`. `unread` mean
 | Card | Code on the back | Known |
 |---|---|---|
 | Older laminated CNIC | A long barcode (PDF417) | Public software can make such a code |
-| Smart card, 2012 to August 2026 | QR code | The owner reports that it holds the CNIC number and the number under it. No published source was found |
+| Smart card, 2012 to August 2026 | QR code | The owner reports that it holds the CNIC number and the number under it. The owner's card gave 26 digits, which fits two numbers of 13; not yet confirmed. No published source was found |
 | New card, from 14 August 2026 | QR code signed by NADRA | No public key was found, so the signature cannot be checked yet |
 
 A code of a kind the app does not know gives `unread`, never `no`. The next step is to run the test page (section 7) on real cards.
 
-Reading results on 10 made-up cards, each in 6 kinds of picture (clean, tilted, small, glare, blurred, dark): the CNIC number was
-right on 57 of 60 and the dates and QR code on all 60. The number under the code was right on about 55. No good card was refused
-after the rules were corrected. Real cards have patterns, Urdu text and wear, so expect lower results.
+**The reader.** The first page used Tesseract. It read simple made-up cards, but on the owner's real card (1 Jan) it found neither
+the number nor the dates. So 24 harder made-up cards were made: printed pattern, small print, Urdu lines, tilt, shade, glare and a
+table behind the card. Cards read completely (every step `ok`):
+
+| Reader, both offline and open source | Whole photo | Cropped to the four corners |
+|---|---|---|
+| Tesseract | 6 of 24 | 0 of 24 |
+| **PaddleOCR, small models (Apache 2.0): chosen** | 0 of 24 | **24 of 24** |
+
+- The corners were placed up to 2% of the card's width away from the right spot, like a finger would.
+- Without the crop, PaddleOCR read a wrong number on 4 cards. So the page does not start until all four dots are moved.
+- These are still made-up cards. Real ones will be harder.
 
 ## 4. What "ok" proves
 
@@ -81,14 +91,14 @@ What remains possible: a skilled person with a changed app can still send "ok" f
 ## 7. The test page
 
 `tools/card-test/` builds one HTML file that reads a real card in a browser. Its rules forbid any network connection, it saves nothing,
-and its report holds only ticks and lengths: no number, name or date.
+and its report holds only ticks, lengths and shapes (every digit is written as 9): no number, name or date.
 
     cd tools/card-test && npm install && node build.mjs card-test.html
 
 Never commit a picture of a real card, and never ask anyone to send one.
 
-In the app itself, use the phone's own reader (Google ML Kit, in the APK) and not these web libraries: they would add about 8 MB to
-every update. That needs a new APK (`nativeVersion`).
+In the app itself, the reader and its models (about 15 MB packed) must not be in `www/`, or every update would carry them. Put them in
+the APK (a new `nativeVersion`), or download them once. Google ML Kit is the smaller choice, but it is not open source and was not tested here.
 
 ## 8. Do the digits show a family tree?
 
@@ -100,6 +110,6 @@ and her wali's card can be compared that way is a question for the wali research
 ## 9. Order of work
 
 1. Real-card results from the test page; correct the rules.
-2. Camera screens in the app, with ML Kit.
+2. Camera screens in the app: live camera only, with a card-shaped frame that does most of the cropping.
 3. The server part: challenge, mark, admin review. A new migration with tests.
 4. Later: selfie, wali, and asking NADRA about the signed QR code and its paid check.

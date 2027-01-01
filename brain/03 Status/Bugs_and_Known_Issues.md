@@ -77,7 +77,7 @@ Severity: **S1** must fix before any outside tester · **S2** fix before a wider
 | V-11 | `tests/browser-quick.mjs` fails at its first step on main: it expects the journey after an account is made, but the PIN is required since 0.10.5. **Fixed in 0.21.0** (31 Dec): the test waits for the PIN screen. |
 | V-12 | An account made **offline** before 0.12.1 (shown in Me as "Your account is created when you are next online") can no longer be created on the server, because a new account needs the Turnstile check, which only the create-account screen has. Such a phone keeps working offline; to get onto the server, remove the account from the phone (Me) and create a new one. Very unlikely in the pilot. |
 | V-13 | `tests/browser-update.mjs` fails on main since 0.16.0: it expects the app to be version 0.15.0. The app itself is fine. |
-| V-14 | The CNIC rules (`www/js/cnic.js`, D-125) were tried only on made-up cards. What the codes on real cards hold comes from the owner's report, not a published source. A careful fake with matching numbers passes: see `docs/CARD_CHECK.md` section 4. |
+| V-14 | The CNIC rules (`www/js/cnic.js`, D-125) were shown to work only on made-up cards; the first test page could not read the owner's real card (1 Jan), and the second page has not been tried on it yet (D-126). What the codes on real cards hold comes from the owner's report, not a published source. A careful fake with matching numbers passes: see `docs/CARD_CHECK.md` section 4. |
 | V-08 | Test coverage of scripts 01 and 02 exists only as earlier local runs; not stored in the folder. |
 
 ## E. Already fixed (history, for context)

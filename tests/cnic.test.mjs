@@ -1,7 +1,7 @@
 // The card check (www/js/cnic.js). Every number and card here is made up.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cnicOf, genderDigit, dayOf, numbersIn, datesIn, readFront, readBack, codeShape, ageOn, checkCard } from '../www/js/cnic.js';
+import { cnicOf, genderDigit, dayOf, numbersIn, datesIn, readFront, readBack, codeShape, ageOn, checkCard, codeHalves, shapesOf } from '../www/js/cnic.js';
 
 const NUM = '6110112345678', PRINT = '61101-1234567-8', UNDER = '502913847726';
 const NOW = Date.UTC(2027, 0, 1, 8);
@@ -100,4 +100,18 @@ test('the shape of a code holds no digit and no word of it', () => {
 test('nothing read is unread, never a refusal', () => {
   const f = readFront('');
   assert.equal(checkCard(f, readBack(null, '', f.cnic), { now: NOW, said: 'F' }).result, 'unread');
+});
+
+test('a code of 26 digits is described without showing a digit', () => {
+  const other = '5029138477261', back = `${PRINT}\n${other}`;
+  for (const [raw, me] of [[NUM + other, 0], [other + NUM, 1]]) {
+    const h = codeHalves(raw, back, NUM);
+    assert.deepEqual([h[me].couldBeCnic, h[me].differs, h[me].printedOnBack], [true, 0, true]);
+    assert.ok(h[1 - me].differs > 2 && h[1 - me].printedOnBack);
+    const r = readBack(raw, back, NUM);
+    assert.equal(r.inCode, true); assert.equal(r.secondPrinted, true);
+  }
+  assert.deepEqual(codeHalves(NUM + '123', back, NUM), []);
+  assert.equal(codeHalves(NUM + other, '', null)[0].differs, null);
+  assert.deepEqual(shapesOf(`Sample Person\n${PRINT}\nDOB 01.02.1990`), ['99999-9999999-9', 'aaa 99.99.9999']);
 });
