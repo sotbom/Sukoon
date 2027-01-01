@@ -25,6 +25,7 @@ import { Me, Card, About } from './screens/me.js';
 import { Settings, leftSettings } from './screens/settings.js';
 import { NoticesScreen } from './screens/notices.js';
 import { Admin } from './screens/admin.js';
+import { Cnic } from './screens/cnic.js';
 import * as Notices from './notices.js';
 import * as Push from './push.js';
 import * as Live from './live.js';
@@ -45,7 +46,7 @@ const TABS = [
   ['journal', 'Journal', 'journal'],
   ['me', 'Me', 'me'],
 ];
-const ROUTES = { journey: Journey, review: Review, explore: Explore, journal: Journal, me: Me, lesson: Lesson, light: Light, person: Person, mutual: Mutual, entry: Entry, card: Card, about: About, taaruf: Taaruf, wali: Wali, chat: Chat, decide: Decide, profile: Profile, preview: ProspectPreview, photos: Photos, notices: NoticesScreen, admin: Admin, settings: Settings };
+const ROUTES = { journey: Journey, review: Review, explore: Explore, journal: Journal, me: Me, lesson: Lesson, light: Light, person: Person, mutual: Mutual, entry: Entry, card: Card, about: About, taaruf: Taaruf, wali: Wali, chat: Chat, decide: Decide, profile: Profile, preview: ProspectPreview, photos: Photos, notices: NoticesScreen, admin: Admin, settings: Settings, cnic: Cnic };
 const isTab = (name) => TABS.some((t) => t[0] === name);
 // A learner (D-104) has no Explore, no card, no wali and no conversation: these screens send them to the path.
 const MATCHING = new Set(['explore', 'person', 'mutual', 'taaruf', 'wali', 'chat', 'decide', 'profile', 'preview', 'photos', 'card']);

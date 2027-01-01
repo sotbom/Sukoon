@@ -2,6 +2,8 @@
 // with the same key, so a new APK installs over the old one (D-68).
 import {readFile,writeFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
+import {execFileSync} from 'node:child_process';
+import {copyCardFiles} from './card-files.mjs';
 const pkg=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
 if(!/^\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?$/.test(pkg.version))throw Error('Invalid app version');
 const run=process.env.BUILD_NUMBER;
@@ -57,4 +59,63 @@ if(!manifest.includes('android:dataExtractionRules='))manifest=manifest.replace(
 if(!manifest.includes('android.permission.REQUEST_INSTALL_PACKAGES'))
   manifest=manifest.replace(/(\s*)<\/manifest>\s*$/,'\n    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n</manifest>\n');
 if(!manifest.includes('REQUEST_INSTALL_PACKAGES'))throw Error('Could not add REQUEST_INSTALL_PACKAGES to AndroidManifest.xml');
+// The card check (D-126): the live camera. A phone without one can still install Sukoon.
+if(!manifest.includes('android.permission.CAMERA'))
+  manifest=manifest.replace(/(\s*)<\/manifest>\s*$/,'\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n</manifest>\n');
+if(!manifest.includes('android.permission.CAMERA'))throw Error('Could not add CAMERA to AndroidManifest.xml');
 await writeFile(manifestPath,manifest);console.log('Android backup of app data: off; installs of downloaded updates: allowed');
+
+// The card reader's files (D-126) are in the APK's own assets/card-reader/, outside the web app, because a live update
+// replaces the whole web app. MainActivity answers ./card-reader/<name> with them, whichever update is running.
+const cardTest=fileURLToPath(new URL('./card-test',import.meta.url));
+execFileSync('npm',['ci','--no-audit','--no-fund','--ignore-scripts'],{cwd:cardTest,stdio:'inherit'});
+copyCardFiles(fileURLToPath(new URL('../android/app/src/main/assets/card-reader',import.meta.url)));
+const activity=new URL('../android/app/src/main/java/app/sukoon/prototype/MainActivity.java',import.meta.url);
+const before=await readFile(activity,'utf8');
+if(!before.includes('card-reader')&&!/class MainActivity extends BridgeActivity \{\s*\}/.test(before))throw Error('MainActivity.java is not the one Capacitor makes: add the card reader by hand');
+await writeFile(activity,`package app.sukoon.prototype;
+
+import android.net.Uri;
+import android.os.Bundle;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebView;
+import com.getcapacitor.Bridge;
+import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.BridgeWebViewClient;
+import java.io.IOException;
+
+// Written by tools/configure-android.mjs (D-126).
+public class MainActivity extends BridgeActivity {
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        Bridge bridge = getBridge();
+        if (bridge != null) bridge.setWebViewClient(new CardReaderClient(bridge));
+    }
+
+    private static class CardReaderClient extends BridgeWebViewClient {
+        private final Bridge owner;
+
+        CardReaderClient(Bridge bridge) {
+            super(bridge);
+            owner = bridge;
+        }
+
+        @Override
+        public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+            Uri url = request.getUrl();
+            String path = url.getPath();
+            if (path != null && path.matches("/card-reader/[A-Za-z0-9_.-]+") && "localhost".equals(url.getHost())) {
+                try {
+                    return new WebResourceResponse("application/octet-stream", null, owner.getContext().getAssets().open(path.substring(1)));
+                } catch (IOException e) {
+                    // not in this APK: the usual answer, which says so
+                }
+            }
+            return super.shouldInterceptRequest(view, request);
+        }
+    }
+}
+`);
+console.log('Camera: allowed; card reader: in the APK');

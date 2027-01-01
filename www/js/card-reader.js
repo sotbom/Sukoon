@@ -1,9 +1,11 @@
-// THE READER of the card test (D-125): PaddleOCR's small models, run on the device by ONNX Runtime.
+// THE CARD READER (D-126): PaddleOCR's small models, run on the phone by ONNX Runtime. Used by card-worker.js and by the
+// test page (tools/card-test). The models are not in www/: see card.js.
 // Nothing here sends or stores anything. `ort` is handed in, so the same file runs in the page and in Node.
 //   picture   { data (RGBA), width, height }
 //   corners   the card's four corners in the picture: top left, top right, bottom right, bottom left
 
-export const CARD_W = 1216, CARD_H = 768;   // the shape of a bank card, in steps of 32 as the finder needs
+// The shape of a bank card, in steps of 32 as the finder needs: small is quicker, large finds smaller print.
+export const SMALL = [960, 608], LARGE = [1216, 768];
 // What the English reader can answer, in its own order. Place 0 means "nothing here".
 const LETTERS = ['', ...'0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~!"#$%&\'()*+,-./', ' ', ' '];
 
@@ -52,14 +54,17 @@ function boxesIn(map, w, h) {
 }
 
 export function makeReader(ort, find, read) {
-  // Every line on the card: { text, sure (0..1), box }.
-  async function lines(pic, corners) {
+  // Every line on the card: { text, sure (0..1), box }. Reading is the slow part, so the lines shaped like a number, a
+  // date or a short label come first, and `enough(lines)` may stop it there: the long lines are names and Urdu.
+  async function lines(pic, corners, enough = null, [CARD_W, CARD_H] = LARGE) {
     const at = flatten(corners);
     const d = sample(pic, at, [0, 0, 1, 1], CARD_W, CARD_H, [0.406, 0.456, 0.485], [0.225, 0.224, 0.229]);
     const map = (await find.run({ [find.inputNames[0]]: new ort.Tensor('float32', d, [1, 3, CARD_H, CARD_W]) }))[find.outputNames[0]].data;
-    const out = [];
-    for (const box of boxesIn(map, CARD_W, CARD_H)) {
-      const ratio = ((box[2] - box[0]) * CARD_W) / ((box[3] - box[1]) * CARD_H);
+    const out = [], shape = (b) => ((b[2] - b[0]) * CARD_W) / ((b[3] - b[1]) * CARD_H);
+    const all = boxesIn(map, CARD_W, CARD_H), long = (b) => shape(b) > 9.2;
+    for (const box of enough ? [...all.filter((b) => !long(b)), ...all.filter(long)] : all) {
+      const ratio = shape(box);
+      if (enough && long(box) && enough(out)) break;
       const w = Math.min(960, Math.max(48, Math.round(48 * ratio)));
       const t = new ort.Tensor('float32', sample(pic, at, box, w, 48, [0.5, 0.5, 0.5], [0.5, 0.5, 0.5]), [1, 3, 48, w]);
       const o = (await read.run({ [read.inputNames[0]]: t }))[read.outputNames[0]];

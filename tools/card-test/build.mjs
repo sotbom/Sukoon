@@ -9,7 +9,7 @@ const module = (p) => readFileSync(here(p), 'utf8').replace(/^export /gm, '');
 const parts = {
   ZXING: readFileSync(here('node_modules/zxing-wasm/dist/iife/reader/index.js'), 'utf8').replace(/<\/script/gi, '<\\/script').replace(/\/\/# sourceMappingURL=.*$/m, ''),
   CNIC: module('../../www/js/cnic.js'),
-  READER: module('reader.js'),
+  READER: module('../../www/js/card-reader.js'),
   ORT: pack('onnxruntime-web/dist/ort.wasm.bundle.min.mjs'),
   ORTWASM: pack('onnxruntime-web/dist/ort-wasm-simd-threaded.wasm'),
   FIND: pack('paddle-ocr-onnx-models/models/ch_PP-OCRv4_det_infer.onnx'),

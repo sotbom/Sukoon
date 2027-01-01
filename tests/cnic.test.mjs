@@ -71,7 +71,10 @@ test('the gender on the card, the last digit and what the person said must agree
 });
 
 test('a changed front does not match the code on the back', () => {
-  assert.equal(run({}, UNDER + '3520198765432').steps.code, 'no');
+  const other = '3520198765432', shown = `35201-9876543-2\n${UNDER}`;
+  assert.equal(run({}, UNDER + other, shown).steps.code, 'no');
+  // without another CNIC printed on the back and inside the code there is no proof, so nobody is refused
+  assert.equal(run({}, UNDER + other).result, 'partly');
 });
 
 test('a slip of one or two digits asks for a new picture, and is never ok', () => {
@@ -87,8 +90,17 @@ test('the number under the code must be the one inside it', () => {
 
 test('a code of a kind not seen yet is never judged', () => {
   const r = run({}, 'NADRA|v2|9f8a7c==');
-  assert.equal(r.steps.code, 'unread');
-  assert.equal(run({}, '').steps.code, 'unread');
+  assert.equal(r.steps.code, 'unknown');
+  assert.equal(r.result, 'partly');
+  assert.equal(run({}, '').result, 'unread');   // no code found at all: a better picture may help
+  assert.equal(run({}, '123456' + NUM + '1234567').result, 'partly');   // the CNIC is there, in an order not seen before
+});
+
+test('the layout of the real card: one digit, the CNIC and the 12 digits under the code', () => {
+  for (const raw of ['7' + NUM + UNDER, UNDER + NUM + '7']) {
+    const r = run({}, raw);
+    assert.deepEqual([r.steps.code, r.steps.second, r.result], ['ok', 'ok', 'ok']);
+  }
 });
 
 test('the shape of a code holds no digit and no word of it', () => {

@@ -63,8 +63,8 @@ The workflow **Build Android APK** still works as before, for a test APK of any 
 
 ## Limits
 
-- Supabase free plan: 1 GB of storage. The function keeps only the newest 3 versions and the newest APK (about 10 MB).
-  Downloads count toward the free plan's 5 GB a month (an APK is about 5 MB, a live update about 1 MB).
+- Supabase free plan: 1 GB of storage. The function keeps only the newest 3 versions and the newest APK (about 20 MB from 0.24.0, which carries the card reader).
+  Downloads count toward the free plan's 5 GB a month (an APK is about 20 MB from 0.24.0, a live update about 1 MB).
 - **Before the Play Store:** Google Play does not allow an app to install its own APKs. Remove the APK path
   (`REQUEST_INSTALL_PACKAGES` in `tools/configure-android.mjs` and the `apk` branch in `www/js/update.js`), and update
   through the Play Store instead. Live updates of the web files are allowed by Play's rules and can stay.
