@@ -1,0 +1,11 @@
+{
+  "name": "sukoon-card-test",
+  "private": true,
+  "type": "module",
+  "description": "Builds the offline card test page. Kept apart from the app, which does not use these packages.",
+  "dependencies": {
+    "@tesseract.js-data/eng": "1.0.0",
+    "tesseract.js": "7.0.0",
+    "zxing-wasm": "3.1.9"
+  }
+}

@@ -88,7 +88,9 @@ All v0.6 and v0.7 features for real people are **Tested and not Verified**. The 
 | Sign out | Planned | n/a | – | The function exists in `server.js`. No button calls it. |
 | Delete my account (in the app) | Planned | n/a | – | Today only through the Supabase dashboard. |
 | Forgotten password with account recovery | Planned | n/a | – | The app erases only the phone. The server account stays as an orphan. |
-| CNIC / NADRA identity check, one person one account | Blocked | n/a | – | Blocker: owner direction on CNIC verification. The owner removes it ("owner will share more later", 15 Nov). |
+| CNIC check on the phone, with a mark against repeat offenders (D-125) | In Progress | n/a | – | Reading rules tested on made-up cards (`tests/cnic.test.mjs`). Missing: results from real cards, the screens, the server part. Design: `docs/CARD_CHECK.md`. |
+| Live selfie compared with the card or photos | Planned | n/a | – | Owner, 1 Jan: later, after thorough testing. |
+| Checking a wali's identity | Planned | n/a | – | Owner, 1 Jan: later, after research. |
 | 18+ gate | Partially Implemented | n/a | 0.7 | Exists: a self-declared tick in the "appear" sheet. Missing: any check of age. |
 | Full consent screen, privacy policy, terms | Planned | n/a | – | |
 
@@ -215,9 +217,9 @@ The tables contain 72 rows (4 added and 1 removed on 8 Dec: the sample photo rev
 | Verified | 7 |
 | Tested | 40 |
 | Partially Implemented | 8 |
-| Planned | 15 |
-| Blocked | 1 |
-| In Progress | 0 |
+| Planned | 17 |
+| Blocked | 0 |
+| In Progress | 1 |
 | Implemented | 1 |
 
-Meaning: 5 rows have an owner report. 34 rows passed automated tests only. 27 rows are missing or incomplete (Planned, Partially Implemented, Blocked).
+Meaning: 5 rows have an owner report. 34 rows passed automated tests only. 28 rows are missing or incomplete (Planned, Partially Implemented, In Progress).
