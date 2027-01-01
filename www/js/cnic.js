@@ -108,6 +108,21 @@ export function readBack(raw, text, cnic) {
   return { shape, inCode, second, secondPrinted, printed: cnic && printed.length ? printed.includes(cnic) : null };
 }
 
+// For finding out what the code on a real card holds, without showing a digit of it. The owner's card had 26 digits, which
+// may be two numbers of 13 joined. For each half: could it be a CNIC, how many places differ from the number on the front
+// (null: front not read), and is it printed on the back?
+export function codeHalves(raw, text, cnic) {
+  const d = String(raw ?? '').replace(/[\s-]/g, '');
+  if (!/^\d{26}$/.test(d)) return [];
+  const all = String(text ?? '').split('\n').map((l) => digitsOf(asDigits(l.replace(/[^0-9OoQDIl|!ZzSsB]/g, ''))));
+  return [d.slice(0, 13), d.slice(13)].map((h) => ({ couldBeCnic: !!cnicOf(h),
+    differs: cnic ? [...h].filter((x, i) => x !== cnic[i]).length : null, printedOnBack: all.some((x) => x.includes(h)) }));
+}
+
+// A line as a shape: every digit becomes 9 and every letter a. Only lines with at least 6 digits, so no name can appear.
+export const shapesOf = (text) => String(text ?? '').split('\n').filter((l) => digitsOf(l).length >= 6)
+  .map((l) => l.replace(/\d/g, '9').replace(/\p{L}/gu, 'a'));
+
 export function ageOn(born, now) {
   const b = new Date(born), n = new Date(now);
   const had = n.getUTCMonth() > b.getUTCMonth() || (n.getUTCMonth() === b.getUTCMonth() && n.getUTCDate() >= b.getUTCDate());
