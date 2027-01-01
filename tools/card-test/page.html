@@ -39,7 +39,7 @@ const bytes = async (b) => new Uint8Array(await new Response(new Blob([Uint8Arra
 const $ = (id) => document.getElementById(id);
 const WORDS = { number: 'CNIC number read', gender: 'Gender fits the last digit', person: 'Same as what you chose', adult: '18 or older', dates: 'Dates make sense',
   current: 'Not expired', code: 'Code on the back holds the same CNIC', second: 'Number under the code is inside it' };
-const TELL = { ok: 'Yes', no: 'No', unread: 'Could not tell' };
+const TELL = { ok: 'Yes', no: 'No', unread: 'Could not tell', unknown: 'A kind of code we do not know' };
 let reader = null, zxReady = false;
 const pics = { front: null, back: null };   // { canvas, corners } for each side
 

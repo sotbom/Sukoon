@@ -90,6 +90,7 @@ const PAGES = {
         catch (e) { S.demo.unlockAll = false; save(); toast(e.message || 'That did not work.'); }
         refresh();
       }),
+      mayUnlock() && row(null, 'Check my card', 'A trial: your phone reads both sides of your CNIC. Nothing is saved or sent', () => go('#cnic')),
       !learner() && switchRow(null, 'Automatic sample responses', 'When on, sample people answer by themselves after a moment. When off, nothing happens until you press a “Prototype: simulate” control', !!S.demo.auto, (v) => { S.demo.auto = v; save(); toast(v ? 'Sample people now answer by themselves' : 'Nothing answers by itself now'); }),
       Live.active() && switchRow(null, 'Show fictional sample people', 'In Explore, under the real people. They are made up, and answer only if “Automatic sample responses” is on', !!S.demo.samples, (v) => { S.demo.samples = v; save(); refresh(); }),
       !learner() && row(null, 'Jump to tomorrow', 'See the next set of introductions', () => { S.demo.dayOffset = (S.demo.dayOffset || 0) + 1; save(); toast('Explore now shows tomorrow’s introductions'); }, { go: false })),

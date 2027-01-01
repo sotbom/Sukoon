@@ -1,12 +1,12 @@
 // No screenshots of private screens (0.12.3, D-101). On the Android app, a screen that shows a real person's photo,
-// a conversation, a shared copy for a wali, or the admin console is marked secure (Android's FLAG_SECURE, through the
+// a conversation, a shared copy for a wali, a CNIC, or the admin console is marked secure (Android's FLAG_SECURE, through the
 // plugin @capacitor-community/privacy-screen): screenshots and screen recordings come out black, and the screen is
 // blank in the list of recent apps. Every other screen (lessons, journal, Explore cards) can be captured as before.
 // A second phone's camera can still photograph the screen: this stops the easy copy, not every copy.
 // In a browser there is no such flag; nothing happens.
 
 // The screens (app.js routes) that are always secure.
-export const SECURE_ROUTES = new Set(['chat', 'mutual', 'photos', 'admin']);
+export const SECURE_ROUTES = new Set(['chat', 'mutual', 'photos', 'admin', 'cnic']);
 
 let backend;   // the PrivacyScreen plugin, a stand-in in tests, or null
 export function useBackend(b) { backend = b ? plain(b) : b; }

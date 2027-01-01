@@ -9,7 +9,7 @@ const fake = new Proxy({}, { get: (_, name) => name === 'then' ? undefined : asy
 Privacy.useBackend(fake);
 
 test('photos, conversations and the admin console are secure; learning screens are not', async () => {
-  for (const name of ['chat', 'mutual', 'photos', 'admin']) assert.ok(Privacy.SECURE_ROUTES.has(name), name);
+  for (const name of ['chat', 'mutual', 'photos', 'admin', 'cnic']) assert.ok(Privacy.SECURE_ROUTES.has(name), name);
   for (const name of ['journey', 'lesson', 'review', 'journal', 'explore', 'person', 'me', 'welcome']) assert.ok(!Privacy.SECURE_ROUTES.has(name), name);
   await Privacy.forRoute('journey'); assert.deepEqual(calls, ['disable']);
   await Privacy.forRoute('chat'); assert.equal(Privacy.isSecure(), true);

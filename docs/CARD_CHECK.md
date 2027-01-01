@@ -1,7 +1,7 @@
 # The CNIC check on the phone (design)
 
-Status: **In Progress** (D-125, D-126). The reading rules are written and tested on made-up cards. Nothing is in the app yet.
-One real card was tried with the first test page, which could not read it (section 3). Research and sources: https://claude.ai/artifact/Dk9Dd9JoKiMXCRiX2tD54v
+Status: **In Progress** (D-125, D-126). The reading rules are written and tested on made-up cards. From 0.24.0 admins and testers can try it in
+the app (Settings › Prototype controls › Check my card): nothing is saved or sent. The second test page read the owner's real card completely (1 Jan). Research and sources: https://claude.ai/artifact/Dk9Dd9JoKiMXCRiX2tD54v
 
 ## 1. What the owner decided (1 Jan 2027)
 
@@ -14,7 +14,8 @@ One real card was tried with the first test page, which could not read it (secti
 
 ## 2. The steps
 
-Rules: `www/js/cnic.js`. Each step answers `ok`, `no` or `unread`. `unread` means "take the picture again". It never refuses a person.
+Rules: `www/js/cnic.js`. Each step answers `ok`, `no`, `unread` (take the picture again) or `unknown` (a kind of code
+not seen before). Only `no` refuses a card, and it needs proof. With `unknown` the result is `partly`: the server part must send such a card to a person, never refuse it.
 
 | Step | What is compared |
 |---|---|
@@ -32,10 +33,11 @@ Rules: `www/js/cnic.js`. Each step answers `ok`, `no` or `unread`. `unread` mean
 | Card | Code on the back | Known |
 |---|---|---|
 | Older laminated CNIC | A long barcode (PDF417) | Public software can make such a code |
-| Smart card, 2012 to August 2026 | QR code | The owner reports that it holds the CNIC number and the number under it. The owner's card gave 26 digits, which fits two numbers of 13; not yet confirmed. No published source was found |
+| Smart card, 2012 to August 2026 | QR code | The owner reports that it holds the CNIC number and the number under it. The owner's card confirms it: 26 digits, which are the CNIC (13), the number under the code (12) and one more digit, whose meaning is not known. One card only: others may differ |
 | New card, from 14 August 2026 | QR code signed by NADRA | No public key was found, so the signature cannot be checked yet |
 
-A code of a kind the app does not know gives `unread`, never `no`. The next step is to run the test page (section 7) on real cards.
+A code of a kind the app does not know gives `unknown`, never `no`. The code says `no` only when the back shows another CNIC, printed and also inside the code.
+A person can therefore avoid that `no` with a made-up code, but gets `partly`, which a person looks at. More real cards are needed, above all a new one.
 
 **The reader.** The first page used Tesseract. It read simple made-up cards, but on the owner's real card (1 Jan) it found neither
 the number nor the dates. So 24 harder made-up cards were made: printed pattern, small print, Urdu lines, tilt, shade, glare and a
@@ -97,8 +99,16 @@ and its report holds only ticks, lengths and shapes (every digit is written as 9
 
 Never commit a picture of a real card, and never ask anyone to send one.
 
-In the app itself, the reader and its models (about 15 MB packed) must not be in `www/`, or every update would carry them. Put them in
-the APK (a new `nativeVersion`), or download them once. Google ML Kit is the smaller choice, but it is not open source and was not tested here.
+## 7b. In the app (0.24.0)
+
+- `www/js/screens/cnic.js` (camera and results), `www/js/card.js` (starts the reader), `www/js/card-worker.js` (reads, away from the screen), `www/js/card-reader.js` (PaddleOCR).
+- **Live camera only.** There is no way to choose a picture. Someone can still photograph a printed card or another screen.
+- **What is read stays in the worker.** The screen receives only the steps. Closing the screen forgets everything. Screenshots are blocked.
+- **The reader is in the APK,** not in `www/`, or every live update would carry about 16 MB. `tools/configure-android.mjs` puts it in
+  `assets/card-reader/` and writes a `MainActivity` that serves it at `./card-reader/`. A change of the reader needs a new `nativeVersion`.
+- **Speed.** The reader starts while the instructions are read; the front is read while the card is turned over; number-shaped lines come first.
+  On the test computer a card took about 4 seconds from the first picture to the result. The owner's phone took 24 seconds with the test page; the app has not been timed on a phone yet.
+- Real reader, pretend camera: `CARD_READER=<folder> CARD_PICTURES=… CARD_AT=… node tests/browser-cnic.mjs` (see the file).
 
 ## 8. Do the digits show a family tree?
 
@@ -109,7 +119,7 @@ and her wali's card can be compared that way is a question for the wali research
 
 ## 9. Order of work
 
-1. Real-card results from the test page; correct the rules.
-2. Camera screens in the app: live camera only, with a card-shaped frame that does most of the cropping.
+1. Real-card results: one card done. More are needed, above all one made since August 2026.
+2. Camera screens in the app: done in 0.24.0, as a trial.
 3. The server part: challenge, mark, admin review. A new migration with tests.
 4. Later: selfie, wali, and asking NADRA about the signed QR code and its paid check.

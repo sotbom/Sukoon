@@ -88,6 +88,9 @@ function nearly(d, cnic) {
 
 // The back: the code, and the words printed around it, against the number from the front.
 //   second: the other number in the code, and whether it is also printed on the back
+// The one real card seen so far (1 Jan 2027): 26 digits, which are the CNIC, the 12 digits printed under the code on one
+// side of it, and one more digit on the other side. Cards may differ, so another order or length is never held against
+// anyone: `known` is false when there is a code and it cannot be judged.
 export function readBack(raw, text, cnic) {
   const s = String(raw ?? ''), shape = codeShape(s);
   const printed = numbersIn(text);
@@ -95,7 +98,10 @@ export function readBack(raw, text, cnic) {
   const at = cnic ? d.indexOf(cnic) : -1;
   // An unknown kind of code cannot be judged. A number only one or two digits away is a bad reading of the front, far
   // more often than a changed card: ask for the picture again. It is still never 'ok'.
-  const inCode = !cnic || !s ? null : at >= 0 ? true : shape.kind !== 'digits' || nearly(d, cnic) ? null : false;
+  // 'no' needs proof: another CNIC, printed on the back and also inside the code, far from the one on the front.
+  const other = cnic ? printed.find((p) => p !== cnic && !nearly(p, cnic) && d.includes(p)) : null;
+  const inCode = !cnic || !s ? null : at >= 0 ? true : shape.kind === 'digits' && other ? false : null;
+  const known = !s || !cnic || inCode !== null || (shape.kind === 'digits' && nearly(d, cnic));
   let second = null, secondPrinted = null;
   if (at >= 0 && shape.kind === 'digits') {
     const rest = [d.slice(0, at), d.slice(at + 13)].filter((x) => x.length >= 6);
@@ -105,7 +111,7 @@ export function readBack(raw, text, cnic) {
       secondPrinted = all.some((x) => x.includes(second));
     }
   }
-  return { shape, inCode, second, secondPrinted, printed: cnic && printed.length ? printed.includes(cnic) : null };
+  return { shape, known, inCode, second, secondPrinted, printed: cnic && printed.length ? printed.includes(cnic) : null };
 }
 
 // For finding out what the code on a real card holds, without showing a digit of it. The owner's card had 26 digits, which
@@ -129,7 +135,8 @@ export function ageOn(born, now) {
   return n.getUTCFullYear() - b.getUTCFullYear() - (had ? 0 : 1);
 }
 
-// The steps, in order. Each is 'ok', 'no' (the card says something that does not fit) or 'unread' (take the picture again).
+// The steps, in order. Each is 'ok', 'no' (the card says something that does not fit), 'unread' (take the picture again)
+// or 'unknown' (a code of a kind we do not know: a new picture would not help, and it is not the person's fault).
 // 'unread' is never 'no': a blurred picture must not accuse anyone. `said` is what the person told Sukoon ('M' or 'F').
 export function checkCard(front, back, { now = Date.now(), said = null } = {}) {
   const today = Math.floor((now + 5 * 3600000) / DAY) * DAY;   // the day in Pakistan (UTC+5)
@@ -144,12 +151,12 @@ export function checkCard(front, back, { now = Date.now(), said = null } = {}) {
     adult: born == null ? 'unread' : tell(ageOn(born, today) >= ADULT),
     dates: born == null || issued == null ? 'unread' : tell(born < issued && issued <= today),
     current: lifetime ? 'ok' : expires == null ? 'unread' : tell(expires >= today),
-    code: tell(back.inCode),
-    // No second number in the code: it may be a kind of card not seen yet, so it cannot be judged.
-    second: back.second ? (back.secondPrinted ? 'ok' : 'unread') : 'unread',
+    code: back.known === false ? 'unknown' : tell(back.inCode),
+    second: back.second ? (back.secondPrinted ? 'ok' : 'unread') : back.known === false || back.inCode ? 'unknown' : 'unread',
   };
   // One letter alone is hard to read, and the last digit already says the same. So an unread letter does not stop a card;
   // a letter that was read and disagrees does.
   const all = Object.entries(steps).filter(([k, v]) => !(k === 'gender' && v === 'unread')).map(([, v]) => v);
-  return { steps, result: all.includes('no') ? 'no' : all.includes('unread') ? 'unread' : 'ok' };
+  // 'partly': everything that can be judged fits, and the code is of a kind we do not know.
+  return { steps, result: all.includes('no') ? 'no' : all.includes('unread') ? 'unread' : all.includes('unknown') ? 'partly' : 'ok' };
 }
