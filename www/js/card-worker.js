@@ -1,7 +1,7 @@
 // The card reader at work, away from the screen so that the screen never freezes (D-126). What is read from the card stays
 // in this worker: only the steps go back. Closing the worker forgets everything.
 import { makeReader, flatten, SMALL, LARGE } from './card-reader.js';
-import { placesOf, place, colourShare, colour, shineOf, shine, unflatten, judge } from './card-original.js';
+import { placesOf, place, colourShare, colour, shine, unflatten, judge } from './card-original.js';
 import { readFront, readBack, checkCard } from './cnic.js';
 
 let reader = null, zxing = null, front = null, signs = null, numbers = null;
@@ -38,11 +38,8 @@ async function readTheFront({ pic, corners }) {
   numbers = { front: where, colour: share };   // places and shares only: for setting the limits during the trial
   return { read: full(best) };
 }
-// The pictures taken while the front is tilted.
-function tilt({ pics, corners }) {
-  const s = shineOf(pics, flatten(corners));
-  signs.shine = shine(s); numbers.tilt = s;
-}
+// What card-tilt-worker.js saw while the front was leaned to each side.
+function tilt({ seen }) { signs.shine = shine(seen); numbers.tilt = seen; }
 async function readTheBack({ pic, corners, said }) {
   const f = front || readFront('');
   const found = (await zxing.readBarcodes({ data: pic.data, width: pic.width, height: pic.height, colorSpace: 'srgb' }, { formats: ['QRCode', 'PDF417'], tryHarder: true, maxNumberOfSymbols: 2 }))[0], code = found?.text ?? '';

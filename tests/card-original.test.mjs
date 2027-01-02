@@ -1,7 +1,7 @@
 // Is it the original card? (D-127) Places, colour and the tilt, on drawings made here. No picture of a real card.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { placesOf, place, colour, colourShare, shineOf, shine, judge, unflatten } from '../www/js/card-original.js';
+import { placesOf, place, colour, colourShare, watcher, shine, judge, unflatten, SIDES } from '../www/js/card-original.js';
 import { flatten } from '../www/js/card-reader.js';
 
 const line = (text, x, y, w = 0.18) => ({ text, sure: 1, box: [x, y, x + w, y + 0.05] });
@@ -36,32 +36,45 @@ function seen(corners, mark, { glare = null, grey = false } = {}) {
   const back = unflatten(flatten(corners)), data = new Uint8ClampedArray(WD * HT * 4).fill(255);
   for (let y = 0; y < HT; y++) for (let x = 0; x < WD; x++) {
     const [u, v] = back([x, y]); let c = [110, 100, 95];
-    if (u >= 0 && v >= 0 && u < 1 && v < 1) { c = u > 0.6 && u < 0.78 && v > 0.3 && v < 0.6 ? mark : blocks[((v * 16) | 0) * 26 + ((u * 26) | 0)]; if (glare) { const g = Math.max(0, 1 - Math.hypot(u - glare[0], (v - glare[1]) * 0.63) / 0.16); c = c.map((z) => z + (255 - z) * g); } }
+    if (u >= 0 && v >= 0 && u < 1 && v < 1) { c = u > 0.8 && u < 0.93 && v > 0.07 && v < 0.24 ? mark : blocks[((v * 16) | 0) * 26 + ((u * 26) | 0)]; if (glare) { const g = Math.max(0, 1 - Math.hypot(u - glare[0], (v - glare[1]) * 0.63) / 0.16); c = c.map((z) => z + (255 - z) * g); } }
     if (grey) c = [c[1], c[1], c[1]];
     data.set(c, (y * WD + x) * 4);
   }
   return { data, width: WD, height: HT };
 }
 const GOLD = [190, 150, 50], GREEN = [60, 150, 70];
-const film = (ink, o = {}) => Array.from({ length: 14 }, (_, i) => {
-  const t = (i / 13) * Math.PI * 2, a = (o.tilt ?? 14) * Math.sin(t), dx = 3 * Math.sin(3 * t), k = (Math.sin(t) + 1) / 2;
-  return seen([[40 + dx + a / 2, 40 + a], [360 + dx - a / 2, 40 - a], [360 + dx - a / 2, 242 + a], [40 + dx + a / 2, 242 - a]], ink === 'turns' ? GOLD.map((g, c) => g + (GREEN[c] - g) * k) : GREEN, { ...o, glare: o.gloss && [0.2 + 0.6 * k, 0.45] });
-});
-const AT = flatten([[40, 40], [360, 40], [360, 242], [40, 242]]);
+// The card held flat, then leaned with one side after the other going away, as the screen asks.
+const FLAT = [[60, 50], [340, 50], [340, 227], [60, 227]], AT = flatten(FLAT);
+function leaned(side, a) {   // a: how much shorter the far side looks
+  const [p, q, r, s] = FLAT.map((c) => [...c]), x = 280 * a / 2, y = 177 * a / 2;
+  if (side === 'left') { p[1] += y; s[1] -= y; p[0] += x; s[0] += x; } if (side === 'right') { q[1] += y; r[1] -= y; q[0] -= x; r[0] -= x; }
+  if (side === 'top') { p[0] += x; q[0] -= x; p[1] += y; q[1] += y; } if (side === 'bottom') { s[0] += x; r[0] -= x; s[1] -= y; r[1] -= y; }
+  return [p, q, r, s];
+}
+function watch(ink, { far = 0.18, sides = SIDES, ...o } = {}) {
+  const w = watcher(seen(FLAT, GREEN, o), AT), done = [];
+  for (const side of sides) for (const k of [0.3, 0.6, 1, 1, 1, 1, 0.6, 0.3]) {
+    const mark = ink === 'turns' ? GREEN.map((g, c) => g + (GOLD[c] - g) * k * (side === 'left' || side === 'top' ? 1 : 0.5)) : GREEN;
+    const r = w.next(seen(leaned(side, far * k), mark, { ...o, glare: o.gloss && [0.75 + 0.1 * k, 0.2] })); done.push(r.done.join());
+  }
+  return { ...w.result(), done: [...new Set(done)] };
+}
 
-test('ink that turns from gold to green is seen; a copy, a glossy copy and a still card are not taken for it', () => {
-  const real = shineOf(film('turns'), AT), copy = shineOf(film('same'), AT), gloss = shineOf(film('same', { gloss: true }), AT), still = shineOf(film('same', { tilt: 0 }), AT);
+test('a flag that turns from green to gold is seen; a copy, a glossy copy and a card held still are not taken for it', () => {
+  const real = watch('turns'), copy = watch('same'), gloss = watch('same', { gloss: true }), still = watch('same', { far: 0.02 });
+  // each side is recognised by itself, in the order in which it was leaned
+  assert.deepEqual(real.done, ['', 'left', 'left,right', 'left,right,top', 'left,right,top,bottom'], JSON.stringify(real));
   assert.equal(shine(real), 'ok', JSON.stringify(real));
   assert.equal(shine(copy), 'no', JSON.stringify(copy));
   assert.equal(shine(gloss), 'no', JSON.stringify(gloss));
   assert.equal(shine(still), 'unread', JSON.stringify(still));
+  assert.ok(real.colours.left[0] > real.colours.flat[0] + 0.03, 'redder towards gold');
+  assert.equal(shine(watch('turns', { sides: ['left', 'top'] })), 'unread', 'two sides are not enough');
+  assert.equal(shine(watch('turns', { sides: ['top', 'bottom', 'left'] })), 'ok', 'one may be left out, in any order');
   assert.equal(shine(null), 'unread');
-  // the trial numbers say where: the patch of ink is in columns 8 to 10 and rows 3 to 5 of the 12 by 8 map
-  assert.ok(real.swing[4] > 40 && copy.swing[4] < 5, JSON.stringify([real.swing, copy.swing]));
-  assert.equal(real.map.length, 8); assert.match(real.map[3].slice(8, 9), /[f-j]/); assert.match(copy.map.join(''), /^[ab]{96}$/);
 });
 
 test('a black and white copy has no colour', () => {
-  assert.equal(colour(colourShare(film('same')[0], AT)), 'ok');
-  assert.equal(colour(colourShare(film('same', { grey: true })[0], AT)), 'no');
+  assert.equal(colour(colourShare(seen(FLAT, GREEN), AT)), 'ok');
+  assert.equal(colour(colourShare(seen(FLAT, GREEN, { grey: true }), AT)), 'no');
 });

@@ -19,26 +19,42 @@ async function fetchFiles() {
   return out;
 }
 
-// -> { ready, front(pic, corners), tilt(pics, corners), back(pic, corners, said), close() }. Questions are answered one at a time, in order.
-export function openReader() {
-  const worker = new Worker(new URL('./card-worker.js', import.meta.url), { type: 'module' });
-  const waiting = new Map(); let n = 0, closed = false;
+// A worker that answers questions one at a time, in order.
+function helper(url) {
+  const worker = new Worker(url, { type: 'module' }), waiting = new Map(); let n = 0, closed = false;
   const fail = (m) => { for (const w of waiting.values()) w.no(new Error(m)); waiting.clear(); };
   worker.onmessage = ({ data }) => { const w = waiting.get(data.id); waiting.delete(data.id); if (w) data.error ? w.no(new Error(data.error)) : w.ok(data.answer); };
   worker.onerror = (e) => { e.preventDefault?.(); fail('The card reader stopped.'); };
-  const ask = (what, body = {}, move = []) => new Promise((ok, no) => {
-    if (closed) return no(new Error('closed'));
-    waiting.set(++n, { ok, no }); worker.postMessage({ id: n, what, ...body }, move);
-  });
+  return {
+    ask: (what, body = {}, move = []) => new Promise((ok, no) => {
+      if (closed) return no(new Error('closed'));
+      waiting.set(++n, { ok, no }); worker.postMessage({ id: n, what, ...body }, move);
+    }),
+    close: () => { closed = true; worker.terminate(); fail('closed'); },
+  };
+}
+
+// -> { ready, front(pic, corners), tilt(what the watcher saw), back(pic, corners, said), close() }
+export function openReader() {
+  const { ask, close } = helper(new URL('./card-worker.js', import.meta.url));
   const ready = fetchFiles().then((files) => ask('start', { files }, Object.values(files)));
   ready.catch(() => {});   // told to whoever asks for a picture to be read
   const send = async (what, pic, corners, said) => { await ready; return ask(what, { pic, corners, said }, [pic.data.buffer]); };
   return {
-    ready,
+    ready, close,
     front: (pic, corners) => send('front', pic, corners),
-    tilt: async (pics, corners) => { await ready; return ask('tilt', { pics, corners }, pics.map((p) => p.data.buffer)); },
+    tilt: async (seen) => { await ready; return ask('tilt', { seen }); },
     back: (pic, corners, said) => send('back', pic, corners, said),
-    close: () => { closed = true; worker.terminate(); fail('closed'); },
+  };
+}
+
+// Watches the card while it is leaned: first(pic, corners), then next(pic) -> { seen, done, lean }, and result().
+export function openWatcher() {
+  const { ask, close } = helper(new URL('./card-tilt-worker.js', import.meta.url));
+  return {
+    first: (pic, corners) => ask('first', { pic, corners }, [pic.data.buffer]),
+    next: (pic) => ask('next', { pic }, [pic.data.buffer]),
+    result: () => ask('result'), close,
   };
 }
 
