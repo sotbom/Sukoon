@@ -160,8 +160,8 @@ const STRONG = 0.035, TURNED = 0.7, LESS = 0.4;   // how much colour there must 
 // far it leaned, and how many of the 1440 squares changed from one clear colour to another. White glare only washes a
 // colour out, and does not turn it, so it does not count.
 export function shineOf(pics, at) {
-  const go = follower(pics[0], at), frames = [], leans = [];
-  for (const p of pics) { const f = go(p); if (!f) continue; frames.push(squares(p, f.m)); leans.push(lean(f.m)); }
+  const go = follower(pics[0], at), frames = [], leans = [], early = [];   // early: taken in the first half, with the torch on
+  pics.forEach((p, i) => { const f = go(p); if (!f) return; frames.push(squares(p, f.m)); leans.push(lean(f.m)); early.push(i < pics.length / 2); });
   const leaned = frames.length ? Math.max(...[0, 1, 2].map((k) => Math.max(...leans.map((l) => l[k])) - Math.min(...leans.map((l) => l[k])))) : 0;
   if (frames.length < 4) return { seen: frames.length, leaned, changed: 0, slightly: 0 };
   // The camera shifts its white balance: bring the middle colour of every picture to that of the first.
@@ -171,7 +171,14 @@ export function shineOf(pics, at) {
     for (let i = 0; i < CW * CH; i++) { const r = f[i * 2] - mm[0] + base[0] - 1 / 3, g = f[i * 2 + 1] - mm[1] + base[1] - 1 / 3, x = 2 * r + g; if (Math.hypot(r, g) > STRONG) h[i] = Math.atan2(g * 1.732, x); }
     return h;
   });
-  let changed = 0, slightly = 0;   // `slightly`, with a smaller turn, only helps to set the limits
+  const all = count(hue), part = (on) => count(hue.filter((_, i) => early[i] === on)).changed;
+  // The rest only helps to set the limits during the trial: each half by itself, the share of squares with a clear
+  // colour, and where on the card the small changes are (6 across, 4 down).
+  const clear = hue.reduce((n, h) => n + h.reduce((a, x) => a + (x === x), 0), 0) / (hue.length * CW * CH);
+  return { seen: frames.length, leaned, ...all, torch: part(true), plain: part(false), clear };
+}
+function count(hue) {
+  let changed = 0, slightly = 0; const where = new Array(24).fill(0);
   for (let j = 1; j < CH - 1; j++) for (let i = 1; i < CW - 1; i++) {
     const k = j * CW + i; let most = 0, some = 0;
     for (let a = 0; a < hue.length; a++) { const ha = hue[a][k]; if (ha !== ha) continue; let held = 0, less = 0;
@@ -185,9 +192,9 @@ export function shineOf(pics, at) {
       most = Math.max(most, held); some = Math.max(some, less);
     }
     if (most >= 2) changed++;   // in more than one picture, so that noise does not count
-    if (some >= 2) slightly++;
+    if (some >= 2) { slightly++; where[(j * 4 / CH | 0) * 6 + (i * 6 / CW | 0)]++; }
   }
-  return { seen: frames.length, leaned, changed, slightly };
+  return { changed, slightly, where };
 }
 export const ENOUGH = { seen: 8, leaned: 0.08, changed: 10 };
 export function shine(s) {

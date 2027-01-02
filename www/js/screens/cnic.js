@@ -21,11 +21,27 @@ export function verdict({ steps: s, result, codeFound }) {
   if (s.adult === 'no') return ['Sukoon is for adults', 'The date of birth on this card is less than 18 years ago.', null];
   if (s.person === 'no') return ['This card does not fit your profile', 'The card and your profile say different things about being a woman or a man. Use your own card.', 'front'];
   if (result === 'no') return ['The two sides do not match', 'Take both sides of the same card. If they are, the picture may have been misread: try again in better light.', 'front'];
-  if (result === 'original') return ['Please use your original card', 'This looks like a copy. Keeping a copy is fine, but Sukoon needs the original. If this is the original, try again in brighter light, and tilt it a little more.', 'front'];
+  // The limits are still guesses, and refused a genuine card (V-16): until they are set from real cards, nobody is refused.
+  if (result === 'original') return ['Read, but not sure it is the original', 'The details agree. Sukoon is still learning to tell an original from a copy, so this is not held against your card. Please copy the test numbers below and send them to the team.', 'front'];
   if (s.number === 'unread' || s.dates === 'unread' || s.adult === 'unread' || s.current === 'unread') return ['The front was not clear', 'Hold the phone still, closer, and without glare.', 'front'];
   if (s.shine === 'unread' && s.code !== 'unread' && s.second !== 'unread') return ['Tilt the card a little more', 'Take the front again. Then tilt it slowly to each side, in good light, so that the flag and the map change colour.', 'front'];
   if (result === 'partly') return ['Your card was read', 'Something on it is new to Sukoon, such as another kind of code. That is not a problem with your card.', null];
   return ['The back was not clear', codeFound ? 'The number under the square code could not be read. Hold the phone still, and a little closer.' : 'The square code could not be read. Hold the phone still, and a little closer.', 'back'];
+}
+
+// One order to the torch at a time, in the order they were given: an order still on its way could turn it on again.
+const orders = new WeakMap();
+function torch(track, on) {
+  const next = (orders.get(track) || Promise.resolve()).then(() => track.applyConstraints({ advanced: [{ torch: on }] })).catch(() => {});
+  orders.set(track, next); return next;
+}
+let leaving = Promise.resolve();   // the last camera, still being let go: the next one waits for it
+// Turn the torch off, wait for the phone to do it (not for ever), then let go of the camera.
+async function letGo(stream) {
+  for (const t of stream.getTracks()) {
+    if (t.getCapabilities?.().torch) await Promise.race([torch(t, false), new Promise((ok) => setTimeout(ok, 1500))]);
+    t.stop();
+  }
 }
 
 export function Cnic() {
@@ -34,10 +50,14 @@ export function Cnic() {
     h('header', { class: 'top set-top' },
       h('button', { class: 'icon-btn', 'aria-label': 'Back', onclick: () => back('#settings-testing'), html: icon('back') }), h('h1', { tabindex: '-1' }, 'Check my card')),
     body);
+  let light = null;   // the phone's torch: null where there is none
+  let opening = false;
   let reader = null, stream = null, shade = null, frontRead = null, tilted = null, gone = false;
   const said = { woman: 'F', man: 'M' }[S.profile.gender] || null;
 
-  const stopCamera = () => { stream?.getTracks().forEach((t) => t.stop()); stream = null; shade?.remove(); shade = null; };
+  // The torch goes off first, and the camera only after that: on a real phone the light stayed on when the camera was
+  // simply stopped, and the phone's own switch could not turn it off (V-16). Used for every way out.
+  const stopCamera = () => { const was = stream; stream = null; shade?.remove(); shade = null; light = null; if (was) leaving = letGo(was); };
   const closeReader = () => { reader?.close(); reader = null; frontRead = tilted = null; };
   el.onHide = () => { gone = true; stopCamera(); closeReader(); document.removeEventListener('visibilitychange', away); };
   // The camera does not stay open behind another app.
@@ -98,11 +118,13 @@ export function Cnic() {
   }
 
   // The live camera, whole screen, with a frame the shape of a card. There is no way to choose a saved picture.
-  let light = null;   // the phone's torch: null where there is none
   async function take(side) {
+    if (opening) return;   // a second tap must not open a second camera, which nothing would close
+    opening = true;
     try {
       warm();
       if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error(), { name: 'NotFoundError' });
+      await leaving;
       stream ??= await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 2560 }, height: { ideal: 1440 } } });
       if (gone || !reader) return stopCamera();
       const [title, hint] = SIDES[side];
@@ -110,7 +132,7 @@ export function Cnic() {
       const frame = h('div', { class: 'cn-frame ' + side, 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i'));
       const press = h('button', { class: 'cn-press', 'aria-label': 'Take the picture', disabled: true });
       const track = stream.getVideoTracks()[0]; let lit = false;
-      light = track.getCapabilities?.().torch ? (on) => track.applyConstraints({ advanced: [{ torch: on }] }).catch(() => {}) : null;
+      light = track.getCapabilities?.().torch ? (on) => torch(track, on) : null;
       const lamp = light && h('button', { class: 'cn-lamp', 'aria-pressed': 'false', onclick: () => { lit = !lit; lamp.setAttribute('aria-pressed', String(lit)); light(lit); } }, 'Light');
       shade?.remove();
       shade = h('div', { class: 'cn-cam', role: 'dialog', 'aria-label': title }, video, frame,
@@ -124,7 +146,7 @@ export function Cnic() {
         const { pic, corners } = grab(video, frame);
         taken(side, pic, corners, video, frame);
       };
-    } catch (e) { problem(e); }
+    } catch (e) { problem(e); } finally { opening = false; }
   }
 
   // The front is read while the person turns the card over, so there is less to wait for at the end.
@@ -152,9 +174,10 @@ export function Cnic() {
   // For setting the limits during the trial: places, shares and counts. Nothing that is written on the card.
   async function copyNumbers(r, btn) {
     const pc = (p) => (p ? p.map((v) => Math.round(v * 100)).join(',') : '-'), n = r.numbers, t = n.tilt || {};
-    const text = ['Sukoon card trial 0.25', 'result ' + r.result, ...Object.entries(r.steps).map(([k, v]) => k + ' ' + v),
+    const text = ['Sukoon card trial 0.25.1', 'result ' + r.result, ...Object.entries(r.steps).map(([k, v]) => k + ' ' + v),
       `places: number ${pc(n.front.number)} born ${pc(n.front.born)} issued ${pc(n.front.issued)} expires ${pc(n.front.expires)}`, `code: ${n.code ? n.code.map(pc).join(' to ') : '-'}`,
-      `colour ${Math.round(n.colour * 100)}`, `tilt: seen ${t.seen ?? '-'} leaned ${t.leaned?.toFixed(3) ?? '-'} changed ${t.changed ?? '-'} slightly ${t.slightly ?? '-'}`].join('\n');
+      `colour ${Math.round(n.colour * 100)}`, `tilt: seen ${t.seen ?? '-'} leaned ${t.leaned?.toFixed(3) ?? '-'} changed ${t.changed ?? '-'} slightly ${t.slightly ?? '-'}`,
+      `torch ${t.torch ?? '-'} plain ${t.plain ?? '-'} clear ${pc(t.clear == null ? null : [t.clear])} where ${t.where?.join(',') ?? '-'}`].join('\n');
     try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; }
     catch { btn.replaceWith(h('pre', { class: 'cn-numbers' }, text)); }
   }
@@ -169,7 +192,7 @@ export function Cnic() {
       h('ul', { class: 'cn-steps' }, Object.entries(r.steps).map(([k, v]) => h('li', { class: v }, h('span', {}, WORDS[k]), h('b', {}, TELL[v])))),
       again && h('button', { class: 'btn btn-primary', onclick: () => take(again) }, again === 'back' ? 'Take the back again' : 'Take the pictures again'),
       h('button', { class: 'btn btn-quiet', onclick: () => { closeReader(); back('#settings-testing'); } }, 'Done'),
-      r.numbers && h('button', { class: 'btn-link', onclick: (e) => copyNumbers(r, e.currentTarget) }, 'Copy the test numbers'),
+      r.numbers && h('button', { class: r.result === 'original' || r.steps.shine === 'unread' ? 'btn btn-quiet' : 'btn-link', onclick: (e) => copyNumbers(r, e.currentTarget) }, 'Copy the test numbers'),
       h('p', { class: 'fineprint' }, 'A trial. Nothing was saved or sent. This is not a check by NADRA.'));
   }
   intro();

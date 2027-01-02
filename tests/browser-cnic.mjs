@@ -15,7 +15,7 @@ self.onmessage = ({ data }) => { const d = data; let a = true;
   if (d.what === 'tilt') { if (d.pics.length !== 28 || d.pics.some((p) => p.width > 601 || p.width !== d.pics[0].width)) bad = true; return self.postMessage({ id: d.id, answer: true }); }
   if (d.what !== 'start' && (bad || d.pic.width < 300 || d.corners.length !== 4)) return self.postMessage({ id: d.id, error: 'bad picture' });
   if (d.what === 'front') a = { read: d.pic.data[0] > 0 };
-  if (d.what === 'back') a = n++ === 0 ? { steps: { ...good, code: 'unread', second: 'unread' }, result: 'unread', codeFound: false } : d.pic.data[0] === 255 && d.pic.data[1] === 0 ? { steps: { ...good, shine: 'no' }, result: 'original', codeFound: true } : { steps: good, result: 'ok', codeFound: true, numbers };
+  if (d.what === 'back') a = n++ === 0 && d.pic.data[0] !== 255 ? { steps: { ...good, code: 'unread', second: 'unread' }, result: 'unread', codeFound: false } : d.pic.data[0] === 255 && d.pic.data[1] === 0 ? { steps: { ...good, shine: 'no' }, result: 'original', codeFound: true, numbers } : { steps: good, result: 'ok', codeFound: true, numbers };
   self.postMessage({ id: d.id, answer: a }); };`;
 const server = createServer(async (req, res) => {
   try {
@@ -42,14 +42,18 @@ const shot = async (name) => { if (process.env.SCREENSHOTS_DIR) await page.scree
 // A camera that shows a drawing, held upright like a phone.
 await page.addInitScript(({ real }) => {
   const c = document.createElement('canvas'); c.width = 1440; c.height = 2560;
-  window.__camera = { open: 0, deny: false, side: 0, pics: [] };
+  window.__camera = { open: 0, torch: false, leftOn: 0, deny: false, side: 0, pics: [] };
   const draw = () => { const x = c.getContext('2d'), p = window.__camera.pics[window.__camera.side]; if (window.__camera.red) { x.fillStyle = '#f00'; x.fillRect(0, 0, 1440, 2560); } else if (window.__camera.film && document.querySelector('.cn-film')) { const f = window.__camera.film; x.drawImage(f[Math.min(f.length - 1, (window.__camera.at = (window.__camera.at ?? -4) + .24) | 0) < 0 ? 0 : Math.min(f.length - 1, window.__camera.at | 0)], ...window.__camera.pics[0].at); } else if (window.__camera.blank) { x.fillStyle = '#000'; x.fillRect(0, 0, 1440, 2560); } else if (p) x.drawImage(p.img, ...p.at); else { x.fillStyle = '#566'; x.fillRect(0, 0, 1440, 2560); x.fillStyle = '#dec'; x.fillRect(100, 750, 1240, 780); } };
   setInterval(draw, 50);
   const md = { getUserMedia: async (o) => {
     window.__camera.asked = o;
     if (window.__camera.deny) throw new DOMException('no', 'NotAllowedError');
     const s = c.captureStream(15); window.__camera.open++; const t = s.getVideoTracks()[0], stop = t.stop.bind(t);
-    t.stop = () => { window.__camera.open--; stop(); }; return s;
+    const cam = window.__camera;
+    // A torch like a phone's: slow to answer, and it stays on when the camera is stopped while it is lit (V-16).
+    t.getCapabilities = () => ({ torch: true });
+    t.applyConstraints = async (k) => { await new Promise((ok) => setTimeout(ok, 120)); if (t.readyState === 'live') cam.torch = k.advanced[0].torch; };
+    t.stop = () => { cam.open--; if (cam.torch) cam.leftOn++; stop(); }; return s;
   } };
   Object.defineProperty(navigator, 'mediaDevices', { value: md });
 }, { real: !!real });
@@ -90,9 +94,10 @@ try {
   await press();
   await page.getByText('Now tilt it slowly').waitFor(); await wait(2500); await shot('cnic-tilt');
   await page.getByText('Now the back').waitFor(); await camera(() => { window.__camera.side = 1; }); await wait(300); await shot('cnic-back');
+  await page.getByRole('button', { name: 'Light', exact: true }).click(); await wait(200); assert.equal(await camera(() => window.__camera.torch), true);
   await press(); await wait(50);
   const t1 = Date.now();
-  await page.locator('.cn-steps').waitFor({ timeout: 60000 });
+  await page.locator('.cn-steps').waitFor({ timeout: 60000 }); await wait(400);
   assert.equal(await camera(() => window.__camera.open), 0, 'the camera is off when the result shows');
   if (real) { await page.getByRole('button', { name: 'Copy the test numbers' }).click(); await wait(200); console.log(await page.locator('.cn-numbers').innerText().catch(() => page.evaluate(() => navigator.clipboard.readText()))); }
   if (real) { console.log('front + back', Date.now() - t0, 'ms; waited after the back', Date.now() - t1, 'ms;', await heading(), (await page.locator('.cn-steps').innerText()).replace(/\n+/g, ' ')); await shot('cnic-real'); }
@@ -105,24 +110,35 @@ try {
     // the test numbers hold places and counts only
     await page.getByRole('button', { name: 'Copy the test numbers' }).click(); await wait(200);
     assert.ok(!/[0-9]{5}/.test(await page.locator('.cn').innerText()), 'no long number');
-    // a copy: asked for the original, without blame
+    // it may be a copy: said without blame, and not refused during the trial
     await page.getByRole('button', { name: 'Done' }).click(); await wait(900); await page.evaluate(() => { location.hash = '#cnic'; }); await wait(700);
     await page.getByRole('button', { name: 'Start' }).click(); await press(); await page.getByText('Now the back').waitFor(); await camera(() => { window.__camera.red = true; }); await wait(200); await press();
     await page.locator('.cn-steps').waitFor(); await shot('cnic-copy');
+    assert.equal(await heading(), 'Read, but not sure it is the original', 'nobody is refused while the limits are guesses');
     await camera(() => { window.__camera.red = false; });
     await page.evaluate(() => { location.hash = '#me'; }); await wait(700);
     // a front that cannot be read is said at once, without waiting for the back
     await page.evaluate(() => { location.hash = '#cnic'; }); await wait(700); await camera(() => { window.__camera.blank = true; });
     await page.getByRole('button', { name: 'Start' }).click(); await wait(400); await press();
-    await page.getByRole('button', { name: 'Take the front again' }).waitFor(); assert.equal(await camera(() => window.__camera.open), 0);
+    await page.getByRole('button', { name: 'Take the front again' }).waitFor(); await wait(400); assert.equal(await camera(() => window.__camera.open), 0);
     await camera(() => { window.__camera.blank = false; }); await page.evaluate(() => { location.hash = '#me'; }); await wait(700);
     // leaving turns the camera off
     await page.evaluate(() => { location.hash = '#me'; }); await wait(700);
     await page.evaluate(() => { location.hash = '#cnic'; }); await wait(700);
     await page.getByRole('button', { name: 'Start' }).click(); await wait(400);
     assert.equal(await camera(() => window.__camera.open), 1);
+    // another app comes in front, or the person leaves, with the light on
+    await page.getByRole('button', { name: 'Light', exact: true }).click(); await wait(200);
+    await page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); delete document.hidden; }); await wait(400);
+    assert.deepEqual(await camera(() => [window.__camera.open, window.__camera.torch]), [0, false], 'off behind another app');
+    await page.getByRole('button', { name: 'Start' }).click(); await wait(400);
+    await page.getByRole('button', { name: 'Light', exact: true }).click(); await wait(200); await page.getByRole('button', { name: 'Close the camera' }).click(); await wait(400);
+    assert.deepEqual(await camera(() => [window.__camera.open, window.__camera.torch]), [0, false], 'off after closing');
+    await page.getByRole('button', { name: 'Start' }).click(); await wait(400);
+    await page.getByRole('button', { name: 'Light', exact: true }).click();   // and at once away: the order is still on its way
     await page.evaluate(() => { location.hash = '#me'; }); await wait(700);
     assert.equal(await camera(() => window.__camera.open), 0, 'the camera is off after leaving');
+    assert.deepEqual(await camera(() => [window.__camera.torch, window.__camera.leftOn]), [false, 0], 'the light was off before every camera was let go');
     assert.ok(!(await page.evaluate(() => JSON.stringify(localStorage))).includes('"cnic'), 'nothing is kept');
   }
   assert.deepEqual(away, [], 'nothing is sent anywhere'); assert.deepEqual(errors, []);
