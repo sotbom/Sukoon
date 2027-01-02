@@ -3,15 +3,16 @@
 import { h, icon, back, haptic } from '../dom.js';
 import { S, mayUnlock } from '../store.js';
 import { openReader, openWatcher, inPicture } from '../card.js';
+import { seenFrom } from '../card-original.js';
 
 const SIDES = {
-  front: ['Front of the card', 'Your original card, not a copy. Fit it inside the frame.'],
-  back: ['Now the back', 'Turn the card over. The square code must be sharp.'],
+  front: ['Front of the card', 'Lay your original card flat on a table. Hold the phone above it, and fit the card inside the frame.'],
+  back: ['Now the back', 'Turn the card over on the table. The square code must be sharp.'],
 };
-const LEANS = ['left', 'right', 'top', 'bottom'], HINT = 'Do as the small card below does. Hold the phone still.';
-// A small drawing of a card, front and back, which moves the way the real one should (the class says how).
+const LEANS = ['left', 'right', 'top', 'bottom'], HINT = 'Leave the card on the table. Move and tilt the phone until the card fits the frame.';
+// A small drawing of a card that turns over, or that lies on a table while a phone moves around it (the class says how).
 const drawing = (how = '') => h('div', { class: 'cn-mini ' + how, 'aria-hidden': 'true' }, h('div', {},
-  h('span', { class: 'front' }, h('i', { class: 'face' }), h('i', { class: 'flag' }), h('i'), h('i'), h('i')), h('span', { class: 'rear' }, h('i', { class: 'code' }), h('i'), h('i'))));
+  h('span', { class: 'front' }, h('i', { class: 'face' }), h('i', { class: 'flag' }), h('i'), h('i'), h('i')), h('span', { class: 'rear' }, h('i', { class: 'code' }), h('i'), h('i')), how !== 'turn' && h('span', { class: 'phone' }, h('i'))));
 const WORDS = { number: 'CNIC number', gender: 'Gender and number agree', person: 'Same as in your profile', adult: '18 or older', dates: 'Dates make sense',
   current: 'Not expired', code: 'The code on the back matches the front', second: 'The number under the code matches',
   place: 'Everything is in its place', colour: 'In colour', shine: 'The flag changes colour' };
@@ -27,7 +28,7 @@ export function verdict({ steps: s, result, codeFound }) {
   // The limits are still guesses, and refused a genuine card (V-16): until they are set from real cards, nobody is refused.
   if (result === 'original') return ['Read, but not sure it is the original', 'The details agree. Sukoon is still learning to tell an original from a copy, so this is not held against your card. Please copy the test numbers below and send them to the team.', 'front'];
   if (s.number === 'unread' || s.dates === 'unread' || s.adult === 'unread' || s.current === 'unread') return ['The front was not clear', 'Hold the phone still, closer, and without glare.', 'front'];
-  if (s.shine === 'unread' && s.code !== 'unread' && s.second !== 'unread') return ['Tilt the card a little more', 'Take the front again. Then tilt it to each side as the small card shows, in good light, so that the flag changes colour.', 'front'];
+  if (s.shine === 'unread' && s.code !== 'unread' && s.second !== 'unread') return ['Move the phone a little more', 'Take the front again. Then move the phone to each side as the drawing shows, in good light, so that the flag changes colour.', 'front'];
   if (result === 'partly') return ['Your card was read', 'Something on it is new to Sukoon, such as another kind of code. That is not a problem with your card.', null];
   return ['The back was not clear', codeFound ? 'The number under the square code could not be read. Hold the phone still, and a little closer.' : 'The square code could not be read. Hold the phone still, and a little closer.', 'back'];
 }
@@ -45,6 +46,32 @@ async function letGo(stream) {
     if (t.getCapabilities?.().torch) await Promise.race([torch(t, false), new Promise((ok) => setTimeout(ok, 1500))]);
     t.stop();
   }
+}
+
+const WHERE = { left: 'Move the phone to the left', right: 'Now to the right', top: 'Now over the top edge', bottom: 'Now towards you' };
+const FULL = [[0, 0], [1, 0], [1, 1], [0, 1]];
+// The frame as an outline that slides from one shape to the next, with everything outside it darker.
+function outline(shade, frame) {
+  const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), dark = document.createElementNS(NS, 'path'), line = document.createElementNS(NS, 'path');
+  svg.setAttribute('class', 'cn-shape'); svg.setAttribute('aria-hidden', 'true'); dark.setAttribute('class', 'dark'); line.setAttribute('class', 'line'); svg.append(dark, line);
+  frame.after(svg); frame.style.visibility = 'hidden';
+  let now = FULL, going = 0;
+  const draw = (q) => {
+    now = q; const f = frame.getBoundingClientRect(), v = shade.getBoundingClientRect(), W = v.width, H = v.height;
+    const d = 'M' + q.map(([x, y]) => `${(f.x - v.x + x * f.width).toFixed(1)} ${(f.y - v.y + y * f.height).toFixed(1)}`).join('L') + 'Z';
+    dark.setAttribute('d', `M0 0H${W}V${H}H0Z` + d); line.setAttribute('d', d);
+  };
+  draw(now);
+  return {
+    to(q) {
+      cancelAnimationFrame(going); const from = now, t0 = performance.now();
+      if (document.documentElement.classList.contains('still')) return draw(q);
+      const step = (t) => { const k = Math.min(1, Math.max(0, (t - t0) / 600)), e = k * k * (3 - 2 * k); draw(from.map((p, i) => p.map((c, j) => c + (q[i][j] - c) * e))); if (k < 1) going = requestAnimationFrame(step); };
+      going = requestAnimationFrame(step);
+    },
+    near: (k) => line.classList.toggle('near', k >= 1),
+    stop: () => cancelAnimationFrame(going),
+  };
 }
 
 export function Cnic() {
@@ -84,7 +111,7 @@ export function Cnic() {
   function intro() {
     if (!mayUnlock()) return say('Not open yet', 'The card check is being tried by admins and testers first.');
     warm();   // the reader starts while the person reads this
-    say('Your card, read on your phone', 'Have your original CNIC ready, in good light. You take the front, tilt it to each side, then take the back. Small drawings show you how.',
+    say('Your card, read on your phone', 'Have your original CNIC ready, in good light. Lay it flat on a table. You take the front, move the phone to each side of it, then turn the card over. Small drawings show you how.',
       h('ul', { class: 'plain cn-plain' },
         h('li', {}, 'Your phone reads the card by itself, even without internet.'),
         h('li', {}, 'This is a trial: nothing is saved, and nothing is sent to anyone.'),
@@ -101,16 +128,17 @@ export function Cnic() {
     const d = x.getImageData(0, 0, c.width, c.height); c.width = c.height = 0;
     return { pic: { data: d.data, width: d.width, height: d.height }, corners: corners.map((p) => p.map((q) => q * k)) };
   }
-  // The card is leaned to each side in turn, and a small drawing shows how. The pictures are taken by themselves, as soon
-  // as the card leans far enough. Sides may be done in any order; one that does not work can be left out.
+  // The card lies flat, and the phone moves to each side of it in turn. The frame takes the shape the card has from there,
+  // and a small drawing shows how. The pictures are taken by themselves, as soon as the phone is far enough aside. Sides may be done in any order; one that does not work can be left out.
   async function guide(video, frame, flat, lamp) {
     const mine = shade, eye = openWatcher(), todo = [...LEANS], dots = {}, top = mine.querySelector('.cn-top');
     const words = [top.querySelector('b'), top.querySelector('p')], mini = drawing(), skip = h('button', { class: 'cn-lamp cn-skip', hidden: true }, 'Skip this side');
-    let since = Date.now(), last = Date.now();
+    let since = Date.now(), last = Date.now(), want = FULL;
+    const shape = outline(mine, frame);
     const show = () => {
       const side = todo[0]; if (!side) return;
       since = last = Date.now(); skip.hidden = true; mini.className = 'cn-mini to-' + side;
-      words[0].textContent = `Tilt the ${side} side back`; words[1].textContent = HINT; mine.setAttribute('aria-label', words[0].textContent);
+      words[0].textContent = WHERE[side]; shape.to(want = seenFrom(side)); words[1].textContent = HINT; mine.setAttribute('aria-label', words[0].textContent);
       for (const k of LEANS) dots[k].className = k === side ? 'now' : todo.includes(k) ? '' : 'done';
     };
     const finish = (side) => { const k = todo.indexOf(side); if (k < 0) return; todo.splice(k, 1); haptic('light'); show(); if (!todo.length) for (const d of Object.values(dots)) d.className = 'done'; };
@@ -120,16 +148,17 @@ export function Cnic() {
     try {
       await eye.first(flat.pic, flat.corners);
       while (todo.length) {
-        const t = Date.now(), r = await eye.next(grab(video, frame, 0.25, 900).pic);
+        const t = Date.now(), { pic, corners: [a, b, , d] } = grab(video, frame, 0.3, 900);
+        const r = await eye.next(pic, want.map(([x, y]) => [a[0] + x * (b[0] - a[0]), a[1] + y * (d[1] - a[1])]));
         if (shade !== mine) return null;   // closed, or the front was not clear
-        r.done.forEach(finish); if (r.seen) last = Date.now();
-        words[1].textContent = Date.now() - last > 1500 ? 'Keep the whole card in the frame.' : HINT;
+        shape.near(r.seen ? r.lean[todo[0]] || 0 : 0); r.done.forEach(finish); if (r.seen) last = Date.now();
+        words[1].textContent = Date.now() - last > 1500 ? 'Keep the whole card in view, and come back slowly.' : HINT;
         if (Date.now() - since > 8000) skip.hidden = false;
         await new Promise((ok) => setTimeout(ok, Math.max(20, 90 - (Date.now() - t))));
         if (shade !== mine) return null;
       }
       return await eye.result();
-    } finally { eye.close(); }
+    } finally { eye.close(); shape.stop(); }
   }
 
   // The live camera, whole screen, with a frame the shape of a card. There is no way to choose a saved picture.
@@ -190,7 +219,7 @@ export function Cnic() {
   // For setting the limits during the trial: places, shares and counts. Nothing that is written on the card.
   async function copyNumbers(r, btn, which) {
     const pc = (p) => (p ? p.map((v) => Math.round(v * 100)).join(',') : '-'), n = r.numbers, t = n.tilt || {}, pm = (v) => (v == null || v !== v ? '-' : Math.round(v * 1000));
-    const text = ['Sukoon card trial 0.25.3', 'this was ' + which, 'result ' + r.result, ...Object.entries(r.steps).map(([k, v]) => k + ' ' + v),
+    const text = ['Sukoon card trial 0.25.4', 'this was ' + which, 'result ' + r.result, ...Object.entries(r.steps).map(([k, v]) => k + ' ' + v),
       `places: number ${pc(n.front.number)} born ${pc(n.front.born)} issued ${pc(n.front.issued)} expires ${pc(n.front.expires)}`, `code: ${n.code ? n.code.map(pc).join(' to ') : '-'}`,
       `colour ${Math.round(n.colour * 100)}`, `tilt: seen ${t.seen ?? '-'} lost ${t.lost ?? '-'}` + LEANS.map((k) => ` ${k} ${t.sides?.[k] ?? '-'} far ${t.far?.[k]?.toFixed(1) ?? '-'}`).join(''),
       `moved: flag ${pm(t.flag)} others ${t.others?.map(pm).join(',') ?? '-'}`, 'flag:' + Object.entries(t.colours || {}).map(([k, c]) => ` ${k} ${c.map(pm).join(',')}`).join('')].join('\n');

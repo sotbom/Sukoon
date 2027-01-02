@@ -1,7 +1,7 @@
 // Is it the original card? (D-127) Places, colour and the tilt, on drawings made here. No picture of a real card.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { placesOf, place, colour, colourShare, watcher, shine, judge, unflatten, SIDES } from '../www/js/card-original.js';
+import { placesOf, place, colour, colourShare, watcher, shine, judge, unflatten, seenFrom, SIDES } from '../www/js/card-original.js';
 import { flatten } from '../www/js/card-reader.js';
 
 const line = (text, x, y, w = 0.18) => ({ text, sure: 1, box: [x, y, x + w, y + 0.05] });
@@ -43,15 +43,15 @@ function seen(corners, mark, { glare = null, grey = false } = {}) {
   return { data, width: WD, height: HT };
 }
 const GOLD = [190, 150, 50], GREEN = [60, 150, 70];
-// The card held flat, then leaned with one side after the other going away, as the screen asks.
+// The card seen from above, then from one side after the other: the side the phone is at looks bigger.
 const FLAT = [[60, 50], [340, 50], [340, 227], [60, 227]], AT = flatten(FLAT);
 function leaned(side, a) {   // a: how much shorter the far side looks
   const [p, q, r, s] = FLAT.map((c) => [...c]), x = 280 * a / 2, y = 177 * a / 2;
-  if (side === 'left') { p[1] += y; s[1] -= y; p[0] += x; s[0] += x; } if (side === 'right') { q[1] += y; r[1] -= y; q[0] -= x; r[0] -= x; }
-  if (side === 'top') { p[0] += x; q[0] -= x; p[1] += y; q[1] += y; } if (side === 'bottom') { s[0] += x; r[0] -= x; s[1] -= y; r[1] -= y; }
+  if (side === 'right') { p[1] += y; s[1] -= y; p[0] += x; s[0] += x; } if (side === 'left') { q[1] += y; r[1] -= y; q[0] -= x; r[0] -= x; }
+  if (side === 'bottom') { p[0] += x; q[0] -= x; p[1] += y; q[1] += y; } if (side === 'top') { s[0] += x; r[0] -= x; s[1] -= y; r[1] -= y; }
   return [p, q, r, s];
 }
-function watch(ink, { far = 0.18, sides = SIDES, ...o } = {}) {
+function watch(ink, { far = 0.24, sides = SIDES, ...o } = {}) {
   const w = watcher(seen(FLAT, GREEN, o), AT), done = [];
   for (const side of sides) for (const k of [0.3, 0.6, 1, 1, 1, 1, 0.6, 0.3]) {
     const mark = ink === 'turns' ? GREEN.map((g, c) => g + (GOLD[c] - g) * k * (side === 'left' || side === 'top' ? 1 : 0.5)) : GREEN;
@@ -69,9 +69,25 @@ test('a flag that turns from green to gold is seen; a copy, a glossy copy and a 
   assert.equal(shine(gloss), 'no', JSON.stringify(gloss));
   assert.equal(shine(still), 'unread', JSON.stringify(still));
   assert.ok(real.colours.left[0] > real.colours.flat[0] + 0.03, 'redder towards gold');
-  assert.equal(shine(watch('turns', { sides: ['left', 'top'] })), 'unread', 'two sides are not enough');
+  assert.equal(shine(watch('turns', { sides: ['left', 'top'] })), 'ok', 'two sides are enough when the flag clearly turned');
+  assert.equal(shine(watch('same', { sides: ['left', 'top'] })), 'unread', 'but not to say that it did not');
+  assert.equal(shine(watch('turns', { sides: ['left'] })), 'unread', 'one side is never enough');
   assert.equal(shine(watch('turns', { sides: ['top', 'bottom', 'left'] })), 'ok', 'one may be left out, in any order');
   assert.equal(shine(null), 'unread');
+});
+
+test('the frame takes the shape of the card from each side, and finds a card that jumped there', () => {
+  const tall = (q) => [Math.hypot(q[3][0] - q[0][0], q[3][1] - q[0][1]), Math.hypot(q[2][0] - q[1][0], q[2][1] - q[1][1])], wide = (q) => [q[1][0] - q[0][0], q[2][0] - q[3][0]];
+  assert.ok(tall(seenFrom('left'))[0] > 1.3 * tall(seenFrom('left'))[1]); assert.ok(tall(seenFrom('right'))[1] > 1.3 * tall(seenFrom('right'))[0]);
+  assert.ok(wide(seenFrom('top'))[0] > 1.15 * wide(seenFrom('top'))[1]); assert.ok(wide(seenFrom('bottom'))[1] > 1.15 * wide(seenFrom('bottom'))[0]);
+  for (const k of SIDES) for (const [x, y] of seenFrom(k)) assert.ok(x > -0.001 && x < 1.001 && y > -0.06 && y < 1.06, k);
+  // no pictures on the way: from above straight to the side, and a little beside the frame
+  const w = watcher(seen(FLAT, GREEN), AT); let r;
+  for (const k of SIDES) {
+    const frame = seenFrom(k).map(([x, y]) => [60 + 280 * x, 50 + 177 * y]);
+    for (const d of [5, -4, 3]) r = w.next(seen(frame.map(([x, y]) => [x + d, y - d]), k === 'left' ? GOLD : GREEN), flatten(frame));
+  }
+  assert.deepEqual(r.done, SIDES, JSON.stringify(w.result())); assert.equal(shine(w.result()), 'ok');
 });
 
 test('a black and white copy has no colour', () => {

@@ -19,7 +19,7 @@ self.onmessage = ({ data }) => { const d = data; let a = true;
   self.postMessage({ id: d.id, answer: a }); };`;
 // The watcher: a side is done every 5 pictures, except the bottom, which never is: it has to be left out by hand.
 const EYE = `let n = 0, ok = false; self.onmessage = ({ data: d }) => { if (d.what === 'first') ok = d.corners.length === 4 && d.pic.width > 300 && d.pic.width <= 900;
-  const done = ['left', 'right', 'top'].slice(0, n / 5 | 0); if (d.what === 'next') n++;
+  const done = ['left', 'right', 'top'].slice(0, n / 5 | 0); if (d.what === 'next') { n++; if (d.frame?.length !== 4) ok = false; }
   self.postMessage({ id: d.id, answer: d.what === 'next' ? { seen: true, done, lean: {} } : d.what === 'result' ? { flag: ok ? .1 : 0 } : true }); };`;
 const server = createServer(async (req, res) => {
   try {
@@ -64,7 +64,7 @@ await page.addInitScript(({ real }) => {
 }, { real: !!real });
 const camera = (f) => page.evaluate(f);
 const heading = () => page.locator('.cn-say h2').innerText();
-const skipLast = async () => { await page.getByText('Tilt the bottom side back').waitFor(); await page.getByRole('button', { name: 'Skip this side' }).click({ timeout: 12000 }); };
+const skipLast = async () => { await page.getByText('Now towards you').waitFor(); await page.getByRole('button', { name: 'Skip this side' }).click({ timeout: 12000 }); };
 const press = async () => { await page.waitForFunction(() => { const b = document.querySelector('.cn-press'); return b && !b.disabled; }); await wait(200); await page.getByRole('button', { name: 'Take the picture' }).click(); };
 try {
   await page.goto(origin);
@@ -98,9 +98,9 @@ try {
   assert.equal(await camera(() => window.__camera.asked.video.facingMode.ideal), 'environment');
   const t0 = Date.now();
   await press();
-  await page.getByText('Tilt the left side back').waitFor(); await wait(1000); await shot('cnic-left');
+  await page.getByText('Move the phone to the left').waitFor(); await wait(1000); await shot('cnic-left');
   assert.equal(await page.locator('.cn-mini').count(), 1, 'a small card shows how');
-  await page.getByText('Tilt the top side back').waitFor({ timeout: 30000 }).catch((e) => { if (!real) throw e; }); await wait(900); await shot('cnic-top');
+  await page.getByText('Now over the top edge').waitFor({ timeout: 30000 }).catch((e) => { if (!real) throw e; }); await wait(900); await shot('cnic-top');
   if (!real) await skipLast();
   await page.getByText('Now the back').waitFor({ timeout: 60000 }); await camera(() => { window.__camera.side = 1; }); await wait(1100); await shot('cnic-back'); assert.equal(await page.locator('.cn-mini.turn').count(), 1, 'a small card turns over');
   await page.getByRole('button', { name: 'Light', exact: true }).click(); await wait(200); assert.equal(await camera(() => window.__camera.torch), true);
