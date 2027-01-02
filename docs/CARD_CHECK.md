@@ -98,6 +98,14 @@ well (0.433), but only 4 squares changed (limit 10), 18 slightly, 11 of those in
 so most of the card was not judged at all. 0.25.2 adds `swing` and a 12 by 8 map: how far each square's colour moves sideways, pale print
 included. On made-up cards the map finds the marks, but the counts of originals and copies overlap, so it decides nothing yet.
 
+**0.25.3 (D-128): guided, and only the flag.** The owner: look only at the flag, at the top right; ask for a lean to the left, right, top and bottom;
+show each step with a small animation. This replaces the film, the counting of squares, `swing` and the map above.
+`card-tilt-worker.js` follows the card live (next to the reader, which is busy with the front). A side counts when the card leans about 20 degrees
+that way in 3 pictures; the sides may come in any order, and one may be skipped. Moving the phone instead of the card does the same. Then the
+flag's colour on each side is compared with the others (`flag`), and so are three other places on the card (`others`).
+Made-up cards, 3 of each: originals 0.114 to 0.135, flat copies 0.009 to 0.014, glossy copies 0.009 to 0.017, held still: not read. First limit: 0.04,
+and 1.5 times the other places. The made-up ink is strong; real ink may move less, so nobody is refused yet.
+
 ## 4c. A trained model that is downloaded only when needed (owner's idea, 2 Jan 2027; assessed, not built)
 
 - **Fits well:** the model replaces the guessed limits of 4b. The phone asks our server for it, checks its SHA-256, keeps it, and runs it with the

@@ -10,17 +10,22 @@ const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright')
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../www'), real = process.env.CARD_READER;
 const pictures = (process.env.CARD_PICTURES || '').split(',');
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.ttf': 'font/ttf', '.woff2': 'font/woff2' };
-const STUB = `let n = 0; const good = { number: 'ok', gender: 'ok', person: 'ok', adult: 'ok', dates: 'ok', current: 'ok', code: 'ok', second: 'ok', place: 'ok', colour: 'ok', shine: 'ok' }, numbers = { front: {}, colour: .9, tilt: { seen: 20, leaned: .2, changed: 30, slightly: 40 } }; let bad = false;
+const STUB = `let n = 0; const good = { number: 'ok', gender: 'ok', person: 'ok', adult: 'ok', dates: 'ok', current: 'ok', code: 'ok', second: 'ok', place: 'ok', colour: 'ok', shine: 'ok' }, numbers = { front: {}, colour: .9, tilt: { seen: 20, lost: 0, sides: { left: 3, right: 3, top: 3, bottom: 3 }, far: { left: 1.2, right: 1.1, top: 1, bottom: 1.3 }, flag: .1, others: [.01, .01, .02], colours: { flat: [.3, .38], left: [.39, .35] } } }; let bad = false;
 self.onmessage = ({ data }) => { const d = data; let a = true;
-  if (d.what === 'tilt') { if (d.pics.length !== 28 || d.pics.some((p) => p.width > 601 || p.width !== d.pics[0].width)) bad = true; return self.postMessage({ id: d.id, answer: true }); }
+  if (d.what === 'tilt') { if (d.seen.flag !== .1) bad = true; return self.postMessage({ id: d.id, answer: true }); }
   if (d.what !== 'start' && (bad || d.pic.width < 300 || d.corners.length !== 4)) return self.postMessage({ id: d.id, error: 'bad picture' });
   if (d.what === 'front') a = { read: d.pic.data[0] > 0 };
   if (d.what === 'back') a = n++ === 0 && d.pic.data[0] !== 255 ? { steps: { ...good, code: 'unread', second: 'unread' }, result: 'unread', codeFound: false } : d.pic.data[0] === 255 && d.pic.data[1] === 0 ? { steps: { ...good, shine: 'no' }, result: 'original', codeFound: true, numbers } : { steps: good, result: 'ok', codeFound: true, numbers };
   self.postMessage({ id: d.id, answer: a }); };`;
+// The watcher: a side is done every 5 pictures, except the bottom, which never is: it has to be left out by hand.
+const EYE = `let n = 0, ok = false; self.onmessage = ({ data: d }) => { if (d.what === 'first') ok = d.corners.length === 4 && d.pic.width > 300 && d.pic.width <= 900;
+  const done = ['left', 'right', 'top'].slice(0, n / 5 | 0); if (d.what === 'next') n++;
+  self.postMessage({ id: d.id, answer: d.what === 'next' ? { seen: true, done, lean: {} } : d.what === 'result' ? { flag: ok ? .1 : 0 } : true }); };`;
 const server = createServer(async (req, res) => {
   try {
     const path = new URL(req.url, 'http://local').pathname;
     if (!real && path === '/js/card-worker.js') { res.setHeader('Content-Type', 'text/javascript'); return res.end(STUB); }
+    if (!real && path === '/js/card-tilt-worker.js') { res.setHeader('Content-Type', 'text/javascript'); return res.end(EYE); }
     if (path.startsWith('/card-reader/')) return res.end(real ? await readFile(resolve(real, path.slice(13))) : 'x');
     if (/^\/film\d+$/.test(path)) return res.end(await readFile(process.env.CARD_FILM + path.slice(5) + '.jpg'));
     if (/^\/picture[01]$/.test(path)) return res.end(await readFile(pictures[path.slice(-1)]));
@@ -43,7 +48,7 @@ const shot = async (name) => { if (process.env.SCREENSHOTS_DIR) await page.scree
 await page.addInitScript(({ real }) => {
   const c = document.createElement('canvas'); c.width = 1440; c.height = 2560;
   window.__camera = { open: 0, torch: false, leftOn: 0, deny: false, side: 0, pics: [] };
-  const draw = () => { const x = c.getContext('2d'), p = window.__camera.pics[window.__camera.side]; if (window.__camera.red) { x.fillStyle = '#f00'; x.fillRect(0, 0, 1440, 2560); } else if (window.__camera.film && document.querySelector('.cn-film')) { const f = window.__camera.film; x.drawImage(f[Math.min(f.length - 1, (window.__camera.at = (window.__camera.at ?? -4) + .24) | 0) < 0 ? 0 : Math.min(f.length - 1, window.__camera.at | 0)], ...window.__camera.pics[0].at); } else if (window.__camera.blank) { x.fillStyle = '#000'; x.fillRect(0, 0, 1440, 2560); } else if (p) x.drawImage(p.img, ...p.at); else { x.fillStyle = '#566'; x.fillRect(0, 0, 1440, 2560); x.fillStyle = '#dec'; x.fillRect(100, 750, 1240, 780); } };
+  const draw = () => { const x = c.getContext('2d'), p = window.__camera.pics[window.__camera.side]; if (window.__camera.red) { x.fillStyle = '#f00'; x.fillRect(0, 0, 1440, 2560); } else if (window.__camera.film && document.querySelector('.cn-guide')) { const f = window.__camera.film; x.drawImage(f[((window.__camera.at = (window.__camera.at ?? 0) + .12) | 0) % f.length], ...window.__camera.pics[0].at); } else if (window.__camera.blank) { x.fillStyle = '#000'; x.fillRect(0, 0, 1440, 2560); } else if (p) x.drawImage(p.img, ...p.at); else { x.fillStyle = '#566'; x.fillRect(0, 0, 1440, 2560); x.fillStyle = '#dec'; x.fillRect(100, 750, 1240, 780); } };
   setInterval(draw, 50);
   const md = { getUserMedia: async (o) => {
     window.__camera.asked = o;
@@ -59,6 +64,7 @@ await page.addInitScript(({ real }) => {
 }, { real: !!real });
 const camera = (f) => page.evaluate(f);
 const heading = () => page.locator('.cn-say h2').innerText();
+const skipLast = async () => { await page.getByText('Tilt the bottom side back').waitFor(); await page.getByRole('button', { name: 'Skip this side' }).click({ timeout: 12000 }); };
 const press = async () => { await page.waitForFunction(() => { const b = document.querySelector('.cn-press'); return b && !b.disabled; }); await wait(200); await page.getByRole('button', { name: 'Take the picture' }).click(); };
 try {
   await page.goto(origin);
@@ -92,8 +98,11 @@ try {
   assert.equal(await camera(() => window.__camera.asked.video.facingMode.ideal), 'environment');
   const t0 = Date.now();
   await press();
-  await page.getByText('Now tilt it slowly').waitFor(); await wait(2500); await shot('cnic-tilt');
-  await page.getByText('Now the back').waitFor(); await camera(() => { window.__camera.side = 1; }); await wait(300); await shot('cnic-back');
+  await page.getByText('Tilt the left side back').waitFor(); await wait(1000); await shot('cnic-left');
+  assert.equal(await page.locator('.cn-mini').count(), 1, 'a small card shows how');
+  await page.getByText('Tilt the top side back').waitFor({ timeout: 30000 }).catch((e) => { if (!real) throw e; }); await wait(900); await shot('cnic-top');
+  if (!real) await skipLast();
+  await page.getByText('Now the back').waitFor({ timeout: 60000 }); await camera(() => { window.__camera.side = 1; }); await wait(1100); await shot('cnic-back'); assert.equal(await page.locator('.cn-mini.turn').count(), 1, 'a small card turns over');
   await page.getByRole('button', { name: 'Light', exact: true }).click(); await wait(200); assert.equal(await camera(() => window.__camera.torch), true);
   await press(); await wait(50);
   const t1 = Date.now();
@@ -112,7 +121,7 @@ try {
     assert.ok(!/[0-9]{5}/.test(await page.locator('.cn').innerText()), 'no long number');
     // it may be a copy: said without blame, and not refused during the trial
     await page.getByRole('button', { name: 'Done' }).click(); await wait(900); await page.evaluate(() => { location.hash = '#cnic'; }); await wait(700);
-    await page.getByRole('button', { name: 'Start' }).click(); await press(); await page.getByText('Now the back').waitFor(); await camera(() => { window.__camera.red = true; }); await wait(200); await press();
+    await page.getByRole('button', { name: 'Start' }).click(); await press(); await skipLast(); await page.getByText('Now the back').waitFor(); await camera(() => { window.__camera.red = true; }); await wait(200); await press();
     await page.locator('.cn-steps').waitFor(); await shot('cnic-copy');
     assert.equal(await heading(), 'Read, but not sure it is the original', 'nobody is refused while the limits are guesses');
     await camera(() => { window.__camera.red = false; });

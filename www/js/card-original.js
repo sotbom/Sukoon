@@ -1,8 +1,8 @@
 // IS IT THE ORIGINAL CARD? (D-127) Signs a phone camera can see, without internet. Pure functions: no screen, no camera.
 //   1. place   the number and the dates sit in the two rows of a CNIC, and not in a list on paper
 //   2. colour  the picture is not black and white
-//   3. shine   when the card is tilted, some of its print changes colour: the flag and the map on both sides turn from
-//              green to gold (owner, 2 Jan 2027). The EU's register of documents (PRADO, PAK-BO-02001) also lists an ink
+//   3. shine   when the card is tilted, the flag at the top right of the front turns from green to gold (owner, 2 Jan
+//              2027). The card is leaned to four sides, one after the other, and only the flag's colour is compared. The EU's register of documents (PRADO, PAK-BO-02001) also lists an ink
 //              that turns from gold to green, and a hologram-like mark, on the front.
 //              A colour copy or a picture on a screen keeps the same colours at every angle.
 // None of this proves that NADRA made the card, and a genuine card can fail it (worn, dim light, held too still). So a
@@ -102,7 +102,8 @@ export function follower(pic, at) {
     J.push([k, d]); for (let a = 0; a < 8; a++) for (let b = 0; b < 8; b++) M[a][b] += d[a] * d[b];
   }
   for (let a = 0; a < 8; a++) M[a][a] *= 1.001;
-  const g = new Float32Array(W * H);
+  const g = new Float32Array(W * H); let lost = 0;
+  const miss = () => { if (++lost >= 3) m = first; return null; };   // lost for a while: look again where the card began
   return (next) => {
     let n = m, like = -1;
     // First a slide, for a hand that moved: the best match a few steps away. Then the exact place, lean and turn.
@@ -123,11 +124,11 @@ export function follower(pic, at) {
       }
       like = ab / Math.sqrt(aa * bb || 1);
       const s = solve(M, y); if (!s) break;
-      n = mul(n, inverse([1 + s[0], s[1], s[2], s[3], 1 + s[4], s[5], s[6], s[7], 1])); if (!n.every(Number.isFinite)) return null;
+      n = mul(n, inverse([1 + s[0], s[1], s[2], s[3], 1 + s[4], s[5], s[6], s[7], 1])); if (!n.every(Number.isFinite)) return miss();
       if (Math.max(...s.map(Math.abs)) < 5e-4) break;
     }
-    if (!(like > 0.55)) return null;    // lost: the next picture starts from the last good place
-    m = n; return { m, like };
+    if (!(like > 0.55)) return miss();  // the next picture starts from the last good place
+    m = n; lost = 0; return { m, like };
   };
 }
 // How far it leans: how unequal the opposite sides look, and how much its shape is squeezed.
@@ -137,102 +138,89 @@ function lean(m) {
   const t = len(a, b), r = len(b, c), o = len(c, d), l = len(d, a);
   return [Math.log(t / o), Math.log(r / l), Math.log((t + o) / (r + l))];
 }
-// The colour of each square of the card: [red share, green share], without what is blinding or black. NaN: cannot be told.
-function squares({ data, width, height }, m) {
-  const out = new Float32Array(CW * CH * 2).fill(NaN), K = 4;
-  for (let j = 0; j < CH; j++) for (let i = 0; i < CW; i++) {
+// The colour of each square of a part of the card (u, v, width, height in 0..1), as [red share, green share], without
+// what is blinding or black. NaN: cannot be told.
+function squares({ data, width, height }, m, [u0, v0, uw, vh], nx, ny) {
+  const out = new Float32Array(nx * ny * 2).fill(NaN), K = 5;
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     let r = 0, g = 0, b = 0, n = 0;
     for (let q = 0; q < K; q++) for (let p = 0; p < K; p++) {
-      const u = 2 * (i + (p + 0.5) / K) / CW - 1, v = 2 * (j + (q + 0.5) / K) / CH - 1, w = m[6] * u + m[7] * v + m[8];
+      const u = 2 * (u0 + uw * (i + (p + 0.5) / K) / nx) - 1, v = 2 * (v0 + vh * (j + (q + 0.5) / K) / ny) - 1, w = m[6] * u + m[7] * v + m[8];
       const x = Math.round((m[0] * u + m[1] * v + m[2]) / w), y = Math.round((m[3] * u + m[4] * v + m[5]) / w); if (x < 0 || y < 0 || x >= width || y >= height) continue;
       const k = (y * width + x) * 4, hi = Math.max(data[k], data[k + 1], data[k + 2]); if (hi > 249 || hi < 45) continue;
       r += data[k]; g += data[k + 1]; b += data[k + 2]; n++;
     }
-    if (n >= K * K / 2) { const s = r + g + b, k = (j * CW + i) * 2; out[k] = r / s; out[k + 1] = g / s; }
+    if (n >= K * K / 2) { const t = r + g + b, k = (j * nx + i) * 2; out[k] = r / t; out[k + 1] = g / t; }
   }
   return out;
 }
 const median = (a) => { const s = a.filter((x) => x === x).sort((x, y) => x - y); return s.length ? s[s.length >> 1] : NaN; };
-const turn = (a, b) => { const d = Math.abs(a - b) % (2 * Math.PI); return d > Math.PI ? 2 * Math.PI - d : d; };
-const STRONG = 0.035, TURNED = 0.7, LESS = 0.4;   // how much colour there must be, and how far it must turn (0.7 is 40 degrees)
 
-// The pictures taken while the card is tilted -> { seen, leaned, changed, slightly }: pictures in which the card was followed, how
-// far it leaned, and how many of the 1440 squares changed from one clear colour to another. White glare only washes a
-// colour out, and does not turn it, so it does not count.
-export function shineOf(pics, at) {
-  const go = follower(pics[0], at), frames = [], leans = [], early = [];   // early: taken in the first half, with the torch on
-  pics.forEach((p, i) => { const f = go(p); if (!f) return; frames.push(squares(p, f.m)); leans.push(lean(f.m)); early.push(i < pics.length / 2); });
-  const leaned = frames.length ? Math.max(...[0, 1, 2].map((k) => Math.max(...leans.map((l) => l[k])) - Math.min(...leans.map((l) => l[k])))) : 0;
-  if (frames.length < 4) return { seen: frames.length, leaned, changed: 0, slightly: 0 };
-  // The camera shifts its white balance: bring the middle colour of every picture to that of the first.
-  const middle = (f) => [0, 1].map((c) => median(Array.from({ length: CW * CH }, (_, i) => f[i * 2 + c]))), base = middle(frames[0]);
-  const hue = frames.map((f) => {
-    const mm = middle(f), h = new Float32Array(CW * CH).fill(NaN);
-    for (let i = 0; i < CW * CH; i++) { const r = f[i * 2] - mm[0] + base[0] - 1 / 3, g = f[i * 2 + 1] - mm[1] + base[1] - 1 / 3, x = 2 * r + g; if (Math.hypot(r, g) > STRONG) h[i] = Math.atan2(g * 1.732, x); }
-    return h;
-  });
-  const all = count(hue), part = (on) => count(hue.filter((_, i) => early[i] === on)).changed;
-  // The rest only helps to set the limits during the trial: each half by itself, the share of squares with a clear
-  // colour, and where on the card the small changes are (6 across, 4 down).
-  const clear = hue.reduce((n, h) => n + h.reduce((a, x) => a + (x === x), 0), 0) / (hue.length * CW * CH);
-  return { seen: frames.length, leaned, ...all, torch: part(true), plain: part(false), clear, ...swingOf(frames, middle, base, early) };
-}
-function count(hue) {
-  let changed = 0, slightly = 0; const where = new Array(24).fill(0);
-  for (let j = 1; j < CH - 1; j++) for (let i = 1; i < CW - 1; i++) {
-    const k = j * CW + i; let most = 0, some = 0;
-    for (let a = 0; a < hue.length; a++) { const ha = hue[a][k]; if (ha !== ha) continue; let held = 0, less = 0;
-      for (let b = 0; b < hue.length; b++) {
-        if (hue[b][k] !== hue[b][k]) continue;
-        // A small slip in following the card shows a neighbour's colour: that is no change.
-        let near = Infinity; for (const d of [0, 1, -1, CW, -CW, CW + 1, CW - 1, 1 - CW, -CW - 1]) { const q = hue[b][k + d]; if (q === q) near = Math.min(near, turn(ha, q)); }
-        if (near < 9 && near > TURNED) held++;
-        if (near < 9 && near > LESS) less++;
-      }
-      most = Math.max(most, held); some = Math.max(some, less);
+export const SIDES = ['left', 'right', 'top', 'bottom'];     // the side of the card that goes away from the camera
+const LEAN = { x: 0.13, y: 0.085 }, HELD = 3, KEEP = 6;       // about 20 degrees, a hand's width from the phone; pictures wanted and kept on each side
+// The flag, and for comparison three places of the same size, where a colour should stay as it is.
+const FLAG = [0.67, 0.04, 0.29, 0.3], OTHERS = [[0.35, 0.04, 0.29, 0.3], [0.35, 0.36, 0.29, 0.3], [0.67, 0.36, 0.29, 0.3]], FX = 18, FY = 12;
+
+// Watches the card while it is leaned to each side. watcher(first picture, held flat; where the card is in it) ->
+//   next(picture) -> { seen, done: the sides that have enough pictures, lean: how far towards each side, 1 is enough }
+//   result()      -> numbers about colours, see below. Nothing that is written on the card.
+export function watcher(first, at) {
+  const go = follower(first, at), poses = { flat: [], left: [], right: [], top: [], bottom: [] }; let zero = null, seen = 0, lost = 0;
+  const colours = (pic, m) => {
+    const all = squares(pic, m, [0.04, 0.05, 0.92, 0.9], 32, 20);
+    return { middle: [0, 1].map((c) => median(Array.from({ length: 640 }, (_, i) => all[i * 2 + c]))), parts: [FLAG, ...OTHERS].map((p) => squares(pic, m, p, FX, FY)) };
+  };
+  const look = (pic) => {
+    const f = go(pic); if (!f) { lost++; return { seen: false, done: done(), lean: {} }; }
+    const [top, side] = lean(f.m); seen++;
+    if (!zero) { zero = [top, side]; poses.flat.push({ far: 0, ...colours(pic, f.m) }); return { seen: true, done: [], lean: {} }; }
+    const x = (side - zero[1]) / LEAN.x, y = (top - zero[0]) / LEAN.y, far = { left: x, right: -x, top: -y, bottom: y };
+    for (const s of SIDES) if (far[s] >= 1 && far[s] >= Math.max(...SIDES.map((o) => far[o])) - 1e-9) {
+      poses[s].push({ far: far[s], ...colours(pic, f.m) }); poses[s].sort((a, b) => b.far - a.far); poses[s].length = Math.min(KEEP, poses[s].length);
     }
-    if (most >= 2) changed++;   // in more than one picture, so that noise does not count
-    if (some >= 2) { slightly++; where[(j * 4 / CH | 0) * 6 + (i * 6 / CW | 0)]++; }
-  }
-  return { changed, slightly, where };
+    return { seen: true, done: done(), lean: far };
+  };
+  const done = () => SIDES.filter((s) => poses[s].length >= HELD);
+  look(first);
+  return { next: look, result: () => ({ seen, lost, ...compare(poses) }) };
 }
-// The same question for pale print (V-16: on the owner's card only 7 % of the squares had a clear colour). Not "did the
-// colour turn from one clear colour to another", but how far it moved sideways, to another colour. White glare only moves
-// a colour towards grey, so it counts for little. Pictures with and without the torch are not compared: the torch itself
-// has another colour. For the trial numbers only, until real cards and copies show where the limit is.
-// -> { swing: how many squares moved by more than 1, 2, 3, 4 and 6 hundredths, map: 8 rows of 12 letters, a (still) to j }
-function swingOf(frames, middle, base, early) {
-  const N = CW * CH, F = frames.map((f) => {
-    const mm = middle(f), o = new Float32Array(N * 2);
-    for (let i = 0; i < N; i++) { const r = f[i * 2] - mm[0] + base[0] - 1 / 3, g = f[i * 2 + 1] - mm[1] + base[1] - 1 / 3; o[i * 2] = 2 * r + g; o[i * 2 + 1] = g * 1.732; }
-    return o;
-  });
-  const side = (x, y, u, v) => { const a = Math.hypot(x, y), b = Math.hypot(u, v), m = Math.max(a, b); return m < 1e-6 ? 0 : x * u + y * v < 0 ? m : Math.abs(x * v - y * u) / m; };
-  const swing = [0, 0, 0, 0, 0], cells = Array.from({ length: 96 }, () => []);
-  for (let j = 1; j < CH - 1; j++) for (let i = 1; i < CW - 1; i++) {
-    const k = j * CW + i; let best = 0;
-    for (let a = 0; a < F.length; a++) {
-      const x = F[a][k * 2], y = F[a][k * 2 + 1]; if (x !== x) continue; let one = 0, two = 0;   // the second largest, so that one bad picture does not count
-      for (let b = 0; b < F.length; b++) {
-        if (early[a] !== early[b] || a === b) continue;
+
+// How far a colour moved sideways, to another colour. White glare only moves it towards grey, so it counts for little.
+const sideways = (x, y, u, v) => { const m = Math.max(Math.hypot(x, y), Math.hypot(u, v)); return m < 1e-6 ? 0 : x * u + y * v < 0 ? m : Math.abs(x * v - y * u) / m; };
+// { sides: pictures on each side, far: how far each leaned, flag: how much the flag's colour moved, others: the same for
+//   the three other places, colours: the middle colour of the part of the flag that moved most, on each side [red, green share] }
+function compare(poses) {
+  const names = Object.keys(poses).filter((k) => poses[k].length), base = poses.flat[0]?.middle;
+  const out = { sides: {}, far: {}, flag: 0, others: [], colours: {} };
+  for (const k of SIDES) { out.sides[k] = poses[k].length; out.far[k] = poses[k][0]?.far ?? 0; }
+  if (!base) return out;
+  // One colour for each square and side: the middle of its pictures. The camera shifts its white balance, so the middle
+  // colour of every picture is first brought to that of the flat card.
+  const sheet = (k, part) => Float32Array.from({ length: FX * FY * 2 }, (_, i) => median(poses[k].map((f) => f.parts[part][i] - f.middle[i % 2] + base[i % 2])));
+  const moved = [0, 1, 2, 3].map((part) => {
+    const all = names.map((k) => sheet(k, part)), best = [];
+    for (let j = 1; j < FY - 1; j++) for (let i = 1; i < FX - 1; i++) {
+      const k = j * FX + i; let most = 0;
+      for (const a of all) for (const b of all) {
+        if (a === b) continue; const x = a[k * 2] - 1 / 3, y = a[k * 2 + 1] - 1 / 3; if (x !== x) continue;
         let near = Infinity;   // a small slip in following the card shows a neighbour's colour: that is no change
-        for (const d of [0, 1, -1, CW, -CW, CW + 1, CW - 1, 1 - CW, -CW - 1]) { const u = F[b][(k + d) * 2], v = F[b][(k + d) * 2 + 1]; if (u === u) near = Math.min(near, side(x, y, u, v)); }
-        if (near === Infinity) continue;
-        if (near > one) { two = one; one = near; } else if (near > two) two = near;
+        for (const d of [0, 1, -1, FX, -FX, FX + 1, FX - 1, 1 - FX, -FX - 1]) { const u = b[(k + d) * 2] - 1 / 3, v = b[(k + d) * 2 + 1] - 1 / 3; if (u === u) near = Math.min(near, sideways(2 * x + y, y * 1.732, 2 * u + v, v * 1.732)); }
+        if (near < Infinity) most = Math.max(most, near);
       }
-      best = Math.max(best, two);
+      best.push([most, k]);
     }
-    [0.01, 0.02, 0.03, 0.04, 0.06].forEach((l, q) => { if (best > l) swing[q]++; });
-    cells[(j * 8 / CH | 0) * 12 + (i * 12 / CW | 0)].push(best);
-  }
-  const letter = (c) => 'abcdefghij'[Math.min(9, Math.floor((median(c) || 0) * 100))];
-  return { swing, map: Array.from({ length: 8 }, (_, r) => cells.slice(r * 12, r * 12 + 12).map(letter).join('')) };
+    // the sixth part that moved most: the flag fills only some of its place
+    best.sort((a, b) => b[0] - a[0]); best.length = Math.ceil(best.length / 6);
+    if (part === 0) names.forEach((k, n) => { out.colours[k] = [0, 1].map((c) => median(best.map(([, i]) => all[n][i * 2 + c]))); });
+    return best.reduce((a, x) => a + x[0], 0) / best.length;
+  });
+  [out.flag, ...out.others] = moved; return out;
 }
-export const ENOUGH = { seen: 8, leaned: 0.08, changed: 10 };
+// A first guess from made-up cards, until real cards and real copies are measured (V-16).
+export const ENOUGH = { sides: 3, flag: 0.04, times: 1.5 };
 export function shine(s) {
-  if (!s) return 'unread';
-  if (s.changed >= ENOUGH.changed) return 'ok';
-  return s.seen < ENOUGH.seen || s.leaned < ENOUGH.leaned ? 'unread' : 'no';   // not followed, or hardly tilted: try again
+  if (!s || SIDES.filter((k) => s.sides[k] >= HELD).length < ENOUGH.sides) return 'unread';   // not leaned enough: try again
+  return s.flag >= ENOUGH.flag && s.flag >= ENOUGH.times * median(s.others) ? 'ok' : 'no';
 }
 
 // Where a point of the picture is on the flat card (0..1): the other way round from flatten().
