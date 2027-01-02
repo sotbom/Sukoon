@@ -1,4 +1,4 @@
-// Watches the flag while the card is leaned to each side (D-128), away from the screen and next to the reader, which is
+// Watches the flag while the phone moves to each side of the card (D-128, D-129), away from the screen and next to the reader, which is
 // busy with the front at that moment. Nothing that is written on the card is read here.
 import { watcher } from './card-original.js';
 import { flatten } from './card-reader.js';
@@ -6,7 +6,7 @@ import { flatten } from './card-reader.js';
 let watch = null;
 const WORK = {
   first: ({ pic, corners }) => { watch = watcher(pic, flatten(corners)); return true; },
-  next: ({ pic }) => watch.next(pic),
+  next: ({ pic, frame }) => watch.next(pic, frame && flatten(frame)),
   result: () => watch.result(),
 };
 self.onmessage = ({ data }) => {

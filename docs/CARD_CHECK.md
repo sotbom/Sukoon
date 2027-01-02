@@ -106,6 +106,15 @@ flag's colour on each side is compared with the others (`flag`), and so are thre
 Made-up cards, 3 of each: originals 0.114 to 0.135, flat copies 0.009 to 0.014, glossy copies 0.009 to 0.017, held still: not read. First limit: 0.04,
 and 1.5 times the other places. The made-up ink is strong; real ink may move less, so nobody is refused yet.
 
+**The owner's original with 0.25.3.** Flag 0.045, other places 0.004, 0.010 and 0.021: the flag did turn, and is above the first limit. It was not
+accepted only because two sides had enough pictures and three were wanted; the card was lost in 49 of 101 pictures. The share of colour was 19 %
+(57 % the time before), not far above the limit of 12 %: watch this one.
+
+**0.25.4 (D-129): the card lies flat and the phone moves.** The owner: the phone should tilt, not the card, and the frame should have the shape the
+card has from there. `seenFrom(side)` gives that shape (28 degrees aside, at 1.35 card widths), and the follower looks for the card there when it
+has lost it. `left` now means that the phone is at the left. A side counts from about half of that angle. Two sides are enough to say yes, three to
+say no. Made-up cards that jumped straight to each side, 4 of each: originals 0.065 to 0.080, copies 0.004 to 0.005.
+
 ## 4c. A trained model that is downloaded only when needed (owner's idea, 2 Jan 2027; assessed, not built)
 
 - **Fits well:** the model replaces the guessed limits of 4b. The phone asks our server for it, checks its SHA-256, keeps it, and runs it with the

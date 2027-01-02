@@ -48,12 +48,12 @@ export function openReader() {
   };
 }
 
-// Watches the card while it is leaned: first(pic, corners), then next(pic) -> { seen, done, lean }, and result().
+// Watches the card while the phone moves around it: first(pic, corners), then next(pic, corners of the frame) -> { seen, done, lean }, and result().
 export function openWatcher() {
   const { ask, close } = helper(new URL('./card-tilt-worker.js', import.meta.url));
   return {
     first: (pic, corners) => ask('first', { pic, corners }, [pic.data.buffer]),
-    next: (pic) => ask('next', { pic }, [pic.data.buffer]),
+    next: (pic, frame) => ask('next', { pic, frame }, [pic.data.buffer]),
     result: () => ask('result'), close,
   };
 }

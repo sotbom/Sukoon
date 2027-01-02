@@ -1,8 +1,8 @@
 // IS IT THE ORIGINAL CARD? (D-127) Signs a phone camera can see, without internet. Pure functions: no screen, no camera.
 //   1. place   the number and the dates sit in the two rows of a CNIC, and not in a list on paper
 //   2. colour  the picture is not black and white
-//   3. shine   when the card is tilted, the flag at the top right of the front turns from green to gold (owner, 2 Jan
-//              2027). The card is leaned to four sides, one after the other, and only the flag's colour is compared. The EU's register of documents (PRADO, PAK-BO-02001) also lists an ink
+//   3. shine   seen from another side, the flag at the top right of the front turns from green to gold (owner, 2 Jan
+//              2027). The card lies flat, the phone looks at it from four sides, and only the flag's colour is compared. The EU's register of documents (PRADO, PAK-BO-02001) also lists an ink
 //              that turns from gold to green, and a hologram-like mark, on the front.
 //              A colour copy or a picture on a screen keeps the same colours at every angle.
 // None of this proves that NADRA made the card, and a genuine card can fail it (worn, dim light, held too still). So a
@@ -103,8 +103,13 @@ export function follower(pic, at) {
   }
   for (let a = 0; a < 8; a++) M[a][a] *= 1.001;
   const g = new Float32Array(W * H); let lost = 0;
-  const miss = () => { if (++lost >= 3) m = first; return null; };   // lost for a while: look again where the card began
-  return (next) => {
+  // `guess`: the matrix of the frame on the screen, where the card should be. It is tried when the last place does not do.
+  return (next, guess) => {
+    const f = from(next, m) || (guess && from(next, guess));
+    if (f) { m = f.m; lost = 0; } else if (++lost >= 3) m = first;   // lost for a while: look again where the card began
+    return f;
+  };
+  function from(next, m) {
     let n = m, like = -1;
     // First a slide, for a hand that moved: the best match a few steps away. Then the exact place, lean and turn.
     const P0 = pattern(grey(next, m, g)); let best = -Infinity, sx = 0, sy = 0;
@@ -124,12 +129,11 @@ export function follower(pic, at) {
       }
       like = ab / Math.sqrt(aa * bb || 1);
       const s = solve(M, y); if (!s) break;
-      n = mul(n, inverse([1 + s[0], s[1], s[2], s[3], 1 + s[4], s[5], s[6], s[7], 1])); if (!n.every(Number.isFinite)) return miss();
+      n = mul(n, inverse([1 + s[0], s[1], s[2], s[3], 1 + s[4], s[5], s[6], s[7], 1])); if (!n.every(Number.isFinite)) return null;
       if (Math.max(...s.map(Math.abs)) < 5e-4) break;
     }
-    if (!(like > 0.55)) return miss();  // the next picture starts from the last good place
-    m = n; lost = 0; return { m, like };
-  };
+    return like > 0.55 ? { m: n, like } : null;
+  }
 }
 // How far it leans: how unequal the opposite sides look, and how much its shape is squeezed.
 function lean(m) {
@@ -156,13 +160,25 @@ function squares({ data, width, height }, m, [u0, v0, uw, vh], nx, ny) {
 }
 const median = (a) => { const s = a.filter((x) => x === x).sort((x, y) => x - y); return s.length ? s[s.length >> 1] : NaN; };
 
-export const SIDES = ['left', 'right', 'top', 'bottom'];     // the side of the card that goes away from the camera
-const LEAN = { x: 0.13, y: 0.085 }, HELD = 3, KEEP = 6;       // about 20 degrees, a hand's width from the phone; pictures wanted and kept on each side
+export const SIDES = ['left', 'right', 'top', 'bottom'];     // the side of the card the phone is moved to: that side looks bigger
+const LEAN = { x: 0.16, y: 0.1 }, HELD = 3, KEEP = 6;         // about half as far as the frame shows; pictures wanted and kept on each side
+// The shape of a flat card seen from one side, in 0..1 of the frame: what the eye sees from 28 degrees aside, at 1.35
+// times the width of the card. Top left, top right, bottom right, bottom left.
+export function seenFrom(side) {
+  const A = 28 * Math.PI / 180, FAR = 1.35, HIGH = 1 / 1.586, s = Math.sin(A), c = Math.cos(A);
+  const q = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]].map(([x, y]) => {
+    y *= HIGH; const z = { left: x, right: -x, top: y, bottom: -y }[side] * s, k = FAR / (FAR + z);   // z: further away
+    return side === 'left' || side === 'right' ? [x * c * k, y * k / HIGH] : [x * k, y * c * k / HIGH];
+  });
+  const mx = (Math.max(...q.map((p) => p[0])) + Math.min(...q.map((p) => p[0]))) / 2, my = (Math.max(...q.map((p) => p[1])) + Math.min(...q.map((p) => p[1]))) / 2;
+  const fit = Math.min(1, 1 / (2 * Math.max(...q.map((p) => Math.abs(p[0] - mx)))), 1.1 / (2 * Math.max(...q.map((p) => Math.abs(p[1] - my)))));
+  return q.map(([x, y]) => [0.5 + (x - mx) * fit, 0.5 + (y - my) * fit]);
+}
 // The flag, and for comparison three places of the same size, where a colour should stay as it is.
 const FLAG = [0.67, 0.04, 0.29, 0.3], OTHERS = [[0.35, 0.04, 0.29, 0.3], [0.35, 0.36, 0.29, 0.3], [0.67, 0.36, 0.29, 0.3]], FX = 18, FY = 12;
 
-// Watches the card while it is leaned to each side. watcher(first picture, held flat; where the card is in it) ->
-//   next(picture) -> { seen, done: the sides that have enough pictures, lean: how far towards each side, 1 is enough }
+// Watches the card while the phone moves to each side. watcher(first picture, from straight above; where the card is in it) ->
+//   next(picture, where the frame is in it) -> { seen, done: the sides that have enough pictures, lean: how far towards each side, 1 is enough }
 //   result()      -> numbers about colours, see below. Nothing that is written on the card.
 export function watcher(first, at) {
   const go = follower(first, at), poses = { flat: [], left: [], right: [], top: [], bottom: [] }; let zero = null, seen = 0, lost = 0;
@@ -170,11 +186,11 @@ export function watcher(first, at) {
     const all = squares(pic, m, [0.04, 0.05, 0.92, 0.9], 32, 20);
     return { middle: [0, 1].map((c) => median(Array.from({ length: 640 }, (_, i) => all[i * 2 + c]))), parts: [FLAG, ...OTHERS].map((p) => squares(pic, m, p, FX, FY)) };
   };
-  const look = (pic) => {
-    const f = go(pic); if (!f) { lost++; return { seen: false, done: done(), lean: {} }; }
+  const look = (pic, frame) => {
+    const f = go(pic, frame && matrixOf(frame)); if (!f) { lost++; return { seen: false, done: done(), lean: {} }; }
     const [top, side] = lean(f.m); seen++;
     if (!zero) { zero = [top, side]; poses.flat.push({ far: 0, ...colours(pic, f.m) }); return { seen: true, done: [], lean: {} }; }
-    const x = (side - zero[1]) / LEAN.x, y = (top - zero[0]) / LEAN.y, far = { left: x, right: -x, top: -y, bottom: y };
+    const x = (side - zero[1]) / LEAN.x, y = (top - zero[0]) / LEAN.y, far = { left: -x, right: x, top: y, bottom: -y };
     for (const s of SIDES) if (far[s] >= 1 && far[s] >= Math.max(...SIDES.map((o) => far[o])) - 1e-9) {
       poses[s].push({ far: far[s], ...colours(pic, f.m) }); poses[s].sort((a, b) => b.far - a.far); poses[s].length = Math.min(KEEP, poses[s].length);
     }
@@ -217,10 +233,12 @@ function compare(poses) {
   [out.flag, ...out.others] = moved; return out;
 }
 // A first guess from made-up cards, until real cards and real copies are measured (V-16).
+// The owner's original, seen from two sides: flag 0.045, others 0.004 to 0.021 (0.25.3).
 export const ENOUGH = { sides: 3, flag: 0.04, times: 1.5 };
 export function shine(s) {
-  if (!s || SIDES.filter((k) => s.sides[k] >= HELD).length < ENOUGH.sides) return 'unread';   // not leaned enough: try again
-  return s.flag >= ENOUGH.flag && s.flag >= ENOUGH.times * median(s.others) ? 'ok' : 'no';
+  const sides = s ? SIDES.filter((k) => s.sides[k] >= HELD).length : 0;
+  if (sides >= 2 && s.flag >= ENOUGH.flag && s.flag >= ENOUGH.times * median(s.others)) return 'ok';
+  return sides < ENOUGH.sides ? 'unread' : 'no';   // not seen from enough sides: try again
 }
 
 // Where a point of the picture is on the flat card (0..1): the other way round from flatten().
