@@ -5,11 +5,13 @@ import { S, mayUnlock } from '../store.js';
 import { openReader, inPicture } from '../card.js';
 
 const SIDES = {
-  front: ['Front of the card', 'Fit the card inside the frame. Keep it flat, and away from bright light.'],
+  front: ['Front of the card', 'Your original card, not a copy. Fit it inside the frame.'],
+  tilt: ['Now tilt it slowly', 'Left and right, then up and down. Keep the whole card in view.'],
   back: ['Now the back', 'Turn the card over. The square code must be sharp.'],
 };
 const WORDS = { number: 'CNIC number', gender: 'Gender and number agree', person: 'Same as in your profile', adult: '18 or older', dates: 'Dates make sense',
-  current: 'Not expired', code: 'The code on the back matches the front', second: 'The number under the code matches' };
+  current: 'Not expired', code: 'The code on the back matches the front', second: 'The number under the code matches',
+  place: 'Everything is in its place', colour: 'In colour', shine: 'The flag and map change colour' };
 const TELL = { ok: 'Yes', no: 'No', unread: 'Not read', unknown: 'New to us' };
 
 // What to say, and which side to take again (null: none).
@@ -19,8 +21,10 @@ export function verdict({ steps: s, result, codeFound }) {
   if (s.adult === 'no') return ['Sukoon is for adults', 'The date of birth on this card is less than 18 years ago.', null];
   if (s.person === 'no') return ['This card does not fit your profile', 'The card and your profile say different things about being a woman or a man. Use your own card.', 'front'];
   if (result === 'no') return ['The two sides do not match', 'Take both sides of the same card. If they are, the picture may have been misread: try again in better light.', 'front'];
+  if (result === 'original') return ['Please use your original card', 'This looks like a copy. Keeping a copy is fine, but Sukoon needs the original. If this is the original, try again in brighter light, and tilt it a little more.', 'front'];
   if (s.number === 'unread' || s.dates === 'unread' || s.adult === 'unread' || s.current === 'unread') return ['The front was not clear', 'Hold the phone still, closer, and without glare.', 'front'];
-  if (result === 'partly') return ['Your card was read', 'The code on the back is of a kind Sukoon does not know yet. That is not a problem with your card.', null];
+  if (s.shine === 'unread' && s.code !== 'unread' && s.second !== 'unread') return ['Tilt the card a little more', 'Take the front again. Then tilt it slowly to each side, in good light, so that the flag and the map change colour.', 'front'];
+  if (result === 'partly') return ['Your card was read', 'Something on it is new to Sukoon, such as another kind of code. That is not a problem with your card.', null];
   return ['The back was not clear', codeFound ? 'The number under the square code could not be read. Hold the phone still, and a little closer.' : 'The square code could not be read. Hold the phone still, and a little closer.', 'back'];
 }
 
@@ -30,17 +34,17 @@ export function Cnic() {
     h('header', { class: 'top set-top' },
       h('button', { class: 'icon-btn', 'aria-label': 'Back', onclick: () => back('#settings-testing'), html: icon('back') }), h('h1', { tabindex: '-1' }, 'Check my card')),
     body);
-  let reader = null, stream = null, shade = null, frontRead = null, gone = false;
+  let reader = null, stream = null, shade = null, frontRead = null, tilted = null, gone = false;
   const said = { woman: 'F', man: 'M' }[S.profile.gender] || null;
 
   const stopCamera = () => { stream?.getTracks().forEach((t) => t.stop()); stream = null; shade?.remove(); shade = null; };
-  const closeReader = () => { reader?.close(); reader = null; frontRead = null; };
+  const closeReader = () => { reader?.close(); reader = null; frontRead = tilted = null; };
   el.onHide = () => { gone = true; stopCamera(); closeReader(); document.removeEventListener('visibilitychange', away); };
   // The camera does not stay open behind another app.
   const away = () => { if (document.hidden && stream) { stopCamera(); intro(); } };
   document.addEventListener('visibilitychange', away);
 
-  const say = (title, text, ...more) => body.replaceChildren(h('div', { class: 'cn-say', role: 'status' }, h('h2', {}, title), h('p', { class: 'lead' }, text)), ...more.filter(Boolean));
+  const say = (title, text, ...more) => { body.scrollTop = 0; body.replaceChildren(h('div', { class: 'cn-say', role: 'status' }, h('h2', {}, title), h('p', { class: 'lead' }, text)), ...more.filter(Boolean)); };
   const problem = (e) => {
     stopCamera(); closeReader(); if (gone) return;
     const no = e?.name === 'NotAllowedError', none = e?.name === 'NotFoundError';
@@ -57,15 +61,44 @@ export function Cnic() {
   function intro() {
     if (!mayUnlock()) return say('Not open yet', 'The card check is being tried by admins and testers first.');
     warm();   // the reader starts while the person reads this
-    say('Two pictures, read on your phone', 'Have your CNIC ready, in good light. You take the front, then the back.',
+    say('Your card, read on your phone', 'Have your original CNIC ready, in good light. You take the front, tilt it for a few seconds, then take the back.',
       h('ul', { class: 'plain cn-plain' },
         h('li', {}, 'Your phone reads the card by itself, even without internet.'),
         h('li', {}, 'This is a trial: nothing is saved, and nothing is sent to anyone.'),
-        h('li', {}, 'It checks that the two sides agree and that the card has not expired. It cannot show that NADRA made the card.')),
+        h('li', {}, 'It checks that the two sides agree, that the card has not expired, and that it does not look like a copy. It cannot show that NADRA made the card.')),
       h('button', { class: 'btn btn-primary', onclick: () => take('front') }, 'Start'));
   }
 
+  // What is in the frame now, with a little room around it, no wider than `most`.
+  function grab(video, frame, room = 0.1, most = 4000) {
+    const f = frame.getBoundingClientRect(), v = video.getBoundingClientRect();
+    const { cut, corners } = inPicture({ x: f.x - v.x, y: f.y - v.y, width: f.width, height: f.height }, v, { width: video.videoWidth, height: video.videoHeight }, room);
+    const k = Math.min(1, most / cut.width), c = document.createElement('canvas'); c.width = Math.round(cut.width * k); c.height = Math.round(cut.height * k);
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(video, cut.x, cut.y, cut.width, cut.height, 0, 0, c.width, c.height);
+    const d = x.getImageData(0, 0, c.width, c.height); c.width = c.height = 0;
+    return { pic: { data: d.data, width: d.width, height: d.height }, corners: corners.map((p) => p.map((q) => q * k)) };
+  }
+  // The card is tilted for some seconds while small pictures are taken: with the torch first, then without.
+  const PICTURES = 28, EVERY = 210;
+  async function film(video, frame) {
+    const mine = shade, [title, hint] = SIDES.tilt, bar = h('i');
+    mine.setAttribute('aria-label', title);
+    mine.querySelector('.cn-top b').textContent = title; mine.querySelector('.cn-top p').textContent = hint;
+    mine.querySelector('.cn-low').replaceChildren(h('div', { class: 'cn-film', role: 'status', 'aria-label': hint }, bar));
+    frame.classList.add('tilt'); light?.(true);
+    const pics = []; let corners = null;
+    for (let i = 0; i < PICTURES; i++) {
+      await new Promise((ok) => setTimeout(ok, i ? EVERY : 700));
+      if (shade !== mine) return null;   // closed, or the front was not clear
+      if (i === PICTURES / 2) light?.(false);
+      const g = grab(video, frame, 0.25, 600); corners ??= g.corners; pics.push(g.pic);
+      bar.style.transform = `scaleX(${(i + 1) / PICTURES})`;
+    }
+    return { pics, corners };
+  }
+
   // The live camera, whole screen, with a frame the shape of a card. There is no way to choose a saved picture.
+  let light = null;   // the phone's torch: null where there is none
   async function take(side) {
     try {
       warm();
@@ -77,7 +110,8 @@ export function Cnic() {
       const frame = h('div', { class: 'cn-frame ' + side, 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i'));
       const press = h('button', { class: 'cn-press', 'aria-label': 'Take the picture', disabled: true });
       const track = stream.getVideoTracks()[0]; let lit = false;
-      const lamp = track.getCapabilities?.().torch && h('button', { class: 'cn-lamp', 'aria-pressed': 'false', onclick: () => { lit = !lit; lamp.setAttribute('aria-pressed', String(lit)); track.applyConstraints({ advanced: [{ torch: lit }] }).catch(() => {}); } }, 'Light');
+      light = track.getCapabilities?.().torch ? (on) => track.applyConstraints({ advanced: [{ torch: on }] }).catch(() => {}) : null;
+      const lamp = light && h('button', { class: 'cn-lamp', 'aria-pressed': 'false', onclick: () => { lit = !lit; lamp.setAttribute('aria-pressed', String(lit)); light(lit); } }, 'Light');
       shade?.remove();
       shade = h('div', { class: 'cn-cam', role: 'dialog', 'aria-label': title }, video, frame,
         h('div', { class: 'cn-top' }, h('button', { class: 'icon-btn', 'aria-label': 'Close the camera', onclick: () => { stopCamera(); closeReader(); intro(); }, html: icon('back') }), h('div', {}, h('b', {}, title), h('p', {}, hint))),
@@ -87,34 +121,43 @@ export function Cnic() {
       video.play().catch(() => {});
       press.onclick = () => {
         press.disabled = true; haptic('light');
-        const f = frame.getBoundingClientRect(), v = video.getBoundingClientRect();
-        const { cut, corners } = inPicture({ x: f.x - v.x, y: f.y - v.y, width: f.width, height: f.height }, v, { width: video.videoWidth, height: video.videoHeight });
-        const c = document.createElement('canvas'); c.width = cut.width; c.height = cut.height;
-        const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(video, cut.x, cut.y, cut.width, cut.height, 0, 0, cut.width, cut.height);
-        const d = x.getImageData(0, 0, cut.width, cut.height); c.width = c.height = 0;
-        taken(side, { data: d.data, width: d.width, height: d.height }, corners);
+        const { pic, corners } = grab(video, frame);
+        taken(side, pic, corners, video, frame);
       };
     } catch (e) { problem(e); }
   }
 
   // The front is read while the person turns the card over, so there is less to wait for at the end.
-  async function taken(side, pic, corners) {
+  async function taken(side, pic, corners, video, frame) {
     const mine = reader;
     try {
       if (side === 'front') {
         frontRead = mine.front(pic, corners);
         // Not clear: say so at once, and not after the back has been taken too.
         frontRead.then((r) => { if (!r.read && !gone && mine === reader) { stopCamera(); closeReader(); unclear(); } }).catch(() => {});
+        const f = await film(video, frame);
+        if (!f || gone || mine !== reader) return;
+        tilted = mine.tilt(f.pics, f.corners); tilted.catch(() => {});
+        haptic('light');
         return take('back');
       }
       stopCamera();
       say('Reading your card…', 'This takes a few seconds. Nothing leaves your phone.', h('div', { class: 'cn-wait', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')));
-      await frontRead;
+      await frontRead; await tilted;
       const r = await mine.back(pic, corners, said);
       if (!gone && mine === reader) result(r);
     } catch (e) { if (!gone && mine === reader) problem(e); }
   }
 
+  // For setting the limits during the trial: places, shares and counts. Nothing that is written on the card.
+  async function copyNumbers(r, btn) {
+    const pc = (p) => (p ? p.map((v) => Math.round(v * 100)).join(',') : '-'), n = r.numbers, t = n.tilt || {};
+    const text = ['Sukoon card trial 0.25', 'result ' + r.result, ...Object.entries(r.steps).map(([k, v]) => k + ' ' + v),
+      `places: number ${pc(n.front.number)} born ${pc(n.front.born)} issued ${pc(n.front.issued)} expires ${pc(n.front.expires)}`, `code: ${n.code ? n.code.map(pc).join(' to ') : '-'}`,
+      `colour ${Math.round(n.colour * 100)}`, `tilt: seen ${t.seen ?? '-'} leaned ${t.leaned?.toFixed(3) ?? '-'} changed ${t.changed ?? '-'} slightly ${t.slightly ?? '-'}`].join('\n');
+    try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; }
+    catch { btn.replaceWith(h('pre', { class: 'cn-numbers' }, text)); }
+  }
   const unclear = () => say('The front was not clear', 'Hold the phone still, closer, and without glare.',
     h('button', { class: 'btn btn-primary', onclick: () => take('front') }, 'Take the front again'));
   function result(r) {
@@ -126,6 +169,7 @@ export function Cnic() {
       h('ul', { class: 'cn-steps' }, Object.entries(r.steps).map(([k, v]) => h('li', { class: v }, h('span', {}, WORDS[k]), h('b', {}, TELL[v])))),
       again && h('button', { class: 'btn btn-primary', onclick: () => take(again) }, again === 'back' ? 'Take the back again' : 'Take the pictures again'),
       h('button', { class: 'btn btn-quiet', onclick: () => { closeReader(); back('#settings-testing'); } }, 'Done'),
+      r.numbers && h('button', { class: 'btn-link', onclick: (e) => copyNumbers(r, e.currentTarget) }, 'Copy the test numbers'),
       h('p', { class: 'fineprint' }, 'A trial. Nothing was saved or sent. This is not a check by NADRA.'));
   }
   intro();

@@ -78,6 +78,7 @@ Severity: **S1** must fix before any outside tester · **S2** fix before a wider
 | V-12 | An account made **offline** before 0.12.1 (shown in Me as "Your account is created when you are next online") can no longer be created on the server, because a new account needs the Turnstile check, which only the create-account screen has. Such a phone keeps working offline; to get onto the server, remove the account from the phone (Me) and create a new one. Very unlikely in the pilot. |
 | V-13 | `tests/browser-update.mjs` fails on main since 0.16.0: it expects the app to be version 0.15.0. The app itself is fine. |
 | V-14 | The CNIC rules (`www/js/cnic.js`, D-125) were shown to work on made-up cards and on one real card (the owner's, 1 Jan). Other cards may hold another kind of code: they get "partly", never a refusal. A careful fake with matching numbers passes: see `docs/CARD_CHECK.md` section 4. |
+| V-15 | The signs of an original card (0.25.0, D-127) have limits guessed from made-up cards. A genuine card may be asked for again, and a copy may pass, until real ones are measured. |
 | V-08 | Test coverage of scripts 01 and 02 exists only as earlier local runs; not stored in the folder. |
 
 ## E. Already fixed (history, for context)

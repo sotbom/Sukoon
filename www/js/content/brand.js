@@ -4,5 +4,5 @@ export const BRAND = {
   name: 'Sukoon',
   ur: 'سکون',
   tagline: 'Prepare your heart, then meet your match.',
-  version: '0.24.0',
+  version: '0.25.0',
 };
