@@ -90,6 +90,7 @@ All v0.6 and v0.7 features for real people are **Tested and not Verified**. The 
 | Forgotten password with account recovery | Planned | n/a | – | The app erases only the phone. The server account stays as an orphan. |
 | CNIC check on the phone, with a mark against repeat offenders (D-125, D-126) | In Progress | testers | 0.24.0 | The trial in the app: live camera, both sides read on the phone, nothing saved or sent (`tests/browser-cnic.mjs`, pretend camera). The owner read a real CNIC with 0.24.0 on a phone (2 Jan). Missing: more real cards, the server part. |
 | The card check asks for the original: place, colour and the green to gold tilt, guided, on the flag (D-127 to D-129) | Tested | testers | 0.25.4 | The owner's original was not accepted by 0.25.0 (V-16); 0.25.1 refuses nobody until the limits are measured. Made-up cards only (`tests/card-original.test.mjs`, `tests/browser-cnic.mjs`). The limits need numbers from real cards and real copies. |
+| CNIC training tool on the owner's computer: crop, cover, correct the reading, original or copy, edited text (D-130) | Tested | owner | none (tool) | Made-up cards only, on Linux. Not run on Windows. The app does not use the model yet. |
 | Live selfie compared with the card or photos | Planned | n/a | – | Owner, 1 Jan: later, after thorough testing. |
 | Checking a wali's identity | Planned | n/a | – | Owner, 1 Jan: later, after research. |
 | 18+ gate | Partially Implemented | n/a | 0.7 | Exists: a self-declared tick in the "appear" sheet. Missing: any check of age. |

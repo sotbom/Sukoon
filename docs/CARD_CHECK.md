@@ -115,7 +115,11 @@ card has from there. `seenFrom(side)` gives that shape (28 degrees aside, at 1.3
 has lost it. `left` now means that the phone is at the left. A side counts from about half of that angle. Two sides are enough to say yes, three to
 say no. Made-up cards that jumped straight to each side, 4 of each: originals 0.065 to 0.080, copies 0.004 to 0.005.
 
-## 4c. A trained model that is downloaded only when needed (owner's idea, 2 Jan 2027; assessed, not built)
+## 4c. A trained model that is downloaded only when needed (owner's idea, 2 Jan 2027)
+
+**Changed by the owner the same day (D-130):** the model learns the whole card, front and back, and is trained only on the owner's own computer,
+so no picture is sent to us. The tool is built: [CARD_TRAINING.md](CARD_TRAINING.md). Running its model in the app is not built. The points below are the
+first assessment; the privacy point about sending cut-outs is replaced.
 
 - **Fits well:** the model replaces the guessed limits of 4b. The phone asks our server for it, checks its SHA-256, keeps it, and runs it with the
   ONNX Runtime that is already in the app. A better model needs no new APK.
