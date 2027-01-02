@@ -92,6 +92,12 @@ turned away about 9 of 100 genuine cards when set to miss 5 of 100 fakes (https:
 originals and copies, `original` is only said on the screen and refuses nobody. The test numbers now also give the tilt with and without the torch,
 the share of clear colour, and where on the card (6 by 4 squares) the small changes are.
 
+**First numbers from a real card (2 Jan, 0.25.1; the message did not say which card, taken to be the original).** Read, in place and in colour; the
+number at 39,78, birth 59,77, issue 36,88, expiry 59,88, the code from 71,21 to 86,42 (hundredths of the card). All 28 pictures followed, tilted
+well (0.433), but only 4 squares changed (limit 10), 18 slightly, 11 of those in the top right corner. Only 7 % of the squares had a clear colour,
+so most of the card was not judged at all. 0.25.2 adds `swing` and a 12 by 8 map: how far each square's colour moves sideways, pale print
+included. On made-up cards the map finds the marks, but the counts of originals and copies overlap, so it decides nothing yet.
+
 ## 4c. A trained model that is downloaded only when needed (owner's idea, 2 Jan 2027; assessed, not built)
 
 - **Fits well:** the model replaces the guessed limits of 4b. The phone asks our server for it, checks its SHA-256, keeps it, and runs it with the
