@@ -88,6 +88,26 @@ turned away about 9 of 100 genuine cards when set to miss 5 of 100 fakes (https:
 **What still passes.** A fake made with colour-changing ink or film. A real card that belongs to someone else. A changed app.
 **Left out:** the chip (a phone cannot be relied on to read it), marks that need ultraviolet light, tiny print and printing dots (ordinary phone cameras do not show them reliably).
 
+**0.25.1, V-16.** 0.25.0 did not accept the owner's original card, and we do not know yet which sign failed. Until the limits are set from real
+originals and copies, `original` is only said on the screen and refuses nobody. The test numbers now also give the tilt with and without the torch,
+the share of clear colour, and where on the card (6 by 4 squares) the small changes are.
+
+## 4c. A trained model that is downloaded only when needed (owner's idea, 2 Jan 2027; assessed, not built)
+
+- **Fits well:** the model replaces the guessed limits of 4b. The phone asks our server for it, checks its SHA-256, keeps it, and runs it with the
+  ONNX Runtime that is already in the app. A better model needs no new APK.
+- **Size (estimate):** EfficientNetV2-B0 has about 7 million weights: about 7 MB at 8 bits, 28 MB at 32.
+- **Pictures:** one study added a new country with five people's cards and under 100 pictures (wrongly refused or passed: 2.1 % and 5.3 %), but on
+  top of a large base of ID cards from other countries (arXiv 2409.06842). Starting plan, our own guess: 30 to 50 originals for a first try,
+  each with a colour print, a laminated copy and a picture on a screen, on several phones; a few hundred cards before it may refuse anyone.
+  Whole cards must be kept apart between training and testing.
+- **Privacy:** never collect whole cards. Small pieces with the personal fields blacked out can train a model (arXiv 2508.11716, 64 x 64 points:
+  8.6 % wrong with the fields hidden in part, 17.9 % fully hidden, 4.0 % not hidden). So the phone would cut out only the flag and the map, during
+  the tilt, show them to the volunteer, and send them only after a clear yes. No number, name, date, face or code.
+- **Licence:** the public sets and models must be checked before use; several are for research only.
+- **Limit:** anyone can take the model out of the app, and a changed app can lie about its answer. The report needs the one-time challenge and the
+  app check of section 5 all the same. An encrypted report alone does not prove it.
+
 ## 5. Sending "ok" so that it is hard to copy
 
 A key inside the app can be taken out of the app, so encrypting each "ok" is not enough alone. Planned:
