@@ -172,12 +172,13 @@ export function Cnic() {
   }
 
   // For setting the limits during the trial: places, shares and counts. Nothing that is written on the card.
-  async function copyNumbers(r, btn) {
+  async function copyNumbers(r, btn, which) {
     const pc = (p) => (p ? p.map((v) => Math.round(v * 100)).join(',') : '-'), n = r.numbers, t = n.tilt || {};
-    const text = ['Sukoon card trial 0.25.1', 'result ' + r.result, ...Object.entries(r.steps).map(([k, v]) => k + ' ' + v),
+    const text = ['Sukoon card trial 0.25.2', 'this was ' + which, 'result ' + r.result, ...Object.entries(r.steps).map(([k, v]) => k + ' ' + v),
       `places: number ${pc(n.front.number)} born ${pc(n.front.born)} issued ${pc(n.front.issued)} expires ${pc(n.front.expires)}`, `code: ${n.code ? n.code.map(pc).join(' to ') : '-'}`,
       `colour ${Math.round(n.colour * 100)}`, `tilt: seen ${t.seen ?? '-'} leaned ${t.leaned?.toFixed(3) ?? '-'} changed ${t.changed ?? '-'} slightly ${t.slightly ?? '-'}`,
-      `torch ${t.torch ?? '-'} plain ${t.plain ?? '-'} clear ${pc(t.clear == null ? null : [t.clear])} where ${t.where?.join(',') ?? '-'}`].join('\n');
+      `torch ${t.torch ?? '-'} plain ${t.plain ?? '-'} clear ${pc(t.clear == null ? null : [t.clear])} where ${t.where?.join(',') ?? '-'}`,
+      `swing ${t.swing?.join(',') ?? '-'}`, ...(t.map || [])].join('\n');
     try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; }
     catch { btn.replaceWith(h('pre', { class: 'cn-numbers' }, text)); }
   }
@@ -192,7 +193,9 @@ export function Cnic() {
       h('ul', { class: 'cn-steps' }, Object.entries(r.steps).map(([k, v]) => h('li', { class: v }, h('span', {}, WORDS[k]), h('b', {}, TELL[v])))),
       again && h('button', { class: 'btn btn-primary', onclick: () => take(again) }, again === 'back' ? 'Take the back again' : 'Take the pictures again'),
       h('button', { class: 'btn btn-quiet', onclick: () => { closeReader(); back('#settings-testing'); } }, 'Done'),
-      r.numbers && h('button', { class: r.result === 'original' || r.steps.shine === 'unread' ? 'btn btn-quiet' : 'btn-link', onclick: (e) => copyNumbers(r, e.currentTarget) }, 'Copy the test numbers'),
+      r.numbers && h('p', { class: 'fineprint' }, 'For the trial: which card was this? The test numbers are copied, without anything that is written on the card.'),
+      r.numbers && h('button', { class: 'btn btn-quiet', onclick: (e) => copyNumbers(r, e.currentTarget, 'the original') }, 'Copy numbers: the original'),
+      r.numbers && h('button', { class: 'btn btn-quiet', onclick: (e) => copyNumbers(r, e.currentTarget, 'a copy') }, 'Copy numbers: a copy'),
       h('p', { class: 'fineprint' }, 'A trial. Nothing was saved or sent. This is not a check by NADRA.'));
   }
   intro();

@@ -175,7 +175,7 @@ export function shineOf(pics, at) {
   // The rest only helps to set the limits during the trial: each half by itself, the share of squares with a clear
   // colour, and where on the card the small changes are (6 across, 4 down).
   const clear = hue.reduce((n, h) => n + h.reduce((a, x) => a + (x === x), 0), 0) / (hue.length * CW * CH);
-  return { seen: frames.length, leaned, ...all, torch: part(true), plain: part(false), clear };
+  return { seen: frames.length, leaned, ...all, torch: part(true), plain: part(false), clear, ...swingOf(frames, middle, base, early) };
 }
 function count(hue) {
   let changed = 0, slightly = 0; const where = new Array(24).fill(0);
@@ -195,6 +195,38 @@ function count(hue) {
     if (some >= 2) { slightly++; where[(j * 4 / CH | 0) * 6 + (i * 6 / CW | 0)]++; }
   }
   return { changed, slightly, where };
+}
+// The same question for pale print (V-16: on the owner's card only 7 % of the squares had a clear colour). Not "did the
+// colour turn from one clear colour to another", but how far it moved sideways, to another colour. White glare only moves
+// a colour towards grey, so it counts for little. Pictures with and without the torch are not compared: the torch itself
+// has another colour. For the trial numbers only, until real cards and copies show where the limit is.
+// -> { swing: how many squares moved by more than 1, 2, 3, 4 and 6 hundredths, map: 8 rows of 12 letters, a (still) to j }
+function swingOf(frames, middle, base, early) {
+  const N = CW * CH, F = frames.map((f) => {
+    const mm = middle(f), o = new Float32Array(N * 2);
+    for (let i = 0; i < N; i++) { const r = f[i * 2] - mm[0] + base[0] - 1 / 3, g = f[i * 2 + 1] - mm[1] + base[1] - 1 / 3; o[i * 2] = 2 * r + g; o[i * 2 + 1] = g * 1.732; }
+    return o;
+  });
+  const side = (x, y, u, v) => { const a = Math.hypot(x, y), b = Math.hypot(u, v), m = Math.max(a, b); return m < 1e-6 ? 0 : x * u + y * v < 0 ? m : Math.abs(x * v - y * u) / m; };
+  const swing = [0, 0, 0, 0, 0], cells = Array.from({ length: 96 }, () => []);
+  for (let j = 1; j < CH - 1; j++) for (let i = 1; i < CW - 1; i++) {
+    const k = j * CW + i; let best = 0;
+    for (let a = 0; a < F.length; a++) {
+      const x = F[a][k * 2], y = F[a][k * 2 + 1]; if (x !== x) continue; let one = 0, two = 0;   // the second largest, so that one bad picture does not count
+      for (let b = 0; b < F.length; b++) {
+        if (early[a] !== early[b] || a === b) continue;
+        let near = Infinity;   // a small slip in following the card shows a neighbour's colour: that is no change
+        for (const d of [0, 1, -1, CW, -CW, CW + 1, CW - 1, 1 - CW, -CW - 1]) { const u = F[b][(k + d) * 2], v = F[b][(k + d) * 2 + 1]; if (u === u) near = Math.min(near, side(x, y, u, v)); }
+        if (near === Infinity) continue;
+        if (near > one) { two = one; one = near; } else if (near > two) two = near;
+      }
+      best = Math.max(best, two);
+    }
+    [0.01, 0.02, 0.03, 0.04, 0.06].forEach((l, q) => { if (best > l) swing[q]++; });
+    cells[(j * 8 / CH | 0) * 12 + (i * 12 / CW | 0)].push(best);
+  }
+  const letter = (c) => 'abcdefghij'[Math.min(9, Math.floor((median(c) || 0) * 100))];
+  return { swing, map: Array.from({ length: 8 }, (_, r) => cells.slice(r * 12, r * 12 + 12).map(letter).join('')) };
 }
 export const ENOUGH = { seen: 8, leaned: 0.08, changed: 10 };
 export function shine(s) {

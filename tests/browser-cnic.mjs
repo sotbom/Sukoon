@@ -99,7 +99,7 @@ try {
   const t1 = Date.now();
   await page.locator('.cn-steps').waitFor({ timeout: 60000 }); await wait(400);
   assert.equal(await camera(() => window.__camera.open), 0, 'the camera is off when the result shows');
-  if (real) { await page.getByRole('button', { name: 'Copy the test numbers' }).click(); await wait(200); console.log(await page.locator('.cn-numbers').innerText().catch(() => page.evaluate(() => navigator.clipboard.readText()))); }
+  if (real) { await page.getByRole('button', { name: 'Copy numbers: the original' }).click(); await wait(200); console.log(await page.locator('.cn-numbers').innerText().catch(() => page.evaluate(() => navigator.clipboard.readText()))); }
   if (real) { console.log('front + back', Date.now() - t0, 'ms; waited after the back', Date.now() - t1, 'ms;', await heading(), (await page.locator('.cn-steps').innerText()).replace(/\n+/g, ' ')); await shot('cnic-real'); }
   else {
     assert.equal(await heading(), 'The back was not clear'); await shot('cnic-again');
@@ -108,7 +108,7 @@ try {
     await page.getByText('Your card was read').waitFor(); await shot('cnic-ok');
     assert.equal(await page.locator('.cn-steps .ok').count(), 11);
     // the test numbers hold places and counts only
-    await page.getByRole('button', { name: 'Copy the test numbers' }).click(); await wait(200);
+    await page.getByRole('button', { name: 'Copy numbers: the original' }).click(); await wait(200);
     assert.ok(!/[0-9]{5}/.test(await page.locator('.cn').innerText()), 'no long number');
     // it may be a copy: said without blame, and not refused during the trial
     await page.getByRole('button', { name: 'Done' }).click(); await wait(900); await page.evaluate(() => { location.hash = '#cnic'; }); await wait(700);

@@ -56,6 +56,9 @@ test('ink that turns from gold to green is seen; a copy, a glossy copy and a sti
   assert.equal(shine(gloss), 'no', JSON.stringify(gloss));
   assert.equal(shine(still), 'unread', JSON.stringify(still));
   assert.equal(shine(null), 'unread');
+  // the trial numbers say where: the patch of ink is in columns 8 to 10 and rows 3 to 5 of the 12 by 8 map
+  assert.ok(real.swing[4] > 40 && copy.swing[4] < 5, JSON.stringify([real.swing, copy.swing]));
+  assert.equal(real.map.length, 8); assert.match(real.map[3].slice(8, 9), /[f-j]/); assert.match(copy.map.join(''), /^[ab]{96}$/);
 });
 
 test('a black and white copy has no colour', () => {
