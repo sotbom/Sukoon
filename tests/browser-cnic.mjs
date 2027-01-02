@@ -10,17 +10,19 @@ const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright')
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../www'), real = process.env.CARD_READER;
 const pictures = (process.env.CARD_PICTURES || '').split(',');
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.ttf': 'font/ttf', '.woff2': 'font/woff2' };
-const STUB = `let n = 0; const good = { number: 'ok', gender: 'ok', person: 'ok', adult: 'ok', dates: 'ok', current: 'ok', code: 'ok', second: 'ok' };
+const STUB = `let n = 0; const good = { number: 'ok', gender: 'ok', person: 'ok', adult: 'ok', dates: 'ok', current: 'ok', code: 'ok', second: 'ok', place: 'ok', colour: 'ok', shine: 'ok' }, numbers = { front: {}, colour: .9, tilt: { seen: 20, leaned: .2, changed: 30, slightly: 40 } }; let bad = false;
 self.onmessage = ({ data }) => { const d = data; let a = true;
-  if (d.what !== 'start' && (d.pic.width < 300 || d.corners.length !== 4)) return self.postMessage({ id: d.id, error: 'bad picture' });
+  if (d.what === 'tilt') { if (d.pics.length !== 28 || d.pics.some((p) => p.width > 601 || p.width !== d.pics[0].width)) bad = true; return self.postMessage({ id: d.id, answer: true }); }
+  if (d.what !== 'start' && (bad || d.pic.width < 300 || d.corners.length !== 4)) return self.postMessage({ id: d.id, error: 'bad picture' });
   if (d.what === 'front') a = { read: d.pic.data[0] > 0 };
-  if (d.what === 'back') a = n++ === 0 ? { steps: { ...good, code: 'unread', second: 'unread' }, result: 'unread', codeFound: false } : { steps: good, result: 'ok', codeFound: true };
+  if (d.what === 'back') a = n++ === 0 ? { steps: { ...good, code: 'unread', second: 'unread' }, result: 'unread', codeFound: false } : d.pic.data[0] === 255 && d.pic.data[1] === 0 ? { steps: { ...good, shine: 'no' }, result: 'original', codeFound: true } : { steps: good, result: 'ok', codeFound: true, numbers };
   self.postMessage({ id: d.id, answer: a }); };`;
 const server = createServer(async (req, res) => {
   try {
     const path = new URL(req.url, 'http://local').pathname;
     if (!real && path === '/js/card-worker.js') { res.setHeader('Content-Type', 'text/javascript'); return res.end(STUB); }
     if (path.startsWith('/card-reader/')) return res.end(real ? await readFile(resolve(real, path.slice(13))) : 'x');
+    if (/^\/film\d+$/.test(path)) return res.end(await readFile(process.env.CARD_FILM + path.slice(5) + '.jpg'));
     if (/^\/picture[01]$/.test(path)) return res.end(await readFile(pictures[path.slice(-1)]));
     const file = resolve(root, '.' + (path === '/' ? '/index.html' : path));
     if (!file.startsWith(root + '/')) throw Error();
@@ -41,7 +43,7 @@ const shot = async (name) => { if (process.env.SCREENSHOTS_DIR) await page.scree
 await page.addInitScript(({ real }) => {
   const c = document.createElement('canvas'); c.width = 1440; c.height = 2560;
   window.__camera = { open: 0, deny: false, side: 0, pics: [] };
-  const draw = () => { const x = c.getContext('2d'), p = window.__camera.pics[window.__camera.side]; if (window.__camera.blank) { x.fillStyle = '#000'; x.fillRect(0, 0, 1440, 2560); } else if (p) x.drawImage(p.img, ...p.at); else { x.fillStyle = '#566'; x.fillRect(0, 0, 1440, 2560); x.fillStyle = '#dec'; x.fillRect(100, 750, 1240, 780); } };
+  const draw = () => { const x = c.getContext('2d'), p = window.__camera.pics[window.__camera.side]; if (window.__camera.red) { x.fillStyle = '#f00'; x.fillRect(0, 0, 1440, 2560); } else if (window.__camera.film && document.querySelector('.cn-film')) { const f = window.__camera.film; x.drawImage(f[Math.min(f.length - 1, (window.__camera.at = (window.__camera.at ?? -4) + .24) | 0) < 0 ? 0 : Math.min(f.length - 1, window.__camera.at | 0)], ...window.__camera.pics[0].at); } else if (window.__camera.blank) { x.fillStyle = '#000'; x.fillRect(0, 0, 1440, 2560); } else if (p) x.drawImage(p.img, ...p.at); else { x.fillStyle = '#566'; x.fillRect(0, 0, 1440, 2560); x.fillStyle = '#dec'; x.fillRect(100, 750, 1240, 780); } };
   setInterval(draw, 50);
   const md = { getUserMedia: async (o) => {
     window.__camera.asked = o;
@@ -75,9 +77,10 @@ try {
   await camera(() => { window.__camera.deny = false; });
   await page.getByRole('button', { name: 'Try again' }).click();
 
-  if (real) await page.evaluate(async (at) => {
+  if (real) await page.evaluate(async ({ at, film }) => {
     for (const i of [0, 1]) { const img = new Image(); img.src = '/picture' + i; await img.decode(); window.__camera.pics.push({ img, at: at[i] }); }
-  }, JSON.parse(process.env.CARD_AT));
+    if (film) window.__camera.film = await Promise.all(Array.from({ length: 24 }, async (_, i) => { const img = new Image(); img.src = '/film' + i; await img.decode(); return img; }));
+  }, { at: JSON.parse(process.env.CARD_AT), film: !!process.env.CARD_FILM });
   await page.getByRole('button', { name: 'Start' }).click(); await wait(500);
   // the frame is on the screen, whole, and the camera fills it
   const box = await page.locator('.cn-frame').boundingBox(), cam = await page.locator('.cn-cam').boundingBox();
@@ -85,20 +88,30 @@ try {
   assert.equal(await camera(() => window.__camera.asked.video.facingMode.ideal), 'environment');
   const t0 = Date.now();
   await press();
+  await page.getByText('Now tilt it slowly').waitFor(); await wait(2500); await shot('cnic-tilt');
   await page.getByText('Now the back').waitFor(); await camera(() => { window.__camera.side = 1; }); await wait(300); await shot('cnic-back');
   await press(); await wait(50);
   const t1 = Date.now();
   await page.locator('.cn-steps').waitFor({ timeout: 60000 });
   assert.equal(await camera(() => window.__camera.open), 0, 'the camera is off when the result shows');
+  if (real) { await page.getByRole('button', { name: 'Copy the test numbers' }).click(); await wait(200); console.log(await page.locator('.cn-numbers').innerText().catch(() => page.evaluate(() => navigator.clipboard.readText()))); }
   if (real) { console.log('front + back', Date.now() - t0, 'ms; waited after the back', Date.now() - t1, 'ms;', await heading(), (await page.locator('.cn-steps').innerText()).replace(/\n+/g, ' ')); await shot('cnic-real'); }
   else {
     assert.equal(await heading(), 'The back was not clear'); await shot('cnic-again');
     // only the back is taken again
     await page.getByRole('button', { name: 'Take the back again' }).click(); await page.getByText('Now the back').waitFor(); await press();
     await page.getByText('Your card was read').waitFor(); await shot('cnic-ok');
-    assert.equal(await page.locator('.cn-steps .ok').count(), 8);
+    assert.equal(await page.locator('.cn-steps .ok').count(), 11);
+    // the test numbers hold places and counts only
+    await page.getByRole('button', { name: 'Copy the test numbers' }).click(); await wait(200);
+    assert.ok(!/[0-9]{5}/.test(await page.locator('.cn').innerText()), 'no long number');
+    // a copy: asked for the original, without blame
+    await page.getByRole('button', { name: 'Done' }).click(); await wait(900); await page.evaluate(() => { location.hash = '#cnic'; }); await wait(700);
+    await page.getByRole('button', { name: 'Start' }).click(); await press(); await page.getByText('Now the back').waitFor(); await camera(() => { window.__camera.red = true; }); await wait(200); await press();
+    await page.locator('.cn-steps').waitFor(); await shot('cnic-copy');
+    await camera(() => { window.__camera.red = false; });
+    await page.evaluate(() => { location.hash = '#me'; }); await wait(700);
     // a front that cannot be read is said at once, without waiting for the back
-    await page.getByRole('button', { name: 'Done' }).click(); await wait(900);
     await page.evaluate(() => { location.hash = '#cnic'; }); await wait(700); await camera(() => { window.__camera.blank = true; });
     await page.getByRole('button', { name: 'Start' }).click(); await wait(400); await press();
     await page.getByRole('button', { name: 'Take the front again' }).waitFor(); assert.equal(await camera(() => window.__camera.open), 0);

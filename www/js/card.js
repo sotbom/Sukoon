@@ -19,7 +19,7 @@ async function fetchFiles() {
   return out;
 }
 
-// -> { ready, front(pic, corners), back(pic, corners, said), close() }. Questions are answered one at a time, in order.
+// -> { ready, front(pic, corners), tilt(pics, corners), back(pic, corners, said), close() }. Questions are answered one at a time, in order.
 export function openReader() {
   const worker = new Worker(new URL('./card-worker.js', import.meta.url), { type: 'module' });
   const waiting = new Map(); let n = 0, closed = false;
@@ -36,6 +36,7 @@ export function openReader() {
   return {
     ready,
     front: (pic, corners) => send('front', pic, corners),
+    tilt: async (pics, corners) => { await ready; return ask('tilt', { pics, corners }, pics.map((p) => p.data.buffer)); },
     back: (pic, corners, said) => send('back', pic, corners, said),
     close: () => { closed = true; worker.terminate(); fail('closed'); },
   };

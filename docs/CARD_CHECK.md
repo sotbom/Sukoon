@@ -54,13 +54,39 @@ table behind the card. Cards read completely (every step `ok`):
 
 ## 4. What "ok" proves
 
-It proves that the picture shows a card whose parts agree. It stops typing errors, invented numbers and careless fakes.
+It proves that the picture shows a card whose parts agree. It stops typing errors, invented numbers and careless fakes. Section 4b adds signs of a copy.
 It does **not** prove that NADRA issued the card, or that it belongs to the person holding the phone:
 
 - Anyone can make a QR code. A careful fake, with the same numbers in all three places, passes.
 - A relative's genuine card passes, until there is a selfie check.
 
 So the app may say "Card checked on this phone". It must never say "verified by NADRA".
+
+## 4b. Is it the original card? (0.25.0, D-127)
+
+Rules: `www/js/card-original.js`. Many people keep colour copies for honest reasons, so a failure asks for the original and accuses nobody.
+
+| Sign | What is compared | Stops |
+|---|---|---|
+| place | The number beside the date of birth, and the issue date beside the expiry date in the row below | A list on paper |
+| colour | The picture is not grey | Black and white copies, ink on white paper |
+| shine | 28 small pictures while the card is tilted. Squares of the card that turn from one clear colour to another | Colour copies, screens |
+
+**Why the tilt should work.** The owner reports a flag and a map on both sides that turn from green to gold (2 Jan 2027). The EU's
+register of documents lists, on the front of the card issued from 2012, an ink that "shifts from gold to green depending on the angle
+of view" and a hologram-like mark: https://www.consilium.europa.eu/PRADO/EN/PAK-BO-02001/index.html
+
+**What is not known.** Whether the laminated cards before 2012 and the cards made since August 2026 have the same marks: no
+published description was found. A card with a code we do not know is never held to `place` or `shine`.
+
+**Results, on made-up cards only.** Squares that changed (the limit is 10): originals 25 to 62, flat copies 0 to 3, glossy copies 0 to 5.
+Real ink may be fainter, and no real card or copy has been measured. The limits are first guesses: set them from "Copy the test numbers".
+
+**How often a genuine card may be refused.** Not known yet. In a 2025 contest for telling real ID cards from copies, the best trained system
+turned away about 9 of 100 genuine cards when set to miss 5 of 100 fakes (https://arxiv.org/html/2507.20404v1). So this must never be the only way in: after a few tries, a person should look.
+
+**What still passes.** A fake made with colour-changing ink or film. A real card that belongs to someone else. A changed app.
+**Left out:** the chip (a phone cannot be relied on to read it), marks that need ultraviolet light, tiny print and printing dots (ordinary phone cameras do not show them reliably).
 
 ## 5. Sending "ok" so that it is hard to copy
 
