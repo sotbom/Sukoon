@@ -1,0 +1,4 @@
+1. Double-click 1-install.bat (needs the internet once, and Python from python.org).
+2. Double-click 0-try-made-up-cards.bat to practise.
+3. Double-click 2-open.bat for your own pictures.
+Do not put card pictures in OneDrive, WhatsApp, Google Photos or GitHub. Share only model\result.txt.
