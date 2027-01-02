@@ -56,7 +56,8 @@ function boxesIn(map, w, h) {
 export function makeReader(ort, find, read) {
   // Every line on the card: { text, sure (0..1), box }. Reading is the slow part, so the lines shaped like a number, a
   // date or a short label come first, and `enough(lines)` may stop it there: the long lines are names and Urdu.
-  async function lines(pic, corners, enough = null, [CARD_W, CARD_H] = LARGE) {
+  // `everything`: also the places where there is print that it cannot read, such as Urdu (for the training tool, which covers them).
+  async function lines(pic, corners, enough = null, [CARD_W, CARD_H] = LARGE, everything = false) {
     const at = flatten(corners);
     const d = sample(pic, at, [0, 0, 1, 1], CARD_W, CARD_H, [0.406, 0.456, 0.485], [0.225, 0.224, 0.229]);
     const map = (await find.run({ [find.inputNames[0]]: new ort.Tensor('float32', d, [1, 3, CARD_H, CARD_W]) }))[find.outputNames[0]].data;
@@ -74,7 +75,7 @@ export function makeReader(ort, find, read) {
         if (best && best !== last) { text += LETTERS[best] ?? ''; sum += v; n++; }
         last = best;
       }
-      if (n) out.push({ text: text.trim(), sure: sum / n, box });
+      if (n || everything) out.push({ text: text.trim(), sure: n ? sum / n : 0, box });
     }
     return out;
   }

@@ -57,6 +57,7 @@ The full project knowledge is in the Obsidian vault `brain/` (the "Project Brain
 | Screens | `www/js/screens/*.js` (welcome, gate (the first question: learn or the matrimonial service, D-104), journey, light (the page of one light, D-123), lesson, review, journal, explore, together, me, settings and account (Settings, a page for each part, D-118), side (your side, D-96), help (helplines, D-115), admin, …) |
 | Content | `www/js/content/*.js` (lessons, taaruf questions, sample people) |
 | Database | `supabase/01..25_*.sql` (by hand), `supabase/migrations/*.sql` (by Supabase on merge), tests in `supabase/tests/` |
+| CNIC training tool | `tools/card-train/` (Python, runs on the owner's computer only, D-130, `docs/CARD_TRAINING.md`); real card pictures never enter this repository |
 | Tests | `tests/*.test.mjs` (unit), `tests/browser-*.mjs` (Playwright) |
 
 ## 5. Brain protocol (do this every session)
